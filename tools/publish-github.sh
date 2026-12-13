@@ -45,17 +45,25 @@ tar -cf - \
   --exclude="./tools/__pycache__" \
   . | (cd "$SRC" && tar -xf -)
 cd "$SRC"
+# The bucket mount can silently drop executable bits; normalize them on the
+# RAM copy so the published tree is directly runnable after a normal clone.
+chmod 755 boot/init boot/busybox tools/*.sh tools/*.py
 git init -b "$BRANCH" -q
 git config user.name "flowOS release"
 git config user.email "flowos@localhost"
 git config credential.helper "!gh auth git-credential"
-git add -A
-git commit -q -m "$MESSAGE"
 if ! gh repo view "$REPO" >/dev/null 2>&1; then
   gh repo create "$REPO" --public \
     --description "flowOS 1.0 - independent Holo/Android 4.0-inspired x86_64 VM OS with simulated LTE"
 fi
 git remote add origin "https://github.com/$REPO.git"
+# Build each publish commit on top of the existing branch instead of creating
+# an unrelated root commit. --soft keeps the freshly copied tree in the index.
+if git fetch origin "$BRANCH" 2>/dev/null; then
+  git reset --soft "origin/$BRANCH"
+fi
+git add -A
+git commit -q -m "$MESSAGE"
 git push -u origin "$BRANCH"
 git log --oneline -1
 ' _ "$ROOT" "$REPO" "$BRANCH" "$MESSAGE"
