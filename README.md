@@ -115,7 +115,8 @@ bash tools/run-iso-gui.sh   # boot the release ISO with persistent data
 bash tools/mkiso.sh
 ```
 
-Release artifacts:
+Release artifacts (published as GitHub release assets; the images are not
+committed to Git):
 
 - `dist/flowOS-1.0-x86_64.iso` – bootable BIOS ISO containing GRUB, kernel and
   initramfs.

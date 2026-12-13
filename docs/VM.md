@@ -67,10 +67,11 @@ flowOS has two boot-time panel modes. The compositor always renders the same
 | `480p` | `xres=480,yres=854` | 2/3 aspect-fit scale, centered, one-pixel letterbox |
 
 `tools/run-gui.sh` and `tools/run-iso-gui.sh` show a ten-second boot menu when
-attached to a terminal. Pass `720p`/`480p` as the first argument, set
-`FLOWOS_MODE`, or set `FLOWOS_DEFAULT_MODE` in `vm/config/flowos.conf` to skip
-the menu. `tools/vm_runner.sh` and `tools/vmctl.py start [720p|480p]` accept the
-same profile for headless runs.
+attached to a terminal. Pass `720p`/`480p` as the first argument or set
+`FLOWOS_MODE` to skip the menu. `FLOWOS_DEFAULT_MODE` in
+`vm/config/flowos.conf` is the non-interactive fallback. `tools/vm_runner.sh`
+and `tools/vmctl.py start [720p|480p]` accept the same profile for headless
+runs.
 
 QEMU fixes the std VGA panel before the guest starts. A guest `video=` argument
 does not resize it, so the launcher must choose the physical panel. Arbitrary
