@@ -1,0 +1,267 @@
+# flowOS 1.0
+
+flowOS is an independent, Holo-first operating system for the x86_64 virtual
+machine. It recreates the Android 4.0 Ice Cream Sandwich / Galaxy Nexus
+experience with a custom compositor, a from-scratch Holo design system, and a
+complete software-simulated cellular environment.
+
+It is **not Android**, does not boot on a physical Galaxy Nexus, and never uses
+real cellular hardware. Calls, SMS, signal strength, LTE registration and
+carrier data are simulated by flowOS itself. QEMU user networking remains a
+separate, ordinary internet link.
+
+Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
+
+![Lock screen](docs/screenshots/01-lock-screen.png)
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/02-home.png) | ![App drawer](docs/screenshots/03-app-drawer.png) |
+| ![Holo Dark Settings](docs/screenshots/04-settings-holo-dark.png) | ![Holo Light Settings](docs/screenshots/05-settings-holo-light.png) |
+| ![Messaging](docs/screenshots/06-messaging-keyboard.png) | ![Incoming/active call](docs/screenshots/07-active-call.png) |
+| ![Simulated LTE loss](docs/screenshots/08-simulated-lte-loss.png) | ![APK Installer](docs/screenshots/09-apk-inspector.png) |
+| ![480p lock screen](docs/screenshots/19-480p-lock-screen.png) | ![480p home](docs/screenshots/20-480p-home.png) |
+
+## Current release status
+
+Validated in QEMU/KVM:
+
+- Boot from the direct development kernel/initramfs path **and** from the
+  bootable BIOS ISO.
+- Galaxy Nexus 720 × 1280 portrait display **and** a 480 × 854 boot mode that
+  scales the same Holo layout; lock screen, launcher, app drawer, status bar,
+  notification shade, software navigation bar, recents and power menu in both.
+- Persistent ext4 data disk across clean shutdown and reboot.
+- Simulated outgoing/incoming/missed calls, active call timer and persistent
+  call log.
+- Simulated SMS send/delivery, contact auto-reply, incoming notifications and
+  persistent message history.
+- Simulated LTE signal loss, status-bar loss, and network-state notification.
+- Holo Dark and Holo Light switching.
+- Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
+  DEX metadata, install to `/data/apps`, and persistence across reboot.
+- BIOS ISO boot to the flowOS lock screen.
+
+## Virtual machine profile
+
+- QEMU q35 + KVM, 2 vCPU, 512 MiB RAM
+- 720 × 1280 or 480 × 854 portrait VGA/bochs DRM display, selected at boot
+- PS/2 + USB keyboard, USB tablet pointer, optional virtual touch serial channel
+- virtio-blk persistent 128 MiB ext4 data image
+- Intel HDA virtual audio card
+- e1000 + QEMU user-mode NAT (separate from the simulated LTE radio)
+
+## Display modes
+
+The UI is authored once at the Galaxy Nexus 720 × 1280 layout and adapted to
+the panel selected for the VM:
+
+| Boot choice | Physical panel | Rendering |
+|---|---|---|
+| `720p` | 720 × 1280 | native 1:1 Holo layout |
+| `480p` | 480 × 854 | 2/3 aspect-fit scale with a one-pixel letterbox |
+
+QEMU fixes the VGA panel size before the guest starts, so the mode is selected
+when the VM launches rather than inside Android. The interactive launchers show
+a ten-second boot menu:
+
+```text
+flowOS 1.0 - display mode
+  1) 720p  - 720 x 1280  Galaxy Nexus native (recommended)
+  2) 480p  - 480 x 854   scaled Holo UI
+```
+
+Skip the menu with an argument or environment variable:
+
+```bash
+bash tools/run-gui.sh 480p
+FLOWOS_MODE=480p bash tools/run-iso-gui.sh
+FLOWOS_MODE=480p python3 tools/vmctl.py start
+```
+
+`480p` is still a 720 × 1280 logical UI rendered into a 480 × 854 framebuffer;
+pointer input is mapped back to logical coordinates. It is not a second
+hand-tuned layout, so small text is softer than at native 720p.
+
+## Quick start
+
+All project files stay inside `~/hfsync/flowOS`.
+
+```bash
+cd ~/hfsync/flowOS
+
+# Build the system server.
+bash tools/build.sh
+
+# Package kernel modules, system UI, apps and assets.
+bash tools/mkinitramfs.sh
+
+# Create a blank persistent data disk (128 MiB ext4).
+bash tools/mkdata.sh
+
+# Headless development boot and screenshot (720p default).
+FLOWOS_EPHEMERAL=1 python3 tools/vmctl.py start
+python3 tools/vmctl.py shot .tmp/flowos.ppm
+python3 tools/vmctl.py quit
+
+# Headless 480p boot.
+FLOWOS_MODE=480p FLOWOS_EPHEMERAL=1 python3 tools/vmctl.py start 480p
+
+# Interactive QEMU windows; both prompt for 720p or 480p.
+bash tools/run-gui.sh       # direct kernel/initramfs boot
+bash tools/run-iso-gui.sh   # boot the release ISO with persistent data
+
+# Release ISO (BIOS El Torito).
+bash tools/mkiso.sh
+```
+
+Release artifacts:
+
+- `dist/flowOS-1.0-x86_64.iso` – bootable BIOS ISO containing GRUB, kernel and
+  initramfs.
+- `dist/flowOS-1.0-data-blank.img.gz` – compressed blank 128 MiB ext4 data
+  disk. Decompress and attach it for persistence.
+- `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` – compressed tested demo state
+  (Holo Light, one installed APK, demo messages). Decompress and restore with
+  `bash tools/vm-restore.sh demo-holo-light-apk` while the VM is stopped.
+- `dist/SHA256SUMS` – checksums for the release assets.
+
+The working disk `vm/disks/data.raw` is intentionally **not** a release asset;
+it may contain local VM state.
+
+Run the ISO with persistent data through the project runner:
+
+```bash
+bash tools/run-iso-gui.sh 720p   # native
+bash tools/run-iso-gui.sh 480p   # scaled panel
+```
+
+On a normal POSIX filesystem the equivalent raw QEMU command is:
+
+```bash
+qemu-system-x86_64 \
+  -machine q35,accel=kvm -m 512 -smp 2 \
+  -cdrom dist/flowOS-1.0-x86_64.iso \
+  -drive file=vm/disks/data.raw,format=raw,if=virtio \
+  -device VGA,xres=720,yres=1280 \
+  -device qemu-xhci -device usb-tablet \
+  -display gtk,show-cursor=off
+```
+
+Use `-device VGA,xres=480,yres=854` for the 480p mode. The physical panel must
+be chosen in the QEMU command; a guest kernel `video=` override cannot resize
+the std VGA device.
+
+The ISO is BIOS-only. EFI packaging requires `mtools`, which is not installed;
+nothing was globally installed to work around it.
+
+## Using flowOS
+
+- Drag upward on the lock ring to unlock. Phone and Gallery shortcuts are on the
+  lock screen.
+- Draw down from the status bar (or tap it) for notifications.
+- Back, Home and Recent Apps are the three software navigation buttons.
+- Hold Home for the device power menu: Airplane mode, Power off, Reboot.
+- **Settings → System → Simulation** triggers incoming calls/SMS, drops or
+  restores the simulated LTE signal, and edits test numbers.
+- **Settings → Display** changes brightness, Holo Dark/Light theme, wallpaper,
+  and developer touch visualization.
+- File Manager → Internal storage → media → F-Droid.apk (on the demo snapshot)
+  opens the APK inspector.
+
+## Technical architecture
+
+```
+GRUB ISO / QEMU -kernel
+        │
+        ▼
+Linux 6.12 + initramfs /init
+  bochs DRM · evdev · virtio · ext4 · USB HID · HDA
+        │
+        ▼
+/sbin/flowd  (static C++17 system server)
+  software Holo renderer · compositor · launcher · system UI
+  apps + in-process services · persistent /data
+```
+
+Major pieces:
+
+- `holo/` – software canvas, Roboto rasterizer/cache, Holo tokens, icons,
+  widgets.
+- `system-ui/` – Shell, lock screen, launcher, shade, recents, call/alarm
+  screens, power menu, soft keyboard.
+- `framework/`, `services/` – persistent storage and independent service
+  classes for contacts, messaging, telephony, simulated LTE, alarms,
+  notifications, battery and simulation.
+- `apps/` – Phone, Messaging, People, Browser, Settings, Clock, Calculator,
+  Gallery, Music, File Manager, APK Installer, About.
+- `compatibility/apk/` – ZIP/APK, AXML manifest and DEX metadata parser plus
+  persistent installation.
+- `assets/` – original flowOS logo/wallpapers/gallery art, Roboto, offline
+  browser pages.
+- `vm/` – QEMU configuration, data disk, demo snapshot, logs.
+- `docs/` – architecture, Holo, telephony, APK support, VM, tests, status.
+
+## Honest limitations
+
+- Android application launch is **not** implemented. APKs can be parsed,
+  inspected, installed and persisted; the Activity/View/Dalvik runtime is absent.
+- Music and notification audio are not wired to PCM output. The guest has the
+  HDA/ALSA stack and QEMU virtual card, but audible application playback is a
+  1.x task.
+- Holo Light is fully validated in system UI/Settings; some media-oriented apps
+  intentionally retain dark surfaces.
+- Screen timeout is stored but automatic sleep is not enforced. Lock methods are
+  slide/none only.
+- The notification shade displays up to six notifications and has no per-item
+  swipe dismissal.
+- Browser supports local `flow://` pages, a small HTML subset, and basic HTTP;
+  there is no TLS or JavaScript.
+- MMS attachments are not implemented.
+- Services are independent classes inside `flowd`, not separate daemons yet.
+- The release ISO is BIOS-only.
+- The 480p mode software-scales the 720 × 1280 layout; it is not a separately
+  tuned density bucket, so very small text is softer than at native 720p.
+- The host's bucket filesystem required special in-project RAM build and disk
+  runners; see `docs/DEVELOPMENT.md`.
+
+## Simulation disclosure
+
+**Cellular service is simulated.** The status shade labels the network
+“SIMULATED NETWORK,” the call screen says “SIMULATED LTE CALL,” and Settings
+repeats the disclosure. No SIM, modem, carrier subscription or real cellular
+connectivity is present. Test phone numbers use the fictional 555-01xx range.
+
+## Development notes
+
+The project workspace is a FUSE bucket mount that does not support compiler
+temporary files, QEMU random writes, or mkfs directly. Builds run in an
+unprivileged mount namespace with a RAM workspace mounted **inside the project**
+(`build/.work`), then copy final artifacts back. QEMU runs its data disk on a
+project-internal RAM copy and materializes the updated image after shutdown. No
+project data is stored outside `~/hfsync/flowOS` and no system temporary
+directory is used.
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/HOLO.md`](docs/HOLO.md)
+- [`docs/TELEPHONY.md`](docs/TELEPHONY.md)
+- [`docs/APK_COMPAT.md`](docs/APK_COMPAT.md)
+- [`docs/VM.md`](docs/VM.md)
+- [`docs/TESTING.md`](docs/TESTING.md)
+- [`docs/STATUS.md`](docs/STATUS.md)
+- [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
+- [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md)
+- [`docs/CREDITS.md`](docs/CREDITS.md)
+
+## Credits and licenses
+
+flowOS source, logo and original artwork were developed for this project.
+Roboto is licensed under Apache 2.0 (`assets/licenses/Roboto-LICENSE.txt`).
+stb image/truetype headers are public domain. miniz is public-domain/MIT
+(`third_party/miniz/LICENSE`). The F-Droid APK under `tests/apks/` is a GPLv3
+test fixture and is not included in the OS image. Android, Galaxy Nexus and Holo
+are referenced as design history; no Google or Samsung proprietary binaries are
+included.

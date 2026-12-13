@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b2634"/>
+      <stop offset="1" stop-color="#03090e"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6fcff"/>
+      <stop offset="1" stop-color="#bfeaf8"/>
+    </linearGradient>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fe3fb"/>
+      <stop offset="0.55" stop-color="#33b5e5"/>
+      <stop offset="1" stop-color="#0a84b4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.48" r="0.55">
+      <stop offset="0" stop-color="#33b5e5" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#33b5e5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <circle cx="256" cy="246" r="210" fill="url(#glow)"/>
+  <!-- Original flowOS cloud: three lobes on a flat base -->
+  <path fill="url(#cloud)" d="M139 300c-39 0-70-31-70-69 0-38 30-69 68-70 9-54 56-95 112-95 49 0 91 30 108 74 7-2 14-3 21-3 42 0 76 34 76 76 0 40-31 73-70 76H139z"/>
+  <!-- Flow ribbon cutting through the cloud -->
+  <path fill="url(#flow)" d="M95 291h108c18 0 31-8 43-19l30-27c10-9 20-14 33-14h69v30h-66c-7 0-13 3-19 8l-31 28c-16 15-35 24-59 24H95v-30z"/>
+  <circle cx="394" cy="261" r="22" fill="#33b5e5"/>
+  <circle cx="394" cy="261" r="9" fill="#f6fcff"/>
+  <!-- Three signal arcs, a quiet LTE nod -->
+  <g fill="none" stroke="#33b5e5" stroke-linecap="round" opacity="0.55">
+    <path d="M123 383q32-27 64 0" stroke-width="7"/>
+    <path d="M100 406q48-40 96 0" stroke-width="6" opacity="0.7"/>
+    <path d="M77 430q69-58 138 0" stroke-width="5" opacity="0.5"/>
+  </g>
+  <circle cx="155" cy="449" r="6" fill="#33b5e5"/>
+</svg>

@@ -1,0 +1,59 @@
+#!/bin/busybox sh
+# flowOS early init (initramfs). Brings up virtual hardware, mounts persistent
+# storage, then hands control to the flowOS system server.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export TMPDIR=/tmp
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/input /dev/dri /dev/fb /run /data /tmp /mnt /usr/share/flowos
+mount -t tmpfs tmpfs /tmp
+mount -t tmpfs tmpfs /run
+chmod 1777 /tmp
+
+M=/lib/modules
+# Load order respects module dependencies (kernel modules are zstd-compressed).
+for m in ttm drm_ttm_helper drm_vram_helper bochs \
+         serio libps2 vivaldi-fmap i8042 atkbd psmouse hid-generic usbhid \
+         virtio_blk crc16 mbcache jbd2 ext4 e1000 \
+         libcrc32c crc32c_generic crc32c-intel \
+         soundcore snd snd-timer snd-pcm snd-hwdep snd-mixer-oss snd-pcm-oss snd-intel-sdw-acpi snd-intel-dspcfg \
+         snd-hda-core snd-hda-codec snd-hda-codec-generic snd-hda-intel; do
+    if [ -f "$M/$m.ko" ]; then
+        if ! insmod "$M/$m.ko" 2>/dev/null; then
+            echo "flowOS: module $m failed" > /dev/console 2>/dev/null
+            echo "flowOS: module $m failed" > /dev/kmsg
+        fi
+    fi
+done
+
+# Wait briefly for the data disk.
+i=0
+while [ $i -lt 50 ] && [ ! -b /dev/vda ]; do sleep 0.1; i=$((i+1)); done
+if [ -b /dev/vda ]; then
+    if ! mount -t ext4 -o rw,noatime /dev/vda /data; then
+        echo "flowOS: data filesystem could not be mounted" > /dev/kmsg
+        mount -t tmpfs tmpfs /data
+    fi
+else
+    echo "flowOS: no data disk, using volatile storage" > /dev/kmsg
+    mount -t tmpfs tmpfs /data
+fi
+mkdir -p /data/system /data/apps /data/media /data/contacts /data/messages /data/calllog
+
+# Virtual networking (separate from the simulated LTE radio).
+if [ -d /sys/class/net/eth0 ]; then
+    ip link set eth0 up 2>/dev/null
+    udhcpc -i eth0 -q -n -t 4 >/dev/null 2>&1
+    echo "nameserver 10.0.2.3" > /etc/resolv.conf
+fi
+
+echo "flowOS: virtual hardware ready" > /dev/kmsg
+{ ls -l /dev/fb* /dev/input/event* 2>&1; } > /dev/kmsg
+
+if [ -x /sbin/flowd ]; then
+    exec /sbin/flowd
+elif [ -x /sbin/fbtest ]; then
+    /sbin/fbtest
+fi
+exec /bin/sh

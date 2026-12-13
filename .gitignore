@@ -1,0 +1,26 @@
+# Build, publish and test workspaces
+/build/
+/.tmp/
+__pycache__/
+*.py[cod]
+
+# VM runtime state (never publish local user data)
+/vm/logs/
+/vm/disks/*
+/vm/snapshots/*.raw
+/vm/snapshots/*.img
+
+# Release images are uploaded as GitHub release assets, not git blobs
+/dist/*.iso
+/dist/*.img
+/dist/*.img.gz
+/dist/*.raw
+/dist/*.raw.gz
+/dist/*.gz
+/dist/*.zip
+/dist/*.xz
+/dist/*.bundle
+
+# Third-party APK test fixture (obtain separately for parser tests)
+/tests/apks/*.apk
+/tests/apks/*.zip

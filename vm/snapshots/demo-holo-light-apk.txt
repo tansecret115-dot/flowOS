@@ -1,0 +1,4 @@
+flowOS demo data disk snapshot
+name=demo-holo-light-apk
+notes=Holo Light theme, one persistent SMS, F-Droid APK installed under /apps, seeded calls/contacts. Restore with tools/vm-restore.sh demo-holo-light-apk
+time=2026-12-13T10:19:00-08:00

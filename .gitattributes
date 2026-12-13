@@ -1,0 +1,10 @@
+* text=auto
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.apk binary
+*.raw binary
+*.img binary
+boot/busybox binary
+kernel/flowos-kernel-x86_64 binary
