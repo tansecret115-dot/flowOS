@@ -1,8 +1,8 @@
 # Screenshot gallery
 
-Screenshots 01-18 are direct QEMU framebuffer captures of a running flowOS 1.0
-VM at native 720 × 1280. Screenshots 19-20 show the 480 × 854 boot mode, which
-is the same Holo layout rendered at 2/3 scale.
+Screenshots 01-18 and 21-23 are direct QEMU framebuffer captures of a running
+flowOS 1.0 VM at native 720 × 1280. Screenshots 19, 20 and 24 show the
+480 × 854 boot mode, which is the same Holo layout rendered at 2/3 scale.
 
 | File | Screen |
 |---|---|
@@ -26,6 +26,10 @@ is the same Holo layout rendered at 2/3 scale.
 | `18-dropdown-open.png` | Popup selector with LTE/3G/2G and check mark |
 | `19-480p-lock-screen.png` | 480p boot: lock screen on a 480 × 854 panel |
 | `20-480p-home.png` | 480p boot: scaled launcher after unlock |
+| `21-wired-network.png` | Real QEMU NAT link details and successful HTTP probe |
+| `22-http-browser.png` | Browser loading the real `http://example.com` page |
+| `23-mouse-cursor.png` | Compositor-drawn mouse pointer over the launcher |
+| `24-480p-wired-network.png` | 480p render of the real wired-network page |
 
 The screenshots show real app state and persisted test data. They are not
 mockups. A demo snapshot with the installed APK and messages is preserved as

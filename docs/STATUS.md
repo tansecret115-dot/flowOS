@@ -6,6 +6,11 @@ Last validation: 2026-12-13.
 
 - Project-local build workspace and reproducible static `flowd`.
 - Bootable BIOS ISO, direct-kernel VM boot, and persistent ext4 data disk.
+- Real QEMU NAT networking: DHCP lease script + static fallback, `eth0` state,
+  Wired network Settings page, DNS+HTTP probe, and Browser HTTP loading.
+- Detected mouse/tablet cursor drawn by the compositor; touch/virtual input
+  remains cursor-free.
+- Soft keyboard period key alongside comma.
 - Custom 720 × 1280 bochs DRM framebuffer, evdev keyboard/tablet input, USB HID.
 - Boot-time 720p/480p display selection with a 2/3 aspect-fit presentation path
   and inverse pointer mapping into the fixed 720 × 1280 Holo canvas.
@@ -48,9 +53,10 @@ Last validation: 2026-12-13.
 - Browser has no TLS/JavaScript; HTTP is basic. MMS attachments absent.
 - Services are in-process modules rather than daemons.
 - ISO is BIOS-only.
-- Headless QMP/VNC absolute mouse injection is unreliable; virtual touch serial
-  channel used in tests. GUI pointer path and physical 480p pointer mapping are
-  implemented but remain unverified on a desktop host.
+- Headless QMP/VNC absolute mouse injection is unreliable for UI taps; the
+  virtual-touch serial channel is used for deterministic tests. Absolute QMP
+  events do validate the cursor overlay at 720p. Desktop pointer interaction and
+  the 480p cursor overlay are not exhaustively tested.
 - 480p is a software-scaled 720 × 1280 layout, not a separate density bucket;
   small text is softer.
 - Icons for calls are recognizable but some custom icon shapes are less faithful
@@ -71,10 +77,11 @@ state; it is not treated as a release asset.
 
 ## Next milestones
 
-1. ALSA PCM service for music, ringtone and notification tones.
-2. DEX bytecode interpreter subset + fixture test; incremental Android
+1. HTTPS/TLS via a vendored TLS stack and CA bundle; improve the HTML subset.
+2. ALSA PCM service for music, ringtone and notification tones.
+3. DEX bytecode interpreter subset + fixture test; incremental Android
    Activity/View runtime feasibility.
-3. Service daemonization + local IPC.
-4. Shade individual dismissal/scrolling; screenshot capture to Gallery.
-5. GUI pointer validation on a desktop host; UEFI ISO when mtools is available.
-6. More complete Holo Light coverage and refined call/phone iconography.
+4. Service daemonization + local IPC.
+5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
+6. Desktop pointer validation; UEFI ISO when mtools is available.
+7. More complete Holo Light coverage and refined call/phone iconography.

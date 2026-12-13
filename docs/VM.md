@@ -8,7 +8,7 @@
 | Display | bochs-compatible VGA, 720 × 1280 or 480 × 854, portrait; boot-time choice |
 | Input | qemu-xhci + USB tablet; PS/2/USB keyboard; software nav bar |
 | Storage | 128 MiB raw ext4 data disk on virtio-blk |
-| Network | e1000 + QEMU user NAT (`10.0.2.0/24`) |
+| Network | e1000 + QEMU user NAT (`10.0.2.0/24`), real DHCP and HTTP |
 | Audio | Intel HDA duplex, QEMU audio backend configurable |
 | Firmware | direct kernel boot, or BIOS El Torito GRUB ISO (UEFI packaging pending) |
 | Config | `vm/config/flowos.conf` |
@@ -81,6 +81,10 @@ but are not tuned or tested for 1.0.
 - Physical pointer coordinates are inverse-mapped into the logical 720 × 1280
   UI. Automated virtual-touch commands always use logical coordinates, so the
   same test scripts work in both modes.
+- Mouse-like pointers (including the USB tablet) receive a compositor-drawn
+  arrow after real movement. Touch-like devices and the virtual-touch channel do
+  not draw a pointer. QEMU's host cursor can remain hidden.
+- The soft keyboard now includes a period key alongside comma.
 - Pointer clicks are treated as touches. The USB tablet uses absolute
   coordinates.
 - A hardware keyboard works and augments the on-screen Holo keyboard.
@@ -96,12 +100,22 @@ runner so a headless host cannot fail the VM. Change `FLOWOS_AUDIO_DRIVER` to
 route virtual audio to the host. flowOS ringtone/music PCM routing is documented
 in STATUS.md; simulated cellular audio itself does not exist.
 
-## Network separation
+## Real networking and simulated LTE
 
-QEMU user networking is available to the browser/network stack. The simulated
-LTE status, operator, signal bars, APN and data counters are owned by
-`NetworkService` and are not connected to the e1000 interface. This distinction
-is displayed in the Settings simulation banners and documentation.
+The e1000 adapter is a real QEMU user-mode NAT link. `boot/init` brings `eth0`
+up and runs BusyBox `udhcpc` with `boot/udhcpc.script`; if DHCP does not apply
+an address, it falls back to QEMU's standard `10.0.2.15/24` lease with gateway
+`10.0.2.2` and DNS `10.0.2.3`.
+
+`HostNetworkService` reads the real link state from sysfs/procfs and feeds
+**Settings → Wired network**: interface state, IPv4 address, gateway, DNS, MAC,
+traffic counters, and an asynchronous DNS+HTTP probe to `example.com`. The
+Browser uses the same link for `http://` pages. HTTPS is not implemented.
+
+The simulated LTE status, operator, signal bars, APN and data counters are owned
+by `NetworkService` and never read `eth0`. Wi-Fi under Settings is also a
+simulation. This distinction is displayed in the Wired network banner and the
+simulation screens.
 
 ## ISO
 

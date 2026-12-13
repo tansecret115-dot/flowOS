@@ -86,7 +86,8 @@ inside the system server rather than separate Unix daemons:
 - `ContactsService`
 - `MessagingService`
 - `TelephonyService`
-- `NetworkService`
+- `NetworkService` (simulated LTE)
+- `HostNetworkService` (real QEMU NAT link)
 - `NotificationService`
 - `AlarmService`
 - `SimulationService`
@@ -117,11 +118,13 @@ messages can contain tabs and newlines.
 
 - Display: bochs DRM framebuffer, 720 × 1280 XRGB8888.
 - Input: USB tablet pointer (absolute), USB/PS2 keyboard, software navigation
-  buttons and on-screen keyboard for touch-style use. An optional second QEMU
+  buttons and on-screen keyboard for touch-style use. Detected mouse-like
+  pointers get a compositor-drawn cursor after motion. An optional second QEMU
   serial channel drives deterministic virtual touches for automated testing.
 - Storage: virtio-blk persistent data image.
-- Network: e1000 + QEMU user-mode NAT, completely separate from the simulated
-  LTE service.
+- Network: e1000 + QEMU user-mode NAT with real DHCP/DNS and HTTP, completely
+  separate from the simulated LTE service. `HostNetworkService` exposes the real
+  link in Settings; the Browser can load `http://` pages.
 - Audio: Intel HDA (guest-side ALSA-compatible; host silence is possible when
   the QEMU audio backend is `none`).
 - Shutdown/reboot: flowOS power menu issues Linux reboot syscalls; the QEMU

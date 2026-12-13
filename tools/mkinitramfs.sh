@@ -23,6 +23,9 @@ for a in sh mount mkdir sleep chmod insmod ls cat echo dmesg uname umount powero
 done
 cp "$ROOT/boot/init" "$STAGE/init"
 chmod 755 "$STAGE/init"
+mkdir -p "$STAGE/usr/share/udhcpc"
+cp "$ROOT/boot/udhcpc.script" "$STAGE/usr/share/udhcpc/default.script"
+chmod 755 "$STAGE/usr/share/udhcpc/default.script"
 for f in "$ROOT/build/fbtest" "$ROOT/build/flowd" "$ROOT/build/flow-simd" "$ROOT/build/apk-probe"; do
   if [ -f "$f" ]; then cp "$f" "$STAGE/sbin/"; chmod 755 "$STAGE/sbin/$(basename "$f")"; fi
 done

@@ -847,7 +847,9 @@ void UI::drawSoftKeyboard() {
         y += rowH + gap;
         drawKey(m, y, 110, rowH, "?123", -5, true);
         drawKey(m + 110 + gap, y, 70, rowH, ",", -8, true);
-        drawKey(m + 110 + gap + 70 + gap, y, screenW - 2 * m - 110 - 70 - 110 - 4 * gap, rowH, "space", -3);
+        drawKey(m + 110 + gap + 70 + gap, y, 70, rowH, ".", -7, true);
+        drawKey(m + 110 + gap + 70 + gap + 70 + gap, y,
+                screenW - 2 * m - 110 - 70 - 70 - 110 - 4 * gap, rowH, "space", -3);
         drawKey(screenW - m - 110, y, 110, rowH, "enter", -2, true, true);
     } else {
         const char* r1 = "1234567890";
@@ -867,7 +869,9 @@ void UI::drawSoftKeyboard() {
         y += rowH + gap;
         drawKey(m, y, 110, rowH, "ABC", -5, true);
         drawKey(m + 110 + gap, y, 70, rowH, ",", -8, true);
-        drawKey(m + 110 + gap + 70 + gap, y, screenW - 2 * m - 110 - 70 - 110 - 4 * gap, rowH, "space", -3);
+        drawKey(m + 110 + gap + 70 + gap, y, 70, rowH, ".", -7, true);
+        drawKey(m + 110 + gap + 70 + gap + 70 + gap, y,
+                screenW - 2 * m - 110 - 70 - 70 - 110 - 4 * gap, rowH, "space", -3);
         drawKey(screenW - m - 110, y, 110, rowH, "enter", -2, true, true);
     }
     // Shift state glyph color is already handled; show small accent strip if active.

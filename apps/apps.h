@@ -136,7 +136,7 @@ public:
 
 private:
     enum Screen {
-        Main, Wifi, MobileNetwork, Operators, ApnEditor, DataUsage, Sound, Display,
+        Main, Wifi, WiredNetwork, MobileNetwork, Operators, ApnEditor, DataUsage, Sound, Display,
         WallpaperPicker, Storage, Battery, Apps, AppInfo, Security, OwnerInfo,
         Language, Backup, DateTime, Simulation, SimNumbers, About, Power, CarrierName
     };
@@ -146,6 +146,7 @@ private:
     void back();
     void drawMain(UI& ui);
     void drawWifi(UI& ui);
+    void drawWiredNetwork(UI& ui);
     void drawMobileNetwork(UI& ui);
     void drawOperators(UI& ui);
     void drawApnEditor(UI& ui);

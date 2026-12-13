@@ -10,6 +10,7 @@ struct PlatformInput {
     bool down = false;
     bool pressed = false;    // went down this frame
     bool released = false;   // went up this frame
+    bool mouseMotion = false; // real mouse/tablet activity this frame
     bool backKey = false;
     bool homeKey = false;
     bool menuKey = false;
@@ -41,7 +42,9 @@ private:
     size_t lineLength_ = 0;
     std::vector<uint32_t> pixels_;
     std::vector<int> inputFds_;
+    std::vector<int> mouseFds_;
     int pointerFd_ = -1, keyboardFd_ = -1;
+    bool mouseActivity_ = false;
     int lastX_ = 360, lastY_ = 640;
     int absMinX_ = 0, absMaxX_ = 32767, absMinY_ = 0, absMaxY_ = 32767;
     bool down_ = false;

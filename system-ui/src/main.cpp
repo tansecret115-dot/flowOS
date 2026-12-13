@@ -85,6 +85,26 @@ void mapPointer(const DisplayLayout& layout, flowos::PlatformInput& in) {
     in.y = std::clamp((int)std::lround(y), 0, kLogicalHeight - 1);
 }
 
+// Draw a desktop-style arrow for real mouse/tablet input. Touch and the
+// automated virtual-touch channel never set mouseMotion, so no cursor appears
+// in that path.
+void drawMouseCursor(Canvas& canvas, int x, int y, bool down) {
+    const Color outline(0, 0, 0, 235);
+    const Color fill = down ? Color::hex(0x33b5e5) : Color::hex(0xf5f7f8);
+    auto tri = [&](float ax, float ay, float bx, float by, float cx, float cy, Color c) {
+        canvas.fillTriangle(x + ax, y + ay, x + bx, y + by, x + cx, y + cy, c);
+    };
+    auto quad = [&](float ax, float ay, float bx, float by, float cx, float cy,
+                    float dx, float dy, Color c) {
+        tri(ax, ay, bx, by, cx, cy, c);
+        tri(ax, ay, cx, cy, dx, dy, c);
+    };
+    tri(0, 0, 0, 29, 22, 19, outline);
+    quad(7, 16, 11, 31, 16, 29, 12, 15, outline);
+    tri(3, 6, 3, 22, 16, 16, fill);
+    quad(10, 19, 13, 27, 14, 26, 11, 17, fill);
+}
+
 void presentFrame(Canvas& frame, Canvas& scaled, flowos::FbPlatform& platform,
                   const DisplayLayout& layout) {
     if (isNative(layout)) {
@@ -150,13 +170,26 @@ int main(int argc, char** argv) {
     kmsg("flowOS: system server started");
 
     int64_t lastFrame = 0;
+    bool cursorVisible = false;
+    int cursorX = 0, cursorY = 0;
+    bool cursorDown = false;
     while (!gStop && !shell.shouldQuit()) {
         flowos::PlatformInput input;
         platform.poll(input);
         mapPointer(layout, input);
+        const bool mouseMoved = input.mouseMotion;
+        const int mouseX = input.x, mouseY = input.y;
+        const bool mouseDown = input.down;
         virtualTouch.apply(steadyMs(), input);
         if (input.quit) break;
         shell.frame(input);
+        if (mouseMoved) {
+            cursorVisible = true;
+            cursorX = mouseX;
+            cursorY = mouseY;
+            cursorDown = mouseDown;
+        }
+        if (cursorVisible) drawMouseCursor(canvas, cursorX, cursorY, cursorDown);
         presentFrame(canvas, scaled, platform, layout);
         int64_t now = steadyMs();
         int64_t spent = now - lastFrame;

@@ -1,7 +1,7 @@
 # flowOS top-level build. Run through tools/build.sh so object files land on the
 # in-project RAM workspace (the bucket mount cannot host compiler output).
 CXX      ?= g++
-CXXFLAGS ?= -O1 -g0 -std=c++17 -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers
+CXXFLAGS ?= -O1 -g0 -std=c++17 -pthread -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers
 INCLUDES := -I. -Iholo/include -Isystem-ui/include -Iframework/include -Iapps -Ithird_party -Ithird_party/miniz -Ithird_party
 CC       ?= gcc
 OBJDIR   ?= build/obj
@@ -22,7 +22,7 @@ all: flowd
 
 flowd: $(FLOWD_OBJ) $(MINIZ_OBJ)
 	@mkdir -p $(OUTDIR)
-	$(CXX) -static -o $(OUTDIR)/flowd $(FLOWD_OBJ) $(MINIZ_OBJ) -lm
+	$(CXX) -static -pthread -o $(OUTDIR)/flowd $(FLOWD_OBJ) $(MINIZ_OBJ) -lm
 
 $(OBJDIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)

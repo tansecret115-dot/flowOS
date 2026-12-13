@@ -96,17 +96,34 @@ bool FbPlatform::init(std::string* error) {
             { char lb[300]; snprintf(lb, sizeof(lb), "flowOS: input %s name='%s'", path, devname); logmsg(lb); }
             unsigned long evbits[(EV_MAX + 8 * sizeof(long) - 1) / (8 * sizeof(long))] = {};
             unsigned long absbits[(ABS_MAX + 8 * sizeof(long) - 1) / (8 * sizeof(long))] = {};
+            unsigned long relbits[(REL_MAX + 8 * sizeof(long) - 1) / (8 * sizeof(long))] = {};
             unsigned long keybits[(KEY_MAX + 8 * sizeof(long) - 1) / (8 * sizeof(long))] = {};
             ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits);
             ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(absbits)), absbits);
+            ioctl(fd, EVIOCGBIT(EV_REL, sizeof(relbits)), relbits);
             ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keybits)), keybits);
-            if (hasBit(evbits, EV_ABS) && hasBit(absbits, ABS_X) && hasBit(absbits, ABS_Y)) {
+            const bool absPointer = hasBit(evbits, EV_ABS) && hasBit(absbits, ABS_X) && hasBit(absbits, ABS_Y);
+            const bool relPointer = hasBit(evbits, EV_REL) && hasBit(relbits, REL_X) && hasBit(relbits, REL_Y);
+            if (absPointer || relPointer) {
                 pointerFd_ = fd;
-                struct input_absinfo ai {};
-                if (!ioctl(fd, EVIOCGABS(ABS_X), &ai)) { absMinX_ = ai.minimum; absMaxX_ = ai.maximum; lastX_ = width_ / 2; }
-                { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: pointer ranges x=%d..%d", absMinX_, absMaxX_); logmsg(lb); }
-                if (!ioctl(fd, EVIOCGABS(ABS_Y), &ai)) { absMinY_ = ai.minimum; absMaxY_ = ai.maximum; lastY_ = height_ / 2; }
-                { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: pointer ranges y=%d..%d", absMinY_, absMaxY_); logmsg(lb); }
+                if (absPointer) {
+                    struct input_absinfo ai {};
+                    if (!ioctl(fd, EVIOCGABS(ABS_X), &ai)) { absMinX_ = ai.minimum; absMaxX_ = ai.maximum; lastX_ = width_ / 2; }
+                    { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: pointer ranges x=%d..%d", absMinX_, absMaxX_); logmsg(lb); }
+                    if (!ioctl(fd, EVIOCGABS(ABS_Y), &ai)) { absMinY_ = ai.minimum; absMaxY_ = ai.maximum; lastY_ = height_ / 2; }
+                    { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: pointer ranges y=%d..%d", absMinY_, absMaxY_); logmsg(lb); }
+                } else {
+                    lastX_ = width_ / 2;
+                    lastY_ = height_ / 2;
+                    { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: relative pointer %s", devname); logmsg(lb); }
+                }
+                const bool mouse = hasBit(keybits, BTN_LEFT) || hasBit(keybits, BTN_MOUSE) || relPointer;
+                if (mouse) {
+                    mouseFds_.push_back(fd);
+                    { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: pointer %s is mouse-like", devname); logmsg(lb); }
+                } else {
+                    { char lb[240]; snprintf(lb, sizeof(lb), "flowOS: pointer %s is touch-like", devname); logmsg(lb); }
+                }
                 inputFds_.push_back(fd);
             } else if (hasBit(evbits, EV_KEY) && hasBit(keybits, KEY_A)) {
                 keyboardFd_ = fd;
@@ -117,7 +134,7 @@ bool FbPlatform::init(std::string* error) {
         }
         closedir(d);
     }
-    { char lb[160]; snprintf(lb, sizeof(lb), "flowOS: input enumeration done: pointer=%d keyboard=%d fds=%zu", pointerFd_, keyboardFd_, inputFds_.size()); logmsg(lb); }
+    { char lb[200]; snprintf(lb, sizeof(lb), "flowOS: input enumeration done: pointer=%d mouse=%zu keyboard=%d fds=%zu", pointerFd_, mouseFds_.size(), keyboardFd_, inputFds_.size()); logmsg(lb); }
     return true;
 }
 
@@ -142,9 +159,11 @@ void FbPlatform::present() {
 void FbPlatform::poll(PlatformInput& in) {
     in = PlatformInput();
     gPressed = gReleased = false;
+    mouseActivity_ = false;
     char ch = 0;
     bool specialBack = false, specialHome = false, specialMenu = false;
     for (int fd : inputFds_) {
+        const bool mouseFd = std::find(mouseFds_.begin(), mouseFds_.end(), fd) != mouseFds_.end();
         struct input_event ev;
         int dbgEvents = 0;
         while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
@@ -153,24 +172,29 @@ void FbPlatform::poll(PlatformInput& in) {
                 if (ev.code == REL_X) {
                     lastX_ = std::clamp(lastX_ + ev.value, 0, width_ - 1);
                     hasMove_ = true;
+                    mouseActivity_ = true;
                 } else if (ev.code == REL_Y) {
                     lastY_ = std::clamp(lastY_ + ev.value, 0, height_ - 1);
                     hasMove_ = true;
+                    mouseActivity_ = true;
                 }
             } else if (ev.type == EV_ABS) {
                 if (ev.code == ABS_X) {
                     int range = std::max(1, absMaxX_ - absMinX_);
                     lastX_ = std::clamp((int)((int64_t)(ev.value - absMinX_) * (width_ - 1) / range), 0, width_ - 1);
                     hasMove_ = true;
+                    if (mouseFd) mouseActivity_ = true;
                 } else if (ev.code == ABS_Y) {
                     int range = std::max(1, absMaxY_ - absMinY_);
                     lastY_ = std::clamp((int)((int64_t)(ev.value - absMinY_) * (height_ - 1) / range), 0, height_ - 1);
                     hasMove_ = true;
+                    if (mouseFd) mouseActivity_ = true;
                 }
             } else if (ev.type == EV_KEY) {
                 if (ev.code == BTN_LEFT || ev.code == BTN_TOUCH || ev.code == BTN_MOUSE) {
                     if (ev.value) { down_ = true; gPressed = true; }
                     else { down_ = false; gReleased = true; }
+                    if (mouseFd && (ev.code == BTN_LEFT || ev.code == BTN_MOUSE)) mouseActivity_ = true;
                 } else if (ev.code == KEY_LEFTSHIFT || ev.code == KEY_RIGHTSHIFT) {
                     shiftDown = ev.value != 0;
                 } else if (ev.value) {
@@ -194,6 +218,7 @@ void FbPlatform::poll(PlatformInput& in) {
     in.homeKey = specialHome;
     in.menuKey = specialMenu;
     in.text = ch;
+    in.mouseMotion = mouseActivity_;
     in.keyPressed = ch != 0 || specialBack || specialHome || specialMenu;
     in.keyCode = ch == '\b' ? KEY_BACKSPACE : (ch == '\n' ? KEY_ENTER : 0);
 }

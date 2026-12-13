@@ -9,7 +9,7 @@ artifacts were kept inside `~/hfsync/flowOS`.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.2 MiB |
+| `build/flowd` static system server | built, 4.3 MiB (with real-network and cursor services) |
 | `build/initramfs.img.gz` | built, 7.8 MiB, executable bits verified inside archive |
 | `build/apk-probe` | built, 2.7 MiB |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
@@ -28,6 +28,13 @@ artifacts were kept inside `~/hfsync/flowOS`.
 | 480p ISO boot | Rebuilt ISO booted 480×854 panel to the scaled lock screen |
 | 480p virtual-touch input | Logical ring drag 360,900 → 360,650 unlocked to the scaled launcher |
 | 480p screenshot capture | QMP produced 480×854 PPM; saved as documentation screenshots 19 and 20 |
+| Real QEMU DHCP | `eth0` up, lease 10.0.2.15, gateway 10.0.2.2, DNS 10.0.2.3 after the udhcpc lease script fix |
+| Wired network Settings | Link, IPv4, gateway, DNS, MAC, traffic counters and test button rendered at 720p |
+| Internet probe | `Test internet` logged `HTTP 200 from example.com in 94 ms` |
+| Browser HTTP | Address `example.com` auto-prefixed `http://`; page title `Example Domain` rendered |
+| Mouse cursor | Absolute QMP pointer event produced the compositor arrow at 720p; touch input showed no cursor |
+| Soft keyboard period | After adding the missing `.` key, `example.com` could be typed on-screen |
+| 480p wired page | 480×854 render of the real-link page with the same IP/gateway/DNS data |
 | Lock ring drag | Unlocks to launcher |
 | Lock screen Phone shortcut | Unlocks and opens Phone |
 | Launcher icons / all apps | Open Calculator, Settings, Gallery, Music etc. |
@@ -83,10 +90,12 @@ artifacts were kept inside `~/hfsync/flowOS`.
 - Snapshot restore was not exercised; snapshot creation succeeded.
 - UEFI boot is not supported by the ISO. It is BIOS El Torito only because
   `mtools` is absent; no global package was installed.
-- Headless QMP/VNC absolute mouse motion did not route reliably through the
-  guest PS/2 path. The guest USB tablet is enumerated, and automated testing
-  uses the optional second-serial virtual touch channel. A desktop GUI pointer
-  test and physical 480p inverse-mapping test remain open.
+- Headless QMP/VNC absolute mouse motion does not route reliably enough for
+  deterministic UI taps; automated testing uses the optional second-serial
+  virtual touch channel. Absolute QMP events did validate the cursor overlay at
+  720p. Desktop pointer interaction and the 480p cursor overlay remain open.
+- HTTPS/TLS is not implemented; the real-link probe and Browser test use plain
+  HTTP. Wi-Fi and LTE remain simulations.
 - The 480p mode is a software-scaled 720 × 1280 layout; small text is softer
   than native 720p.
 
@@ -112,4 +121,6 @@ bash tools/mkiso.sh
 
 Captured directly from QEMU with QMP `screendump`:
 `docs/screenshots/01-lock-screen.png` … `18-dropdown-open.png` at 720×1280,
-plus `19-480p-lock-screen.png` and `20-480p-home.png` at 480×854.
+plus `19-480p-lock-screen.png` and `20-480p-home.png` at 480×854. Real-network
+and cursor captures are `21-wired-network.png`, `22-http-browser.png`,
+`23-mouse-cursor.png` and `24-480p-wired-network.png`.

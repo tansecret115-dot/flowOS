@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "flowos/models.h"
@@ -164,6 +166,55 @@ private:
     void notifyRegistration();
 };
 
+// The real, QEMU user-mode NAT link. This is deliberately separate from
+// NetworkService, which is the simulated LTE radio.
+struct HostNetworkState {
+    bool present = false;
+    bool up = false;
+    bool hasIp = false;
+    std::string iface = "eth0";
+    std::string operstate = "unknown";
+    std::string mac;
+    std::string ip;
+    std::string gateway;
+    std::string dns;
+    int64_t rxBytes = 0;
+    int64_t txBytes = 0;
+    bool testing = false;
+    bool tested = false;
+    bool online = false;
+    std::string testResult;
+    int testMs = 0;
+    int64_t testedAtMs = 0;
+};
+
+class HostNetworkService {
+public:
+    HostNetworkService() = default;
+    ~HostNetworkService();
+    HostNetworkService(const HostNetworkService&) = delete;
+    HostNetworkService& operator=(const HostNetworkService&) = delete;
+
+    void init();
+    void refresh();
+    void tick(int64_t nowMs);
+    void startTest();
+    const HostNetworkState& state() const { return state_; }
+
+private:
+    struct ProbeResult {
+        bool done = false;
+        bool ok = false;
+        std::string detail;
+        int ms = 0;
+    };
+    HostNetworkState state_;
+    int64_t lastRefreshMs_ = 0;
+    std::mutex testMutex_;
+    ProbeResult test_;
+    std::thread testThread_;
+};
+
 class NotificationService {
 public:
     void clear();
@@ -262,6 +313,7 @@ public:
     MessagingService messaging;
     TelephonyService telephony;
     NetworkService network;
+    HostNetworkService hostNetwork;
     NotificationService notifications;
     AlarmService alarms;
     SimulationService simulation;

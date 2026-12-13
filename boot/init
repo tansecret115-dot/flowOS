@@ -44,8 +44,14 @@ mkdir -p /data/system /data/apps /data/media /data/contacts /data/messages /data
 # Virtual networking (separate from the simulated LTE radio).
 if [ -d /sys/class/net/eth0 ]; then
     ip link set eth0 up 2>/dev/null
-    udhcpc -i eth0 -q -n -t 4 >/dev/null 2>&1
-    echo "nameserver 10.0.2.3" > /etc/resolv.conf
+    udhcpc -i eth0 -q -n -t 6 -T 1 -s /usr/share/udhcpc/default.script >/dev/kmsg 2>&1 || true
+    if ! ifconfig eth0 2>/dev/null | grep -q "inet"; then
+        ifconfig eth0 10.0.2.15 netmask 255.255.255.0 broadcast 10.0.2.255 up 2>/dev/null
+        ip route add default via 10.0.2.2 dev eth0 2>/dev/null
+        echo "flowOS: DHCP failed; using QEMU NAT fallback 10.0.2.15" > /dev/console 2>/dev/null
+        echo "flowOS: DHCP failed; using QEMU NAT fallback 10.0.2.15" > /dev/kmsg
+    fi
+    [ -s /etc/resolv.conf ] || echo "nameserver 10.0.2.3" > /etc/resolv.conf
 fi
 
 echo "flowOS: virtual hardware ready" > /dev/kmsg

@@ -58,6 +58,7 @@ void SettingsApp::onResume() {
     else if (req == "about") { nav_.clear(); screen_ = About; }
     else if (req == "sim") { nav_.clear(); screen_ = Simulation; }
     else if (req == "wifi") { nav_.clear(); screen_ = Wifi; }
+    else if (req == "wired") { nav_.clear(); screen_ = WiredNetwork; }
     else if (req == "display") { nav_.clear(); screen_ = Display; }
     else if (req == "sound") { nav_.clear(); screen_ = Sound; }
     else if (req == "apps") { nav_.clear(); screen_ = Apps; }
@@ -116,6 +117,7 @@ void SettingsApp::draw(UI& ui) {
     switch (screen_) {
         case Main: drawMain(ui); break;
         case Wifi: drawWifi(ui); break;
+        case WiredNetwork: drawWiredNetwork(ui); break;
         case MobileNetwork: drawMobileNetwork(ui); break;
         case Operators: drawOperators(ui); break;
         case ApnEditor: drawApnEditor(ui); break;
@@ -144,7 +146,7 @@ void SettingsApp::drawMain(UI& ui) {
     Canvas& c = ui.c;
     auto& sys = shell().system();
     ui.actionBar(Rect(0, 48, 720, 96), "Settings", false, {});
-    float y = ui.beginScroll(UI::id("settings.main.scroll"), Rect(0, 144, 720, 1040), 2100, 0);
+    float y = ui.beginScroll(UI::id("settings.main.scroll"), Rect(0, 144, 720, 1040), 2220, 0);
     rowHeader(ui, y, "WIRELESS & NETWORKS");
     y += 44;
     // Airplane mode is network state, not a plain setting.
@@ -166,6 +168,15 @@ void SettingsApp::drawMain(UI& ui) {
     if (row(ui, y, Icon::Wifi, "Wi-Fi", sys.settings.getBool("wifi_enabled", true) ?
             "flowOS-VM · Connected (virtual)" : "Off", true)) go(Wifi);
     y += 100;
+    {
+        const auto& link = sys.hostNetwork.state();
+        std::string summary;
+        if (!link.present) summary = "No wired interface";
+        else if (!link.hasIp) summary = "eth0 · waiting for DHCP";
+        else summary = "QEMU NAT · " + link.ip + (link.up ? " · up" : " · down");
+        if (row(ui, y, Icon::Globe, "Wired network", summary, true)) go(WiredNetwork);
+        y += 100;
+    }
     if (row(ui, y, Icon::Signal, "Mobile networks", sys.network.carrierBanner() +
             " · " + sys.network.state().tech + " · simulated", true)) go(MobileNetwork);
     y += 100;
@@ -252,6 +263,90 @@ void SettingsApp::drawWifi(UI& ui) {
     }
     ui.font(18)->draw(c, "The virtual Wi-Fi network does not affect QEMU's real NAT link.",
                       32, y + 48, ui.theme.textSecondary);
+}
+
+void SettingsApp::drawWiredNetwork(UI& ui) {
+    Canvas& c = ui.c;
+    auto& sys = shell().system();
+    const auto link = sys.hostNetwork.state();
+    actionBar(ui, "Wired network", true);
+    c.fillRect(Rect(0, 144, 720, 76), Color(51, 181, 229, 20));
+    ui.font(19)->drawCenter(c, "REAL QEMU NAT LINK · NOT SIMULATED LTE",
+                            Rect(0, 144, 720, 76), ui.theme.accent);
+    float y = ui.beginScroll(UI::id("settings.wired.scroll"), Rect(0, 228, 720, 956), 1120, 0);
+    ui.sectionHeader("WIRED CONNECTION", 32, y);
+    y += 46;
+    auto line = [&](const std::string& a, const std::string& b,
+                    Color bcolor = Color(0, 0, 0, 0)) {
+        ui.font(22)->draw(c, a, 32, y + 30, ui.theme.textSecondary);
+        ui.font(22)->drawRightCenter(c, b, 688, Rect(0, y, 720, 36),
+                                     bcolor.a ? bcolor : ui.theme.textPrimary);
+        c.fillRect(Rect(32, y + 48, 656, 1), ui.theme.divider);
+        y += 60;
+    };
+    const Color good = Color::hex(0x8fd14f);
+    const Color bad = Color::hex(0xff7373);
+    if (!link.present) {
+        drawIcon(c, Icon::Warning, Rect(32, y + 10, 44, 44), bad, 2.5f);
+        ui.font(24)->draw(c, "No wired interface detected", 92, y + 40, ui.theme.textPrimary);
+        ui.font(19)->draw(c, "Start QEMU with an e1000 NIC and user-mode networking.",
+                          92, y + 70, ui.theme.textSecondary);
+        y += 120;
+    } else {
+        line("Interface", link.iface + (link.up ? " · up" : " · down"),
+             link.up ? good : bad);
+        line("IPv4 address", link.hasIp ? link.ip : "Not assigned",
+             link.hasIp ? ui.theme.textPrimary : bad);
+        line("Gateway", link.gateway.empty() ? "—" : link.gateway);
+        line("DNS", link.dns.empty() ? "—" : link.dns);
+        line("Hardware address", link.mac.empty() ? "—" : link.mac);
+        line("Traffic", fmtBytes(link.rxBytes) + " RX · " + fmtBytes(link.txBytes) + " TX");
+    }
+    y += 14;
+    y = ui.drawWrapped(ui.font(19),
+                       "QEMU user-mode networking provides this real NAT link to the host. "
+                       "It is separate from the simulated LTE radio in the status bar.",
+                       32, y, 656, ui.theme.textSecondary, 29);
+    y += 22;
+    ui.sectionHeader("CONNECTION TEST", 32, y);
+    y += 46;
+    y = ui.drawWrapped(ui.font(19),
+                       "Resolves example.com and makes an HTTP HEAD request through the "
+                       "NAT link. HTTPS is not tested.",
+                       32, y, 656, ui.theme.textSecondary, 29);
+    y += 20;
+    Rect testButton(32, y, 300, 76);
+    const bool testing = link.testing;
+    if (ui.button(UI::id("settings.wired.test"), testButton,
+                  testing ? "Testing..." : "Test internet",
+                  UI::ButtonStyle::Primary, !testing && link.present)) {
+        sys.hostNetwork.startTest();
+    }
+    y += 96;
+    if (testing) {
+        ui.spinner(Rect(350, testButton.y + 10, 56, 56), ui.theme.accent);
+        ui.font(20)->draw(c, "Testing DNS and HTTP...", 32, y + 4, ui.theme.textSecondary);
+        y += 56;
+    } else if (link.tested) {
+        const Color col = link.online ? good : bad;
+        drawIcon(c, link.online ? Icon::Check : Icon::Warning,
+                 Rect(32, y + 4, 40, 40), col, 3);
+        ui.font(25)->draw(c, link.online ? "Online" : "Offline", 88, y + 34, col);
+        ui.font(19)->draw(c, link.testResult, 88, y + 62, ui.theme.textSecondary);
+        const int ago = (int)((ui.now - link.testedAtMs) / 1000);
+        if (link.testedAtMs > 0 && ago >= 0)
+            ui.font(17)->draw(c, "Last test " + std::to_string(ago) + "s ago",
+                              32, y + 100, Color(255, 255, 255, 90));
+        y += 128;
+    } else {
+        ui.font(19)->draw(c, "Not tested yet.", 32, y + 28, ui.theme.textSecondary);
+        y += 64;
+    }
+    y = ui.drawWrapped(ui.font(18),
+                       "The Browser uses this same link for http:// pages. The Wi-Fi and "
+                       "LTE entries elsewhere in Settings remain simulations.",
+                       32, y + 8, 656, Color(255, 255, 255, 100), 28);
+    ui.endScroll();
 }
 
 void SettingsApp::drawMobileNetwork(UI& ui) {

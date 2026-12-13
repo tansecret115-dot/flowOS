@@ -1,0 +1,21 @@
+#!/bin/sh
+# Minimal BusyBox udhcpc lease script for flowOS's real QEMU NAT interface.
+case "$1" in
+    deconfig)
+        ifconfig "$interface" 0.0.0.0 2>/dev/null
+        ;;
+    bound|renew)
+        ifconfig "$interface" "$ip" netmask "${mask:-255.255.255.0}" \
+            broadcast "${broadcast:-+}" 2>/dev/null
+        ip link set "$interface" up 2>/dev/null
+        [ -n "$router" ] && ip route add default via "$router" dev "$interface" 2>/dev/null
+        if [ -n "$dns" ]; then
+            : > /etc/resolv.conf
+            for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done
+        fi
+        echo "flowOS: DHCP $1 $ip via $router" > /dev/kmsg
+        ;;
+    leasefail|nak)
+        echo "flowOS: DHCP $1 on $interface" > /dev/kmsg
+        ;;
+esac

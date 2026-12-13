@@ -21,6 +21,8 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![Messaging](docs/screenshots/06-messaging-keyboard.png) | ![Incoming/active call](docs/screenshots/07-active-call.png) |
 | ![Simulated LTE loss](docs/screenshots/08-simulated-lte-loss.png) | ![APK Installer](docs/screenshots/09-apk-inspector.png) |
 | ![480p lock screen](docs/screenshots/19-480p-lock-screen.png) | ![480p home](docs/screenshots/20-480p-home.png) |
+| ![Wired network](docs/screenshots/21-wired-network.png) | ![HTTP browser](docs/screenshots/22-http-browser.png) |
+| ![Mouse cursor](docs/screenshots/23-mouse-cursor.png) | ![480p wired network](docs/screenshots/24-480p-wired-network.png) |
 
 ## Current release status
 
@@ -37,6 +39,11 @@ Validated in QEMU/KVM:
 - Simulated SMS send/delivery, contact auto-reply, incoming notifications and
   persistent message history.
 - Simulated LTE signal loss, status-bar loss, and network-state notification.
+- Real QEMU NAT networking: DHCP lease, live `eth0`/IP/gateway/DNS state in
+  **Settings → Wired network**, an on-demand DNS+HTTP probe, and real HTTP page
+  loading in the Browser (`http://example.com` tested).
+- Detected mouse/tablet devices get a compositor-drawn pointer; touch and
+  virtual-touch input remain cursor-free.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
@@ -49,7 +56,7 @@ Validated in QEMU/KVM:
 - PS/2 + USB keyboard, USB tablet pointer, optional virtual touch serial channel
 - virtio-blk persistent 128 MiB ext4 data image
 - Intel HDA virtual audio card
-- e1000 + QEMU user-mode NAT (separate from the simulated LTE radio)
+- e1000 + QEMU user-mode NAT with DHCP/DNS for real HTTP (separate from the simulated LTE radio)
 
 ## Display modes
 
@@ -82,6 +89,19 @@ FLOWOS_MODE=480p python3 tools/vmctl.py start
 `480p` is still a 720 × 1280 logical UI rendered into a 480 × 854 framebuffer;
 pointer input is mapped back to logical coordinates. It is not a second
 hand-tuned layout, so small text is softer than at native 720p.
+
+## Real and simulated networking
+
+QEMU's e1000 NIC and user-mode NAT provide a real IPv4 link. The initramfs
+obtains a DHCP lease (with a static `10.0.2.15` QEMU fallback), and
+**Settings → Wired network** shows the interface, IPv4 address, gateway, DNS,
+MAC and traffic counters. Its **Test internet** action resolves `example.com`
+and performs an HTTP request through the real link. The Browser uses the same
+link for `http://` pages.
+
+The status-bar LTE radio, calls, SMS, Wi-Fi scan and mobile-data counters remain
+simulations. HTTPS/TLS is not implemented. The wired link requires QEMU's
+user-mode network backend, which the supplied runners enable.
 
 ## Quick start
 
@@ -167,6 +187,8 @@ nothing was globally installed to work around it.
   restores the simulated LTE signal, and edits test numbers.
 - **Settings → Display** changes brightness, Holo Dark/Light theme, wallpaper,
   and developer touch visualization.
+- **Settings → Wired network** shows the real QEMU NAT link and can test
+  internet reachability; the Wi-Fi and LTE entries remain simulated.
 - File Manager → Internal storage → media → F-Droid.apk (on the demo snapshot)
   opens the APK inspector.
 
@@ -216,8 +238,12 @@ Major pieces:
   slide/none only.
 - The notification shade displays up to six notifications and has no per-item
   swipe dismissal.
-- Browser supports local `flow://` pages, a small HTML subset, and basic HTTP;
-  there is no TLS or JavaScript.
+- Browser supports local `flow://` pages, a small HTML subset, and basic HTTP
+  over the QEMU NAT link; there is no TLS or JavaScript.
+- Real networking is limited to QEMU user-mode NAT. There is no physical Wi-Fi
+  or cellular passthrough; those UI surfaces remain simulations.
+- The mouse cursor appears after real mouse/tablet motion. Touchscreen and the
+  automated virtual-touch channel do not show a pointer.
 - MMS attachments are not implemented.
 - Services are independent classes inside `flowd`, not separate daemons yet.
 - The release ISO is BIOS-only.

@@ -50,6 +50,7 @@ bool System::init(const std::string& dataRoot, std::string* error) {
     firstBoot = settings.firstBoot();
     contacts.init(store);
     network.init(store, settings);
+    hostNetwork.init();
     network.setOnRegistrationChanged([this](bool up) {
         Notification n;
         n.kind = NotificationKind::Info;
@@ -233,6 +234,7 @@ void System::clearNotifications() {
 void System::tick(int64_t nowMs) {
     int64_t epoch = epochMs();
     network.tick(nowMs);
+    hostNetwork.tick(nowMs);
     messaging.tick(epoch);
     telephony.tick(nowMs, epoch);
     alarms.tick(nowMs, epoch);
