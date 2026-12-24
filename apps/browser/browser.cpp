@@ -368,8 +368,13 @@ void BrowserApp::draw(UI& ui) {
             ui.focusText(UI::id("browser.address"), &address_, InputType::Text, field, true);
             addressFocus_ = false;
         }
-        if (ui.textField(UI::id("browser.address"), field, address_, "Address",
-                         InputType::Text)) {
+        // The URL bar is always dark Holo chrome, independent of the page theme.
+        Theme siteTheme = ui.theme;
+        ui.theme = Theme::holoDark();
+        bool submitted = ui.textField(UI::id("browser.address"), field, address_, "Address",
+                                      InputType::Text);
+        ui.theme = siteTheme;
+        if (submitted) {
             std::string a = trim(address_);
             if (!a.empty() && a.find("://") == std::string::npos) {
                 if (a.find('.') != std::string::npos) a = "http://" + a;

@@ -27,42 +27,47 @@ std::string durationText(int sec) {
     return b;
 }
 
-// AOSP SystemUI ic_sysbar_back: curved back arrow (not a plain chevron).
+// AOSP SystemUI navigation glyphs. Geometry is traced from the 160x96 px
+// xhdpi assets ic_sysbar_back/home/recent in Android 4.0.4 SystemUI.
 void drawNavBack(Canvas& c, const Rect& b, Color col, float stroke) {
-    const float s = b.w / 24.f;
-    auto X = [&](float v) { return b.x + v * s; };
-    auto Y = [&](float v) { return b.y + v * s; };
-    c.line(X(5.2f), Y(7.6f), X(16.6f), Y(7.6f), col, stroke);
-    c.arc(X(16.6f), Y(12.6f), 5.0f * s, -1.5708f, 1.5708f, col, stroke);
-    c.line(X(16.6f), Y(17.6f), X(11.2f), Y(17.6f), col, stroke);
-    c.fillCircle(X(11.2f), Y(17.6f), stroke * 0.5f, col);
-    c.line(X(5.2f), Y(7.6f), X(8.7f), Y(4.3f), col, stroke);
-    c.line(X(5.2f), Y(7.6f), X(8.7f), Y(10.9f), col, stroke);
-    c.fillCircle(X(5.2f), Y(7.6f), stroke * 0.5f, col);
+    const float sx = b.w / 160.f, sy = b.h / 96.f;
+    auto X = [&](float v) { return b.x + v * sx; };
+    auto Y = [&](float v) { return b.y + v * sy; };
+    const float w = (stroke > 0 ? stroke : 4.5f) * sx;
+    c.line(X(60), Y(33.5f), X(45.0f), Y(46.0f), col, w);
+    c.line(X(45.0f), Y(46.0f), X(60), Y(65.5f), col, w);
+    c.line(X(45.0f), Y(46.0f), X(105.0f), Y(46.0f), col, w);
+    c.arc(X(105.0f), Y(55.5f), 9.5f * sy, -1.5708f, 1.5708f, col, w);
+    c.line(X(105.0f), Y(65.5f), X(80.0f), Y(65.5f), col, w);
 }
 
-// AOSP ic_sysbar_home: outlined house without a door.
+// AOSP ic_sysbar_home: closed pentagon house outline, no door, no eaves.
 void drawNavHome(Canvas& c, const Rect& b, Color col, float stroke) {
-    const float s = b.w / 24.f;
-    auto X = [&](float v) { return b.x + v * s; };
-    auto Y = [&](float v) { return b.y + v * s; };
-    c.line(X(3.6f), Y(10.8f), X(12.0f), Y(3.6f), col, stroke);
-    c.line(X(12.0f), Y(3.6f), X(20.4f), Y(10.8f), col, stroke);
-    c.line(X(5.6f), Y(9.2f), X(5.6f), Y(20.4f), col, stroke);
-    c.line(X(18.4f), Y(9.2f), X(18.4f), Y(20.4f), col, stroke);
-    c.line(X(5.6f), Y(20.4f), X(18.4f), Y(20.4f), col, stroke);
+    const float sx = b.w / 160.f, sy = b.h / 96.f;
+    auto X = [&](float v) { return b.x + v * sx; };
+    auto Y = [&](float v) { return b.y + v * sy; };
+    const float w = (stroke > 0 ? stroke : 4.5f) * sx;
+    const float p[5][2] = {{46.0f, 65.5f}, {46.0f, 45.0f}, {80.0f, 29.0f},
+                           {114.0f, 45.0f}, {114.0f, 65.5f}};
+    for (int i = 0; i < 5; i++) {
+        int j = (i + 1) % 5;
+        c.line(X(p[i][0]), Y(p[i][1]), X(p[j][0]), Y(p[j][1]), col, w);
+    }
 }
 
-// AOSP ic_sysbar_recent: two overlapping outlined rectangles.
+// AOSP ic_sysbar_recent: open back sheet (top + right edge) behind a complete
+// front sheet outline.
 void drawNavRecents(Canvas& c, const Rect& b, Color col, float stroke) {
-    const float s = b.w / 24.f;
-    auto R = [&](float x, float y, float w, float h) {
-        return Rect(b.x + x * s, b.y + y * s, w * s, h * s);
-    };
-    c.strokeRect(R(8.6f, 3.4f, 11.8f, 12.4f), col, stroke);
-    Rect front = R(3.6f, 8.4f, 11.8f, 12.4f);
-    c.fillRect(front.inset(stroke * 0.5f), Color(0, 0, 0));
-    c.strokeRect(front, col, stroke);
+    const float sx = b.w / 160.f, sy = b.h / 96.f;
+    auto X = [&](float v) { return b.x + v * sx; };
+    auto Y = [&](float v) { return b.y + v * sy; };
+    const float t = 4.0f * std::min(sx, sy);
+    c.fillRect(Rect(X(64), Y(34), 52 * sx, t), col);          // back top
+    c.fillRect(Rect(X(112), Y(34), t, 24 * sy), col);         // back right
+    c.fillRect(Rect(X(48), Y(44), 56 * sx, t), col);          // front top
+    c.fillRect(Rect(X(48), Y(64), 56 * sx, t), col);          // front bottom
+    c.fillRect(Rect(X(48), Y(44), t, 24 * sy), col);          // front left
+    c.fillRect(Rect(X(100), Y(44), t, 24 * sy), col);         // front right
 }
 
 // AOSP ic_notify_quicksettings: three slider lines with rounded knobs.
@@ -142,70 +147,119 @@ void Shell::drawLockScreen(UI& ui) {
     canvas_.gradientV(Rect(0, 0, 720, 620), Color(0, 0, 0, 150), Color(0, 0, 0, 0));
     canvas_.gradientV(Rect(0, 760, 720, 520), Color(0, 0, 0, 0), Color(0, 0, 0, 190));
 
+    // AOSP keyguard_screen_tab_unlock.xml: DigitalClock and status lines are
+    // right-aligned with a 42dp (84px) margin; clock size is 80dp = 160px.
+    const float rightEdge = 636.f;
     time_t tv = (time_t)(epochMs_ / 1000);
     struct tm tm {};
     localtime_r(&tv, &tm);
     std::string clock = ui.clockText(false);
-    fonts_.thin(118)->drawCenter(canvas_, clock, Rect(0, 170, 720, 140), Color::hex(0xf7f7f7));
-    fonts_.regular(28)->drawCenter(canvas_, ui.dateText(), Rect(0, 315, 720, 42), Color::hex(0xd5dde1));
-    fonts_.regular(22)->drawCenter(canvas_, sys_.settings.get("owner_name", "flowOS User"),
-                                   Rect(0, 360, 720, 32), Color::hex(0x9a9a9a));
+    fonts_.light(152)->drawRightCenter(canvas_, clock, rightEdge, Rect(0, 76, 720, 164),
+                                       Color::hex(0xf7f7f7));
+    fonts_.regular(28)->drawRightCenter(canvas_, ui.dateText(), rightEdge,
+                                        Rect(0, 250, 720, 38), Color::hex(0xd5dde1));
+    fonts_.regular(28)->drawRightCenter(canvas_, sys_.settings.get("owner_name", "flowOS User"),
+                                        rightEdge, Rect(0, 290, 720, 38), Color(0x9a, 0x9a, 0x9a));
     if (auto* next = sys_.alarms.nextAlarm(epochMs_ / 1000)) {
         char b[40];
         std::snprintf(b, sizeof(b), "%d:%02d %s", next->hour % 12 == 0 ? 12 : next->hour % 12,
                       next->minute, next->hour < 12 ? "AM" : "PM");
-        Rect a(230, 402, 260, 34);
-        drawIcon(canvas_, Icon::Alarm, Rect(a.x - 34, a.y + 2, 28, 28), Color(255, 255, 255, 160), 2);
-        fonts_.regular(20)->draw(canvas_, b, a.x, a.y + 24, Color(255, 255, 255, 160));
+        Font* af = fonts_.regular(28);
+        float tw = af->measure(b);
+        drawIcon(canvas_, Icon::Alarm, Rect(rightEdge - tw - 44, 340, 30, 30),
+                 Color(215, 221, 225, 190), 2);
+        af->drawRightCenter(canvas_, b, rightEdge, Rect(0, 332, 720, 38),
+                            Color(215, 221, 225, 200));
     }
 
-    // Unlock ring (AOSP Keyguard ring: soft Holo glow, white ring, lock glyph).
-    float cx = 360, cy = 842 + (float)lockRingDrag_;
-    float fade = 1.f - std::min(1.f, std::fabs((float)lockRingDrag_) / 230.f);
-    for (int i = 5; i >= 1; i--) {
-        canvas_.strokeCircle(cx, cy, 94 + i * 5, theme_.accent.withAlpha((uint8_t)(12 * fade)), 3);
-    }
-    canvas_.fillCircle(cx, cy, 94, Color(0, 0, 0, (uint8_t)(55 * fade)));
-    canvas_.strokeCircle(cx, cy, 94, Color(235, 245, 250, (uint8_t)(220 * fade)), 4);
-    drawIcon(canvas_, Icon::Lock, Rect(cx - 36, cy - 36, 72, 72),
-             Color(245, 250, 252, (uint8_t)(240 * fade)), 3);
+    const auto& net = sys_.network.state();
+    std::string carrier = net.operatorName.empty() ? "flow Wireless LTE" : net.operatorName;
+    if (net.airplane) carrier += " · Airplane mode";
+    fonts_.regular(26)->drawCenter(canvas_, carrier, Rect(0, 1222, 720, 34),
+                                   Color(190, 190, 190, 220));
 
-    // Lock screen shortcuts: Phone and Camera, as on the Galaxy Nexus ICS keyguard.
-    struct Shortcut { float x; Icon icon; const char* label; const char* app; };
-    Shortcut shortcuts[] = {{160, Icon::Phone, "Phone", "phone"}, {560, Icon::Camera, "Camera", "gallery"}};
-    for (auto& s : shortcuts) {
-        bool down = ui.pointer.down && Rect(s.x - 62, 1060, 124, 124).contains(ui.pointer.x, ui.pointer.y);
-        canvas_.fillCircle(s.x, 1120, 54, Color(0, 0, 0, down ? 120 : 70));
-        canvas_.strokeCircle(s.x, 1120, 54, Color(235, 245, 250, 150), 2);
-        drawIcon(canvas_, s.icon, Rect(s.x - 25, 1095, 50, 50), Color(240, 246, 248, 220), 2.4f);
-        fonts_.regular(17)->drawCenter(canvas_, s.label, Rect(s.x - 70, 1180, 140, 26),
-                                      Color(255, 255, 255, 150));
-        if (ui.pointer.pressed && Rect(s.x - 62, 1060, 124, 124).contains(ui.pointer.x, ui.pointer.y)) {
-            unlock();
-            launchApp(s.app);
-            return;
-        }
-    }
-    drawFlowLogo(canvas_, Rect(330, 1192, 28, 28), Color(240, 247, 250, 130), theme_.accent.withAlpha(160));
-    fonts_.regular(15)->draw(canvas_, "flowOS", 366, 1214, Color(255, 255, 255, 100), 1.2f);
+    // AOSP MultiWaveView lock ring: view height 302dp, verticalOffset 60dp,
+    // target placement radius 135dp, hit radius 60dp, outer ring 2dp #1affffff.
+    const float cx = 360.f, cy = 1098.f;
+    const float outerR = 270.f;
+    const float hitR = 120.f;
+    canvas_.strokeCircle(cx, cy, outerR, Color(255, 255, 255, 26), 4.0f);
 
-    // Ring drag.
-    if (ui.pointer.pressed && Rect(cx - 150, cy - 150, 300, 300).contains(ui.pointer.x, ui.pointer.y)) {
+    auto dist = [](float x1, float y1, float x2, float y2) {
+        return std::hypot(x1 - x2, y1 - y2);
+    };
+    if (ui.pointer.pressed && !lockDragging_ &&
+        dist(ui.pointer.x, ui.pointer.y, cx, cy) <= 125.f) {
         lockDragging_ = true;
-        lockRingDrag_ = 0;
+        lockDragX_ = lockDragY_ = 0.f;
+        lockActiveTarget_ = 0;
     }
     if (lockDragging_ && ui.pointer.down) {
-        lockRingDrag_ = std::min(0.f, ui.pointer.y - ui.pointer.downY);
-        if (lockRingDrag_ < -165) {
-            lockDragging_ = false;
-            lockRingDrag_ = 0;
-            unlock();
-            return;
+        float dx = ui.pointer.x - cx, dy = ui.pointer.y - cy;
+        float r = std::hypot(dx, dy);
+        if (r > outerR) { dx *= outerR / r; dy *= outerR / r; }
+        const float px = cx + dx, py = cy + dy;
+        int active = 0;
+        const float du = dist(px, py, cx + outerR, cy);  // unlock (right)
+        const float dc = dist(px, py, cx - outerR, cy);  // camera (left)
+        if (du <= hitR && du <= dc) active = 1;
+        else if (dc <= hitR) active = 2;
+        lockActiveTarget_ = active;
+        if (active) {
+            lockDragX_ = (active == 1 ? outerR : -outerR);
+            lockDragY_ = 0.f;
+        } else {
+            lockDragX_ = dx;
+            lockDragY_ = dy;
         }
     }
     if (lockDragging_ && ui.pointer.released) {
+        const int active = lockActiveTarget_;
         lockDragging_ = false;
-        lockRingDrag_ = 0;
+        lockDragX_ = lockDragY_ = 0.f;
+        lockActiveTarget_ = 0;
+        if (active == 1) { unlock(); return; }
+        if (active == 2) { unlock(); launchApp("gallery"); return; }
+    }
+
+    // AOSP lockscreen_targets_with_camera: camera on the left, unlock on right.
+    auto drawTarget = [&](float tx, bool camera) {
+        const int id = camera ? 2 : 1;
+        const bool active = lockDragging_ && lockActiveTarget_ == id;
+        if (active) {
+            for (int i = 6; i >= 1; i--)
+                canvas_.fillCircle(tx, cy, 82.f + i * 6.f,
+                                   Color(255, 255, 255, (uint8_t)(8 + i * 5)));
+            canvas_.fillCircle(tx, cy, 86.f, Color(255, 255, 255, 238));
+            if (camera)
+                drawIcon(canvas_, Icon::Camera, Rect(tx - 34, cy - 29, 68, 58),
+                         Color(18, 22, 26, 238), 3.0f);
+            else
+                drawIcon(canvas_, Icon::Lock, Rect(tx - 24, cy - 30, 48, 60),
+                         Color(18, 22, 26, 238), 3.4f);
+        } else {
+            if (camera)
+                drawIcon(canvas_, Icon::Camera, Rect(tx - 36, cy - 29, 72, 58),
+                         Color(255, 255, 255, 220), 2.6f);
+            else
+                drawIcon(canvas_, Icon::Lock, Rect(tx - 25, cy - 32, 50, 64),
+                         Color(255, 255, 255, 220), 2.8f);
+        }
+    };
+    drawTarget(cx - outerR, true);
+    drawTarget(cx + outerR, false);
+
+    // handleDrawable = ic_lockscreen_handle_normal (glowing 108dp ring + lock).
+    if (!(lockDragging_ && lockActiveTarget_ != 0)) {
+        const float hx = cx + (lockDragging_ ? lockDragX_ : 0.f);
+        const float hy = cy + (lockDragging_ ? lockDragY_ : 0.f);
+        for (int i = 5; i >= 1; i--)
+            canvas_.strokeCircle(hx, hy, 82.f + i * 4.f,
+                                 Color(255, 255, 255, (uint8_t)(4 + (5 - i) * 4)), 3.0f);
+        canvas_.fillCircle(hx, hy, 82.f, Color(0, 0, 0, 70));
+        canvas_.strokeCircle(hx, hy, 84.f, Color(255, 255, 255, 235), 5.0f);
+        drawIcon(canvas_, Icon::Lock, Rect(hx - 25, hy - 27, 50, 54),
+                 Color(255, 255, 255, 238), 3.4f);
     }
 }
 
@@ -306,10 +360,10 @@ void Shell::drawNavigationBar(UI& ui) {
                         ui_.pointer.y >= 1184);
         if (pressed) canvas_.fillCircle(b.cx, 1232, 46, theme_.accent.withAlpha(40));
         Color col = navDownButton_ == b.id ? theme_.accent : Color(0xd9, 0xdd, 0xdf, 235);
-        Rect box(b.cx - 28, 1204, 56, 56);
-        if (b.id == 1) drawNavBack(canvas_, box, col, 4.6f);
-        else if (b.id == 2) drawNavHome(canvas_, box, col, 4.6f);
-        else drawNavRecents(canvas_, box, col, 4.6f);
+        Rect box(b.cx - 80, 1184, 160, 96);
+        if (b.id == 1) drawNavBack(canvas_, box, col, 4.5f);
+        else if (b.id == 2) drawNavHome(canvas_, box, col, 4.5f);
+        else drawNavRecents(canvas_, box, col, 4.5f);
     }
 }
 

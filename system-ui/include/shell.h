@@ -170,7 +170,9 @@ private:
     int64_t transitionStart_ = 0;
     bool welcomeShown_ = false;
     int64_t lastInputAt_ = 0;
-    int64_t lockRingDrag_ = 0;
+    float lockDragX_ = 0;
+    float lockDragY_ = 0;
+    int lockActiveTarget_ = 0;
     bool lockDragging_ = false;
 
     friend class Launcher;

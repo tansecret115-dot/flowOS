@@ -206,11 +206,11 @@ void FilesApp::drawBrowse(UI& ui) {
         if (down) c.fillRect(row, ui.theme.rowPressed);
         drawIcon(c, iconForEntry(e.dir, e.name), Rect(28, y + 22, 50, 50),
                  e.dir ? ui.theme.accent : ui.theme.textSecondary, 2.2f);
-        ui.font(25)->draw(c, e.name, 96, y + 46, ui.theme.textPrimary);
+        ui.font(30)->draw(c, e.name, 96, y + 46, ui.theme.textPrimary);
         std::string sub = e.dir ? "Folder" :
             (e.size > 1024 ? std::to_string(e.size / 1024) + " KB" : std::to_string(e.size) + " B");
         sub += " · " + formatRelative(e.mtime * 1000, sys.epochMs());
-        ui.font(18)->draw(c, sub, 96, y + 76, ui.theme.textSecondary);
+        ui.font(24)->draw(c, sub, 96, y + 80, ui.theme.textSecondary);
         drawIcon(c, e.dir ? Icon::ChevronRight : Icon::File, Rect(672, y + 38, 24, 24),
                  ui.theme.textSecondary.withAlpha(160), 2);
         c.fillRect(Rect(28, y + 99, 664, 1), ui.theme.divider);

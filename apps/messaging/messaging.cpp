@@ -146,7 +146,7 @@ void MessagingApp::drawList(UI& ui) {
         if (t->unread > 0) {
             Rect badge(624, y + 62, 34, 34);
             c.fillCircle(badge.cx(), badge.cy(), 17, ui.theme.accent);
-            ui.bold(22)->drawCenter(c, std::to_string(t->unread), badge, Color::hex(0x06222e));
+            ui.bold(22)->drawCenter(c, std::to_string(t->unread), badge, Color::hex(0xf3f3f3));
         }
         c.fillRect(Rect(30, y + 121, 660, 1), ui.theme.divider);
         if (ui.tap(UI::id("msg.thread.") + t->id * 71, row)) {

@@ -127,8 +127,8 @@ void ContactsApp::drawList(UI& ui) {
         if (down) c.fillRect(row, ui.theme.rowPressed);
         c.fillCircle(64, y + 56, 32, palette::avatarColor(ct->colorIndex));
         ui.medium(26)->drawCenter(c, initialOf(ct->name), Rect(32, y + 24, 64, 64), Color::hex(0xffffff));
-        ui.font(32)->draw(c, ct->name, 118, y + 50, ui.theme.textPrimary);
-        ui.font(26)->draw(c, prettyNumber(ct->number), 118, y + 84, ui.theme.textSecondary);
+        ui.font(34)->draw(c, ct->name, 118, y + 50, ui.theme.textPrimary);
+        ui.font(27)->draw(c, prettyNumber(ct->number), 118, y + 84, ui.theme.textSecondary);
         drawIcon(c, Icon::ChevronRight, Rect(672, y + 44, 26, 26), ui.theme.textSecondary.withAlpha(160), 2);
         c.fillRect(Rect(32, y + 111, 656, 1), ui.theme.divider);
         if (ui.tap(UI::id("contacts.row.") + ct->id * 43, row)) {
@@ -178,7 +178,7 @@ void ContactsApp::drawDetail(UI& ui) {
     Rect star(558, y + 30, 58, 58);
     bool favorite = ct->favorite;
     drawIcon(c, favorite ? Icon::Star : Icon::Favorite, star.inset(10),
-             favorite ? Color::hex(0xffc24b) : ui.theme.textSecondary, 2.4f);
+             favorite ? Color::hex(0xffbb33) : ui.theme.textSecondary, 2.4f);
     if (ui.tap(UI::id("contacts.favorite"), star)) {
         ct->favorite = !ct->favorite;
         contacts.update(*ct);

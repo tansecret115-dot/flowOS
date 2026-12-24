@@ -1,116 +1,95 @@
 # Testing and observed results
 
-Run date: 2026-12-13. Host: Manjaro Linux x86_64 with KVM; QEMU 11.1.3;
+Run date: 2026-12-24. Host: Manjaro Linux x86_64 with KVM; QEMU 11.1.3;
 guest boot kernel 6.12.117. Guest displays 720 × 1280 and 480 × 854 XRGB8888;
-the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale. All test
-artifacts were kept inside `~/hfsync/flowOS`.
+the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 ## Build artifacts
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.3 MiB (real network, cursor, Holo pass) |
+| `build/flowd` static system server | built, 4.3 MiB (Holo fidelity audit build) |
 | `build/initramfs.img.gz` | built, 6.9 MiB, executable bits verified inside archive |
-| `build/apk-probe` | built, 2.7 MiB |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 21 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
 | `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` | 21 MiB gzip; tested demo snapshot |
-| `vm/disks/data.raw` | local working disk, preserved (not overwritten for release) |
-| `vm/snapshots/demo-holo-light-apk.raw` | 128 MiB tested demo snapshot source |
 
-## Passed
+Source and docs are committed; the ISO and data images are GitHub release assets.
+
+## Holo fidelity audit (this run)
+
+Every app and system screen was captured on the final build. The full screen
+checklist with coverage per mode is in [`VERIFICATION.md`](VERIFICATION.md);
+contact sheets are in `docs/screenshots/verify/`.
+
+| Test | Observed |
+|---|---|
+| AOSP source alignment | Rechecked `android-4.0.4_r2.1` `colors.xml`, `themes.xml`, `styles.xml`, `dimens.xml`, `alert_dialog_holo.xml`, `screen_action_bar.xml`, `keyguard_screen_tab_unlock.xml`, `MultiWaveView.java`, `LockScreen.java`, SystemUI xhdpi bitmaps |
+| Holo Light action bar | Settings → Display → Theme → Holo Light renders `ab_solid_light_holo` `#dddddd` bar, black title, 40% black action icons, `#d2d2d2` bottom rows and drop shadow (verified 720p/480p) |
+| AlertDialog | 64dp (128px) title area, 22sp blue title, 2dp blue divider, 18sp message, 48dp full-width equal-weight borderless button bar; verified theme, screen-lock and contact-delete dialogs in dark and light |
+| Popup/overflow menu | 18sp labels, 48dp (96px) rows, 250dp panel, blue check; verified Browser overflow dark/light at 720p and 480p |
+| SeekBar | Holo scrubber thumb: 60% `#33b5e5` halo with solid cyan centre; pressed rim style; verified in Settings Display/Sound and Music player |
+| Action-bar tabs | 48dp (96px) stacked row, `#111111` surface, full-width blue selected indicator, vertical dividers; verified Phone (3 tabs) and Clock (4 tabs) |
+| Navigation glyphs | Traced from SystemUI 160×96 xhdpi bitmaps: U-turn Back arrow, closed pentagon Home (no eaves), overlapping-sheet Recents; verified at 720p and 480p |
+| Lock screen layout | AOSP right-aligned thin clock/date/owner; MultiWave outer ring radius 270px at (360, 1098); camera target left, unlock target right; 108dp glowing handle; carrier bottom; verified initial, camera-active and unlock-active states |
+| Lock screen gestures | Drag handle right to unlock target → launcher; drag handle left to camera target → unlocks and opens Gallery; target snaps and glows while dragged; verified 720p and 480p |
+| Gallery albums scroll | Third ("Screenshots") album scrolls into view instead of being clipped under the nav bar; verified |
+| Clock alarm editor | AM/PM toggle, HOUR/MINUTE labels and steppers no longer overlap; selected AM/PM shows blue underline; verified 720p and 480p |
+| APK details layout | Details screen scrolls; Uninstall moved to end of scroll content so it no longer overlaps the permissions list; verified on the F-Droid demo disk |
+| Holo Dark vs Light audit | All theme-aware screens captured in both themes: every Settings page, People list/detail/edit/search/dialogs, Browser page/menu, File Manager browse/menu/properties, APK Installer, About flowOS; Phone, Messaging, Calculator, Clock, Gallery and Music confirmed to retain Holo Dark |
+| 480p matrix | All app roots plus Settings main/Wi-Fi/Wired/Mobile/Display, dropdown, theme dialog, shade, recents, power menu, OCR-free readable labels verified at 480×854; light and dark theme pages captured |
+| DPI scaling regression | 480p screenshots are 480×854 with the same logical layout; input coordinates stay logical (virtual-touch) and QMP pointer events were also validated at 480p |
+| Existing regression checks | Direct kernel/initramfs and BIOS ISO boot to the lock screen at 720p and 480p; lock ring unlock; launcher; drawer; shade; recents; power menu; Phone call log/contacts; calculation 7+5=12 and history; Messaging keyboard; Gallery viewer; Music player; File Manager; APK details |
+
+## Functional verification (carried forward and rechecked)
 
 | Test | Observed |
 |---|---|
 | Direct kernel + initramfs boot | Reached flowOS lock screen at 720×1280 |
-| BIOS ISO boot | Final release ISO boots GRUB → kernel → flowOS lock screen at 720×1280 |
-| 480p direct boot | QEMU VGA 480×854; serial logged `480p display 480x854, logical 720x1280 (scaled)`; lock screen rendered correctly |
-| 480p ISO boot | Rebuilt ISO booted 480×854 panel to the scaled lock screen |
-| 480p virtual-touch input | Logical ring drag 360,900 → 360,650 unlocked to the scaled launcher |
-| 480p screenshot capture | QMP produced 480×854 PPM; saved as documentation screenshots 19 and 20 |
-| Real QEMU DHCP | `eth0` up, lease 10.0.2.15, gateway 10.0.2.2, DNS 10.0.2.3 after the udhcpc lease script fix |
-| Wired network Settings | Link, IPv4, gateway, DNS, MAC, traffic counters and test button rendered at 720p |
-| Internet probe | `Test internet` logged `HTTP 200 from example.com in 94 ms` |
-| Browser HTTP | Address `example.com` auto-prefixed `http://`; page title `Example Domain` rendered |
-| Browser UA spoof default | Local HTTP probe server logged `UA=Mozilla/5.0 (Linux; U; Android 4.0.4; en-us; Galaxy Nexus Build/IMM76I) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30` |
-| Browser UA toggle | Overflow menu showed `Galaxy Nexus UA` checked; toggling off and Reload logged `UA=flowOSBrowser/1.0 (Holo)` |
-| Action-bar callbacks | Overflow opened menu, Reload refetched page, Delete/Search/Add callbacks active after fixing ignored return value |
-| Holo tokens audit | Theme values checked against AOSP 4.0.4 `colors.xml`, `styles.xml`, `themes.xml` and `drawable-xhdpi/*_holo_*` assets |
-| Holo widgets | Holo switches (slanted thumb, blue on state), spinner/dropdown, AlertDialog (blue 22sp title/divider), text fields, tabs, buttons and list press colors verified in screenshots |
-| Holo Light contrast | Settings, People, Browser, APK Installer, File Manager and About readable in light theme; Phone, Messaging, Calculator, Clock, Gallery and Music retain Holo Dark |
-| System UI Holo layout | 52dp shade header with sliders/clear X, 65dp notification rows, vertical battery, triangular signal wedge, blue 16dp status clock, curved back/home/recents nav icons at 160/360/560 |
-| Lock screen Holo | Handset Phone shortcut + Camera shortcut, owner line, Holo ring; slide-up text/chevron removed |
-| Holo pass 480p boot | 480×854 boot after pass renders scaled home, Settings and Wired network page correctly |
-| Mouse cursor | Absolute QMP pointer event produced the compositor arrow at 720p; touch input showed no cursor |
-| Soft keyboard period | After adding the missing `.` key, `example.com` could be typed on-screen |
-| 480p wired page | 480×854 render of the real-link page with the same IP/gateway/DNS data |
-| Lock ring drag | Unlocks to launcher |
-| Lock screen Phone shortcut | Unlocks and opens Phone |
-| Launcher icons / all apps | Open Calculator, Settings, Gallery, Music etc. |
-| App drawer | APPS and WIDGETS tabs, 12 apps, scrolling labels |
-| Notification shade | Pull-down gesture; SIMULATED NETWORK label; tappable notifications; carrier/date/clock |
-| Software navigation | Back, Home, Recents all operate |
-| Recents | Thumbnail capture with close affordance and 1/5 navigation |
-| Long-press Home | “Device options” power menu |
-| Power off | flowOS exits QEMU and runner persists the data disk |
-| Reboot | QEMU reboots into flowOS lock screen |
-| Calculator | 7 + 5 = 12; error/backspace/history code paths |
-| Clock | Alarms list, analog clock, stopwatch start/stop/lap |
-| Phone keypad and call | Dialed, outgoing active-call timer, end call |
-| Incoming call | Simulation triggered a ring screen; Answer produced active-call timer |
-| Missed call | Unanswered ring timed out and generated a Missed call notification |
-| Call history | New call appeared in Call log with duration and readable relative time |
-| SMS send | On-screen keyboard composed “hello”; outgoing bubble marked Delivered |
-| SMS auto-reply | Simulated contact reply arrived and was shown |
-| Conversation notification | Tapping SMS notification opened the correct thread and cleared its icon |
-| Persistent SMS | Message “test” survived VM quit/reboot and showed again |
-| APK manifest parse | F-Droid 2.0.3: `org.fdroid.fdroid`, version 2.0.3 (2000053), minSdk 24, target 37, launchable activity found, 30 permissions |
-| APK DEX metadata | 973 ZIP entries, classes.dex verified (Adler-32), 11,168 classes, 65,003 methods, 62,734 strings |
-| APK install | Installed to `/data/apps/org.fdroid.fdroid`; 12.7 MB base.apk + info.txt |
-| APK persistence | Installed package listed after clean reboot in APK Installer and Settings → Apps |
-| File Manager | `/data` browsing; media/F-Droid.apk launch; 128 MiB ext4 statistics |
-| Holo Light | Live switch; Settings light background, dark action bar with white title |
-| Simulated LTE drop | Status bars/ LTE disappeared, “No service” shade header, network notification and toast |
-| Reboot data disk | SMS thread, APK install and settings survived reboot |
-| Browser local pages | flow://start → Welcome page, links, headings, URL bar, scroll |
-| Gallery | Albums, grid, full-screen image fit, swipe navigation |
-| Music | Library, playing/paused state, next/previous/play/pause controls, progress |
-| Settings scrolled pages | Main, Apps, Mobile network, Storage, Display, Simulation, Power, About |
-| Holo dropdown selector | Preferred network menu LTE/3G/2G opened; selecting 3G updated the field and status-bar technology |
-| VM snapshot creation | `tools/vm-snapshot.sh` produced a raw demo disk + metadata |
-| Roboto rasterization | Crisp Regular/Medium/Light/Thin text in screenshots |
-| Input harness | Second QEMU serial channel drives deterministic taps/drags through the normal UI path |
+| BIOS ISO boot (720p) | Final ISO GRUB → kernel → flowOS lock screen; unlocked to launcher via QMP pointer drag; compositor cursor visible |
+| BIOS ISO boot (480p) | Final ISO booted 480×854; serial logged `480p display 480x854, logical 720x1280 (scaled)`; lock screen and QMP drag unlock to launcher verified |
+| 480p virtual-touch input | Logical virtual-touch coordinates drive the scaled panel; lock drag `360,1098 → 600,1098` unlocked |
+| Real QEMU DHCP | `eth0` up, lease 10.0.2.15, gateway 10.0.2.2, DNS 10.0.2.3 |
+| Wired network Settings | Link, IPv4, gateway, DNS, MAC, traffic counters and test button rendered at 720p and 480p |
+| Browser HTTP | Browser loaded `http://10.0.2.2:8000/` through QEMU NAT; title `UA Probe` rendered |
+| Browser UA spoof default | Probe server logged `GET / UA=Mozilla/5.0 (Linux; U; Android 4.0.4; en-us; Galaxy Nexus Build/IMM76I) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30` |
+| Browser UA toggle | Overflow menu's checked **Galaxy Nexus UA** item toggled off; Reload logged `GET / UA=flowOSBrowser/1.0 (Holo)` |
+| Action-bar callbacks | Overflow, Reload, Search, Add, Save and Delete callbacks active |
+| Lock screen camera target | Drag to left target showed glowing white camera disc; release unlocked and opened Gallery |
+| Call flow | Keypad dial → active simulated call screen with mute/speaker and red end-call control; ended call appears in Call log |
+| Incoming call | Triggered via Settings → Simulation in the 720p test session; incoming call UI rendered with decline/answer controls |
+| Messaging keyboard | Thread compose field opened on-screen keyboard; period/colon/symbol layers used to type the HTTP probe URL and submit |
+| Calculator | 7 + 5 = 12; history screen listed `7+5` and `12` |
+| APK inspector | Demo disk: F-Droid installed package opens scrollable details; manifest, permissions, DEX metadata and Uninstall button render |
+| Persistent data | Demo disk (installed APK, messages, contacts) booted on final build without data migration issues |
+| Browser local pages | `flow://start` and links render, scroll and navigate |
+| Theme persistence | Holo Light selection persists in `/data/system/settings.txt`; lock/unlock retains it |
+| Simulated LTE drop | "Drop signal" produced no-service status icons, header-free signal loss and notifications; 08 screenshot refreshed |
 
 ## Known limitations / unverified in this run
 
-- Audible audio. The guest loads the HDA/ALSA modules and QEMU provides the
-  virtual Intel HDA card, but Music/ringtone PCM output is not wired in 1.0.
-  Host backend is `none` in the automated runner.
-- Android application execution. APKs are parsed/installed only; no Activity,
-  View or Dalvik runtime. See `docs/APK_COMPAT.md`.
-- APK uninstall UI was implemented but not exercised in this run.
-- Browser HTTP fetching was not exercised against a live HTTP server; local
-  `flow://` rendering is verified. TLS is intentionally unsupported.
-- Wallpaper application and Settings wallpaper picker were not screenshot-tested.
-- Alarm firing, timer expiry, and file rename/delete context menus were not
-  exercised end-to-end.
-- Automatic incoming SMS/call timers and Restore signal were not separately
-  screenshot-tested; manual incoming call and signal drop were.
-- Snapshot restore was not exercised; snapshot creation succeeded.
+- Audible audio. HDA/ALSA modules load and QEMU provides Intel HDA, but Music
+  and ringtone PCM output is not wired in 1.0. Host backend is `none`.
+- Android application execution. APKs are parsed and installed only; no
+  Activity, View or Dalvik runtime. See `docs/APK_COMPAT.md`.
+- APK uninstall, file rename/delete and factory reset are implemented but were
+  not exercised end-to-end in this matrix run.
+- HTTPS/TLS and JavaScript are not implemented in Browser; the HTTP probe is
+  plain HTTP.
+- Alarm firing, timer expiry, automatic incoming SMS/call timers and snapshot
+  restore were not separately screenshot-tested; manual incoming call, LTE
+  drop/restore and active call were.
 - UEFI boot is not supported by the ISO. It is BIOS El Torito only because
-  `mtools` is absent; no global package was installed.
-- Headless QMP/VNC absolute mouse motion does not route reliably enough for
-  deterministic UI taps; automated testing uses the optional second-serial
-  virtual touch channel. Absolute QMP events did validate the cursor overlay at
-  720p. Desktop pointer interaction and the 480p cursor overlay remain open.
-- HTTPS/TLS is not implemented; the real-link probe and Browser test use plain
-  HTTP. Wi-Fi and LTE remain simulations.
-- The 480p mode is a software-scaled 720 × 1280 layout; small text is softer
-  than native 720p.
-- Holo styling is grounded in AOSP 4.0.4 resources, but custom flowOS-only
-  panels (simulation widgets, media surfaces, launcher widgets) remain original
-  interpretations. Not every secondary screen was screenshot-tested in light
-  theme or at 480p after the pass.
+  `mtools` is absent.
+- Headless VNC pointer events were unreliable for deterministic taps; the
+  second-serial virtual-touch channel is used for UI automation. QMP absolute
+  pointer events do route and produce the compositor cursor at both 720p and
+  480p; the ISO tests used them for drag-unlock.
+- The 480p mode is a software-scaled 720 × 1280 layout; small text is softer.
+- Custom flowOS-only panels with no AOSP counterpart (simulation panels, media
+  album art, launcher widgets, About flowOS) remain original Holo
+  interpretations. Lower secondary Settings pages are captured in 720p dark
+  and light; 480p captures cover app roots and the core Settings/overlay set.
 
 ## Useful commands
 
@@ -118,24 +97,22 @@ artifacts were kept inside `~/hfsync/flowOS`.
 bash tools/build.sh
 bash tools/mkinitramfs.sh
 bash tools/build.sh probe
-bash tools/apk-probe-run.sh tests/apks/F-Droid-2.0.3.apk
+bash tools/mkiso.sh
 FLOWOS_EPHEMERAL=1 python3 tools/vmctl.py start
 FLOWOS_EPHEMERAL=1 python3 tools/vmctl.py start 480p
-python3 tools/vmctl.py tap 360 1050
-python3 tools/vmctl.py drag 360 900 360 650
+python3 tools/vmctl.py drag 360 1098 600 1098   # unlock target
+python3 tools/vmctl.py drag 360 1098 120 1098   # camera target
 python3 tools/vmctl.py shot .tmp/shot.ppm
 python3 tools/vmctl.py quit
 bash tools/run-gui.sh 480p
 bash tools/run-iso-gui.sh 480p
-bash tools/mkiso.sh
 ```
 
 ## Screenshots
 
-Captured directly from QEMU with QMP `screendump`:
-`docs/screenshots/01-lock-screen.png` … `18-dropdown-open.png` at 720×1280,
-plus `19-480p-lock-screen.png` and `20-480p-home.png` at 480×854. Real-network
-and cursor captures are `21-wired-network.png`, `22-http-browser.png`,
-`23-mouse-cursor.png` and `24-480p-wired-network.png`. The Holo pass added
-`25-browser-holo-light.png` and `26-holo-theme-dialog.png`; 01-18 and 21-23
-were refreshed from the updated build.
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`26`
+are refreshed from the final build, `27`–`31` document the new lock-target
+states, alarm editor and light dialogs, and `docs/screenshots/verify/` holds
+labelled contact sheets of the complete 720p dark, 720p light and 480p audit
+matrices. See [`SCREENSHOTS.md`](SCREENSHOTS.md) and
+[`VERIFICATION.md`](VERIFICATION.md).

@@ -46,11 +46,15 @@ Validated in QEMU/KVM:
 - Detected mouse/tablet devices get a compositor-drawn pointer; touch and
   virtual-touch input remain cursor-free.
 - **Holo / Android 4.0.4 fidelity pass** aligned with AOSP Holo resources:
-  exact Holo Dark/Light color tokens, Holo switches with slanted thumbs, Holo
-  buttons/checkboxes/radios, blue list press/selection states, 18sp Setting
-  rows, 22sp blue dialog titles with the Holo divider, 52dp shade header with
-  sliders/clear-X icons, vertical battery, triangular signal wedge, blue
-  status-bar clock, curved ICS back icon and spaced navigation buttons.
+  exact Holo Dark/Light color tokens (including the real `ab_solid_light_holo`
+  light action bar), Holo switches with slanted thumbs, Holo
+  buttons/checkboxes/radios/seekbars, blue list press/selection states, 18sp
+  Setting rows, AOSP-proportioned AlertDialogs (64dp title area, 22sp blue
+  title, 2dp divider, 48dp equal-width button bar), 18sp/48dp popup menus,
+  48dp AOSP action-bar tabs, 52dp shade header with sliders/clear-X icons,
+  vertical battery, triangular signal wedge, blue status-bar clock, nav glyphs
+  traced from SystemUI xhdpi bitmaps, and an AOSP MultiWave lock screen with
+  right-aligned clock and camera/unlock drag targets.
 - Action-bar callbacks work for overflow, search, add, save, reload and delete
   controls.
 - Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 user agent, with a
@@ -105,22 +109,33 @@ hand-tuned layout, so small text is softer than at native 720p.
 
 The Holo implementation is grounded in AOSP `android-4.0.4_r2.1` resources rather
 than generic dark-blue styling. See [`docs/HOLO.md`](docs/HOLO.md) for the token
-table and source files. Highlights:
+table and source files, and [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the
+screen-by-screen 720p/480p verification matrix. Highlights:
 
-- Flat `#222222` action bars with top highlight, 3px `#33b5e5` divider, 18sp
-  Roboto Medium titles, chevron up affordance and square-dot overflow icon.
+- Dark `#222222` action bars with top highlight, 3px `#33b5e5` divider and 50%
+  white action icons; Holo Light uses the real `#dddddd` `ab_solid_light_holo`
+  action bar with black title/icons and drop shadow; 18sp Roboto Medium titles,
+  chevron up affordance and three-square overflow icon.
 - AOSP `#f3f3f3`/`#bebebe` dark-theme text and `#000000`/`#323232` light-theme
   text; `#33b5e5`/`#0099cc` blue accents; translucent blue list press/selection.
 - Holo 2dp-radius switch tracks with slanted parallelogram thumbs
-  (`#0099cc` when on), grey-outline/blue-tick checkboxes and Holo radios.
-- Holo AlertDialogs (`#282828`/`#f5f5f5` panels, blue 22sp title, 2dp blue title
-  divider, 14sp borderless buttons) and `#303030` overflow menus.
-- 52dp notification-shade header with blue date, quick-settings sliders and
-  clear-all X, 2dp blue rule and 65dp notification rows with large icons.
+  (`#0099cc` when on), grey-outline/blue-tick checkboxes, Holo radios and
+  scrubber-halo SeekBars.
+- Holo AlertDialogs (`#282828`/`#f5f5f5` panels, 64dp title area, blue 22sp
+  title, 2dp blue title divider, 18sp message, 48dp equal-width borderless
+  button bar) and 18sp / 48dp-row overflow menus (`#303030` / `#ffffff`).
+- 48dp stacked action-bar tabs with `#111111` surface, full-width blue selected
+  indicator and vertical dividers; 52dp notification-shade header with blue
+  date, quick-settings sliders and clear-all X, 2dp blue rule and 65dp
+  notification rows with large icons.
 - AOSP SystemUI status/nav bar conventions: vertical battery, triangular signal
   wedge, muted 18dp notification icons, 16dp blue clock; 80dp nav buttons at
-  centers 160/360/560 with curved back arrow, house outline and overlapping
-  rectangles.
+  centers 160/360/560 with glyphs traced from the AOSP xhdpi bitmaps (curved
+  back arrow, closed pentagon house, overlapping sheets).
+- AOSP ICS lock screen: right-aligned thin clock/date/owner, MultiWave outer
+  ring and glowing lock handle, camera (left) and unlock (right) targets that
+  snap and light up while dragging; swipe right to unlock, swipe left to open
+  Gallery.
 - Holo spinner/dropdown, underlined text fields with end ticks and blue focus.
 - Stock-ICS app theming split: Settings, People, Browser pages, APK Installer,
   File Manager and About follow Holo Dark/Light; Phone, Messaging, Calculator,
@@ -217,8 +232,8 @@ nothing was globally installed to work around it.
 
 ## Using flowOS
 
-- Drag upward on the lock ring to unlock. Phone and Gallery shortcuts are on the
-  lock screen.
+- Drag the lock handle right onto the unlock target to unlock, or left onto the
+  camera target to unlock and open Gallery.
 - Draw down from the status bar (or tap it) for notifications.
 - Back, Home and Recent Apps are the three software navigation buttons.
 - Hold Home for the device power menu: Airplane mode, Power off, Reboot.

@@ -13,10 +13,13 @@ Last validation: 2026-12-24.
 - Soft keyboard period key alongside comma; Holo keyboard action key uses
   Holo blue with white label.
 - Holo / Android 4.0.4 fidelity pass aligned with AOSP resources: exact
-  Holo Dark/Light tokens, 18sp/14sp Settings rows, Holo switch/checkbox/radio,
-  Holo buttons/dialogs/spinners/text fields/menus/tabs, 52dp shade header with
-  sliders and clear-X, 65dp notification rows, vertical battery, triangular
-  signal wedge, blue status clock, curved ICS nav icons and 80dp nav spacing.
+  Holo Dark/Light tokens including the real `ab_solid_light_holo` light action
+  bar, 18sp/14sp Settings rows, Holo switch/checkbox/radio/seekbar, 18sp/48dp
+  popup menus, 64dp-title/48dp-button-bar AlertDialogs, 48dp action-bar tabs,
+  AOSP MultiWave lock screen (right-aligned clock, camera/unlock drag targets),
+  52dp shade header with sliders and clear-X, 65dp notification rows, vertical
+  battery, triangular signal wedge, blue status clock, nav glyphs traced from
+  SystemUI xhdpi bitmaps and 80dp nav spacing.
 - Action-bar callbacks fixed for overflow, search, add, save, reload and delete.
 - Browser defaults to Samsung Galaxy Nexus Android 4.0.4 (IMM76I) user agent,
   with persistent overflow-menu toggle back to flowOS Browser UA; verified with
@@ -29,7 +32,8 @@ Last validation: 2026-12-24.
   and inverse pointer mapping into the fixed 720 × 1280 Holo canvas.
 - Virtual touch control channel for automated UI tests.
 - Holo software renderer, Roboto cache, components and themes.
-- Boot splash, lock ring/shortcuts, launcher, widget pages, app drawer,
+- Boot splash, AOSP MultiWave lock screen with camera/unlock targets,
+  launcher, widget pages, app drawer,
   status bar, notification shade, recents, power menu, soft keyboard.
 - Holo Dark / Holo Light switching.
 - Phone app + global in-call UI; outgoing, incoming, answer, decline, timer,
@@ -67,17 +71,21 @@ Last validation: 2026-12-24.
 - Browser has no TLS/JavaScript; HTTP is basic. MMS attachments absent.
 - Services are in-process modules rather than daemons.
 - ISO is BIOS-only.
-- Headless QMP/VNC absolute mouse injection is unreliable for UI taps; the
-  virtual-touch serial channel is used for deterministic tests. Absolute QMP
-  events do validate the cursor overlay at 720p. Desktop pointer interaction and
-  the 480p cursor overlay are not exhaustively tested.
+- Headless VNC pointer events are unreliable for UI taps; the virtual-touch
+  serial channel is used for deterministic tests. QMP absolute pointer events
+  validate the compositor cursor and drag-unlock at both 720p and 480p on the
+  ISO boot, but desktop pointer interaction is only lightly tested.
 - 480p is a software-scaled 720 × 1280 layout, not a separate density bucket;
   small text is softer.
-- Some custom flowOS-only panels/icons remain original interpretations rather
-  than pixel copies of AOSP assets; secondary screens were not all re-captured
-  in light theme and 480p after the Holo pass.
-- Automatic simulation timers and several secondary screens (wallpaper apply,
-  APK uninstall, file rename/delete) are untested end-to-end.
+- Some custom flowOS-only panels/widgets have no AOSP counterpart (simulation
+  panels, media surfaces, launcher widgets, About flowOS) and remain original
+  Holo interpretations.
+- Screen-by-screen verification captures are recorded in
+  `docs/VERIFICATION.md` and `docs/screenshots/verify/`: every app/system screen
+  in 720p Holo Dark, all theme-aware screens in 720p Holo Light, and all app
+  roots plus core theme-aware/settings/keyboard/overlay screens at 480p.
+- Automatic simulation timers and a few destructive actions (APK uninstall,
+  file rename/delete) are not exercised end-to-end in the matrix run.
 
 ## Release artifacts
 
@@ -99,5 +107,5 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. Extend Holo Light to any remaining custom panels and validate every
-   secondary screen at 480p.
+7. Extend pixel-level 480p captures to the remaining secondary Settings pages
+   (all are covered in 720p light/dark and by the shared logical layout).

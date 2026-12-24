@@ -145,6 +145,7 @@ def key(qcode):
         cmd(f, "input-send-event", {"events": [
             {"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": qcode}}}]})
         time.sleep(0.03)
+    f.close()
     s.close()
 
 
@@ -161,7 +162,11 @@ def text(t):
 def shot(path):
     s, f = qmp_connect()
     r = cmd(f, "screendump", {"filename": path})
-    s.close()
+    try:
+        f.close()
+        s.close()
+    except OSError:
+        pass
     if "error" in r: raise SystemExit(r["error"])
     print(path)
 
@@ -170,7 +175,12 @@ def quit_vm():
     try:
         s, f = qmp_connect(wait=3)
         cmd(f, "quit")
-    except SystemExit:
+        try:
+            f.close()
+            s.close()
+        except OSError:
+            pass
+    except (SystemExit, OSError):
         pass
 
 

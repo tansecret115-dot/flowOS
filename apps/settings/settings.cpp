@@ -71,7 +71,7 @@ void SettingsApp::actionBar(UI& ui, const std::string& title, bool up) {
 
 void SettingsApp::rowHeader(UI& ui, float y, const std::string& text) {
     // Settings PreferenceCategory: 14sp bold all caps, holo_blue_light.
-    ui.bold(26)->draw(ui.c, text, 32, y + 33, ui.theme.accent, 1.0f);
+    ui.bold(28)->draw(ui.c, text, 32, y + 34, ui.theme.accent, 1.0f);
 }
 
 bool SettingsApp::row(UI& ui, float y, Icon icon, const std::string& title,
@@ -82,9 +82,9 @@ bool SettingsApp::row(UI& ui, float y, Icon icon, const std::string& title,
     if (selected) ui.c.fillRect(r, ui.theme.rowSelected);
     else if (down) ui.c.fillRect(r, ui.theme.rowPressed);
     drawIcon(ui.c, icon, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
-    ui.font(34)->draw(ui.c, title, 100, y + 45, ui.theme.textPrimary);
+    ui.font(36)->draw(ui.c, title, 100, y + 46, ui.theme.textPrimary);
     if (!summary.empty())
-        ui.font(27)->draw(ui.c, ui.font(27)->ellipsize(summary, 472), 100, y + 78,
+        ui.font(28)->draw(ui.c, ui.font(28)->ellipsize(summary, 472), 100, y + 80,
                           ui.theme.textSecondary);
     if (chevron) drawIcon(ui.c, Icon::ChevronRight, Rect(672, y + 38, 26, 26),
                           ui.theme.textSecondary.withAlpha(150), 2.2f);
@@ -99,9 +99,9 @@ void SettingsApp::toggleRow(UI& ui, float y, Icon icon, const std::string& title
     bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y);
     if (down) ui.c.fillRect(r, ui.theme.rowPressed);
     drawIcon(ui.c, icon, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
-    ui.font(34)->draw(ui.c, title, 100, y + 45, ui.theme.textPrimary);
+    ui.font(36)->draw(ui.c, title, 100, y + 46, ui.theme.textPrimary);
     if (!summary.empty())
-        ui.font(27)->draw(ui.c, ui.font(27)->ellipsize(summary, 388), 100, y + 78,
+        ui.font(28)->draw(ui.c, ui.font(28)->ellipsize(summary, 388), 100, y + 80,
                           ui.theme.textSecondary);
     bool newVal = val;
     if (ui.switchControl(UI::id("settings.toggle.") + (int)screen_ * 991 + UI::id(title),
@@ -157,9 +157,9 @@ void SettingsApp::drawMain(UI& ui) {
     {
         Rect r(0, y, 720, 100);
         drawIcon(c, Icon::Airplane, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
-        ui.font(34)->draw(c, "Airplane mode", 100, y + 45, ui.theme.textPrimary);
+        ui.font(36)->draw(c, "Airplane mode", 100, y + 46, ui.theme.textPrimary);
         const auto& net = sys.network.state();
-        ui.font(27)->draw(c, net.airplane ? "Radio off" : "Radio on · simulated", 100, y + 78,
+        ui.font(28)->draw(c, net.airplane ? "Radio off" : "Radio on · simulated", 100, y + 80,
                           ui.theme.textSecondary);
         bool on = net.airplane;
         if (ui.switchControl(UI::id("settings.airplane"), Rect(500, y + 21, 192, 58), on))
@@ -225,8 +225,8 @@ void SettingsApp::drawWifi(UI& ui) {
     bool on = sys.settings.getBool("wifi_enabled", true);
     Rect sw(500, 180, 192, 58);
     drawIcon(c, Icon::Wifi, Rect(32, 165, 58, 58), ui.theme.accent, 2.4f);
-    ui.font(34)->draw(c, "Wi-Fi", 112, 192, ui.theme.textPrimary);
-    ui.font(27)->draw(c, "Virtual adapter · simulated", 112, 224, ui.theme.textSecondary);
+    ui.font(36)->draw(c, "Wi-Fi", 112, 192, ui.theme.textPrimary);
+    ui.font(28)->draw(c, "Virtual adapter · simulated", 112, 226, ui.theme.textSecondary);
     bool nv = on;
     if (ui.switchControl(UI::id("settings.wifi.toggle"), sw, nv)) {
         sys.settings.setBool("wifi_enabled", nv);
@@ -252,9 +252,9 @@ void SettingsApp::drawWifi(UI& ui) {
             c.fillRect(Rect(44 + i * 8, y + 76 - h, 5, h),
                        i < n.signal ? ui.theme.accent.withAlpha(220) : ui.theme.textPrimary.withAlpha(50));
         }
-        ui.font(26)->draw(c, n.name, 104, y + 48, ui.theme.textPrimary);
-        ui.font(19)->draw(c, n.secure ? "Secured (simulated password)" : "Open network",
-                          104, y + 78, ui.theme.textSecondary);
+        ui.font(34)->draw(c, n.name, 104, y + 52, ui.theme.textPrimary);
+        ui.font(27)->draw(c, n.secure ? "Secured (simulated password)" : "Open network",
+                          104, y + 86, ui.theme.textSecondary);
         if (connected == n.name) {
             drawIcon(c, Icon::Check, Rect(640, y + 38, 38, 38), ui.theme.accent, 3);
         }
@@ -265,8 +265,8 @@ void SettingsApp::drawWifi(UI& ui) {
         }
         y += 108;
     }
-    ui.font(18)->draw(c, "The virtual Wi-Fi network does not affect QEMU's real NAT link.",
-                      32, y + 48, ui.theme.textSecondary);
+    ui.font(22)->draw(c, "The virtual Wi-Fi network does not affect QEMU's real NAT link.",
+                      32, y + 52, ui.theme.textSecondary);
 }
 
 void SettingsApp::drawWiredNetwork(UI& ui) {
@@ -275,26 +275,26 @@ void SettingsApp::drawWiredNetwork(UI& ui) {
     const auto link = sys.hostNetwork.state();
     actionBar(ui, "Wired network", true);
     c.fillRect(Rect(0, 144, 720, 76), Color(51, 181, 229, 20));
-    ui.font(19)->drawCenter(c, "REAL QEMU NAT LINK · NOT SIMULATED LTE",
+    ui.font(22)->drawCenter(c, "REAL QEMU NAT LINK · NOT SIMULATED LTE",
                             Rect(0, 144, 720, 76), ui.theme.accent);
-    float y = ui.beginScroll(UI::id("settings.wired.scroll"), Rect(0, 228, 720, 956), 1120, 0);
+    float y = ui.beginScroll(UI::id("settings.wired.scroll"), Rect(0, 228, 720, 956), 1320, 0);
     ui.sectionHeader("WIRED CONNECTION", 32, y);
     y += 46;
     auto line = [&](const std::string& a, const std::string& b,
                     Color bcolor = Color(0, 0, 0, 0)) {
-        ui.font(22)->draw(c, a, 32, y + 30, ui.theme.textSecondary);
-        ui.font(22)->drawRightCenter(c, b, 688, Rect(0, y, 720, 36),
+        ui.font(26)->draw(c, a, 32, y + 32, ui.theme.textSecondary);
+        ui.font(26)->drawRightCenter(c, b, 688, Rect(0, y, 720, 38),
                                      bcolor.a ? bcolor : ui.theme.textPrimary);
-        c.fillRect(Rect(32, y + 48, 656, 1), ui.theme.divider);
-        y += 60;
+        c.fillRect(Rect(32, y + 52, 656, 1), ui.theme.divider);
+        y += 64;
     };
-    const Color good = Color::hex(0x8fd14f);
-    const Color bad = Color::hex(0xff7373);
+    const Color good = Color::hex(0x99cc00);
+    const Color bad = Color::hex(0xff4444);
     if (!link.present) {
         drawIcon(c, Icon::Warning, Rect(32, y + 10, 44, 44), bad, 2.5f);
-        ui.font(24)->draw(c, "No wired interface detected", 92, y + 40, ui.theme.textPrimary);
-        ui.font(19)->draw(c, "Start QEMU with an e1000 NIC and user-mode networking.",
-                          92, y + 70, ui.theme.textSecondary);
+        ui.font(28)->draw(c, "No wired interface detected", 92, y + 40, ui.theme.textPrimary);
+        ui.font(24)->draw(c, "Start QEMU with an e1000 NIC and user-mode networking.",
+                          92, y + 76, ui.theme.textSecondary);
         y += 120;
     } else {
         line("Interface", link.iface + (link.up ? " · up" : " · down"),
@@ -307,19 +307,19 @@ void SettingsApp::drawWiredNetwork(UI& ui) {
         line("Traffic", fmtBytes(link.rxBytes) + " RX · " + fmtBytes(link.txBytes) + " TX");
     }
     y += 14;
-    y = ui.drawWrapped(ui.font(19),
+    y = ui.drawWrapped(ui.font(24),
                        "QEMU user-mode networking provides this real NAT link to the host. "
                        "It is separate from the simulated LTE radio in the status bar.",
-                       32, y, 656, ui.theme.textSecondary, 29);
+                       32, y, 656, ui.theme.textSecondary, 34);
     y += 22;
     ui.sectionHeader("CONNECTION TEST", 32, y);
     y += 46;
-    y = ui.drawWrapped(ui.font(19),
+    y = ui.drawWrapped(ui.font(24),
                        "Resolves example.com and makes an HTTP HEAD request through the "
                        "NAT link. HTTPS is not tested.",
-                       32, y, 656, ui.theme.textSecondary, 29);
+                       32, y, 656, ui.theme.textSecondary, 34);
     y += 20;
-    Rect testButton(32, y, 300, 76);
+    Rect testButton(32, y, 320, 88);
     const bool testing = link.testing;
     if (ui.button(UI::id("settings.wired.test"), testButton,
                   testing ? "Testing..." : "Test internet",
@@ -329,27 +329,27 @@ void SettingsApp::drawWiredNetwork(UI& ui) {
     y += 96;
     if (testing) {
         ui.spinner(Rect(350, testButton.y + 10, 56, 56), ui.theme.accent);
-        ui.font(20)->draw(c, "Testing DNS and HTTP...", 32, y + 4, ui.theme.textSecondary);
-        y += 56;
+        ui.font(24)->draw(c, "Testing DNS and HTTP...", 32, y + 4, ui.theme.textSecondary);
+        y += 60;
     } else if (link.tested) {
         const Color col = link.online ? good : bad;
         drawIcon(c, link.online ? Icon::Check : Icon::Warning,
                  Rect(32, y + 4, 40, 40), col, 3);
-        ui.font(25)->draw(c, link.online ? "Online" : "Offline", 88, y + 34, col);
-        ui.font(19)->draw(c, link.testResult, 88, y + 62, ui.theme.textSecondary);
+        ui.font(30)->draw(c, link.online ? "Online" : "Offline", 88, y + 36, col);
+        ui.font(24)->draw(c, link.testResult, 88, y + 68, ui.theme.textSecondary);
         const int ago = (int)((ui.now - link.testedAtMs) / 1000);
         if (link.testedAtMs > 0 && ago >= 0)
-            ui.font(17)->draw(c, "Last test " + std::to_string(ago) + "s ago",
-                              32, y + 100, ui.theme.textSecondary);
-        y += 128;
+            ui.font(20)->draw(c, "Last test " + std::to_string(ago) + "s ago",
+                              32, y + 108, ui.theme.textSecondary);
+        y += 136;
     } else {
-        ui.font(19)->draw(c, "Not tested yet.", 32, y + 28, ui.theme.textSecondary);
-        y += 64;
+        ui.font(24)->draw(c, "Not tested yet.", 32, y + 28, ui.theme.textSecondary);
+        y += 68;
     }
-    y = ui.drawWrapped(ui.font(18),
+    y = ui.drawWrapped(ui.font(22),
                        "The Browser uses this same link for http:// pages. The Wi-Fi and "
                        "LTE entries elsewhere in Settings remain simulations.",
-                       32, y + 8, 656, ui.theme.textSecondary, 28);
+                       32, y + 8, 656, ui.theme.textSecondary, 32);
     ui.endScroll();
 }
 
@@ -358,7 +358,7 @@ void SettingsApp::drawMobileNetwork(UI& ui) {
     auto& sys = shell().system();
     actionBar(ui, "Mobile network", true);
     c.fillRect(Rect(0, 144, 720, 76), Color(51, 181, 229, 20));
-    ui.font(19)->drawCenter(c, "SIMULATED LTE NETWORK · NO REAL CARRIER SERVICE",
+    ui.font(22)->drawCenter(c, "SIMULATED LTE NETWORK · NO REAL CARRIER SERVICE",
                             Rect(0, 144, 720, 76), ui.theme.accent);
     float y = ui.beginScroll(UI::id("settings.mobile.scroll"), Rect(0, 228, 720, 956), 1240, 0);
     auto& net = sys.network.state();
@@ -428,18 +428,18 @@ void SettingsApp::drawMobileNetwork(UI& ui) {
     y += 100;
     ui.sectionHeader("Connection state", 32, y);
     y += 52;
-    ui.font(22)->draw(c, "Service", 32, y + 30, ui.theme.textSecondary);
-    ui.font(22)->drawRightCenter(c, net.serviceState, 692, Rect(0, y, 720, 36), ui.theme.textPrimary);
-    c.fillRect(Rect(32, y + 48, 656, 1), ui.theme.divider);
-    y += 58;
-    ui.font(22)->draw(c, "Data state", 32, y + 30, ui.theme.textSecondary);
-    ui.font(22)->drawRightCenter(c, net.dataState, 692, Rect(0, y, 720, 36), ui.theme.textPrimary);
-    c.fillRect(Rect(32, y + 48, 656, 1), ui.theme.divider);
-    y += 58;
-    ui.font(22)->draw(c, "Signal", 32, y + 30, ui.theme.textSecondary);
-    ui.font(22)->drawRightCenter(c, std::to_string(net.signalBars) + "/4 · " +
+    ui.font(26)->draw(c, "Service", 32, y + 32, ui.theme.textSecondary);
+    ui.font(26)->drawRightCenter(c, net.serviceState, 692, Rect(0, y, 720, 40), ui.theme.textPrimary);
+    c.fillRect(Rect(32, y + 52, 656, 1), ui.theme.divider);
+    y += 62;
+    ui.font(26)->draw(c, "Data state", 32, y + 32, ui.theme.textSecondary);
+    ui.font(26)->drawRightCenter(c, net.dataState, 692, Rect(0, y, 720, 40), ui.theme.textPrimary);
+    c.fillRect(Rect(32, y + 52, 656, 1), ui.theme.divider);
+    y += 62;
+    ui.font(26)->draw(c, "Signal", 32, y + 32, ui.theme.textSecondary);
+    ui.font(26)->drawRightCenter(c, std::to_string(net.signalBars) + "/4 · " +
                                  std::to_string(net.signalDbm) + " dBm", 692,
-                                 Rect(0, y, 720, 36), ui.theme.textPrimary);
+                                 Rect(0, y, 720, 40), ui.theme.textPrimary);
     ui.endScroll();
 }
 
@@ -460,8 +460,8 @@ void SettingsApp::drawCarrierName(UI& ui) {
                  [this] { back(); });
     ui.sectionHeader("SIMULATED OPERATOR NAME", 32, 170);
     ui.textField(UI::id("settings.carrier.name"), Rect(32, 220, 656, 70), carrierName_, "Carrier name");
-    ui.font(19)->draw(c, "Shown in the status shade and Settings.", 32, 330, ui.theme.textSecondary);
-    ui.font(19)->draw(c, "This name does not identify a real cellular carrier.", 32, 362,
+    ui.font(24)->draw(c, "Shown in the status shade and Settings.", 32, 336, ui.theme.textSecondary);
+    ui.font(24)->draw(c, "This name does not identify a real cellular carrier.", 32, 374,
                       ui.theme.textSecondary);
 }
 
@@ -490,9 +490,9 @@ void SettingsApp::drawOperators(UI& ui) {
         bool connected = n.find(sys.network.state().operatorName) != std::string::npos;
         if (connected) c.fillRect(row, ui.theme.rowSelected);
         drawIcon(c, Icon::Signal, Rect(28, y + 26, 48, 48), ui.theme.accent, 2);
-        ui.font(25)->draw(c, n, 100, y + 48, ui.theme.textPrimary);
-        ui.font(19)->draw(c, connected ? "Connected · simulated LTE" : "Available · simulated",
-                          100, y + 76, ui.theme.textSecondary);
+        ui.font(34)->draw(c, n, 100, y + 50, ui.theme.textPrimary);
+        ui.font(27)->draw(c, connected ? "Connected · simulated LTE" : "Available · simulated",
+                          100, y + 84, ui.theme.textSecondary);
         if (connected) drawIcon(c, Icon::Check, Rect(650, y + 34, 36, 36), ui.theme.accent, 3);
         c.fillRect(Rect(28, y + 103, 664, 1), ui.theme.divider);
         if (!connected && ui.tap(UI::id("settings.operator.") + (int)(y), row)) {
@@ -508,7 +508,7 @@ void SettingsApp::drawOperators(UI& ui) {
         }
         y += 104;
     }
-    Rect again(210, 760, 300, 80);
+    Rect again(200, 760, 320, 92);
     if (ui.button(UI::id("settings.operators.scan"), again, "Search again", UI::ButtonStyle::Normal)) {
         scanStarted_ = false;
     }
@@ -552,9 +552,9 @@ void SettingsApp::drawApnEditor(UI& ui) {
     ui.textField(UI::id("settings.apn.mcc"), Rect(32, y, 300, 62), apnMcc_, "MCC", InputType::Number);
     ui.textField(UI::id("settings.apn.mnc"), Rect(388, y, 300, 62), apnMnc_, "MNC", InputType::Number);
     y += 120;
-    ui.font(19)->draw(c, "This APN edits flowOS's simulated LTE profile only.",
+    ui.font(24)->draw(c, "This APN edits flowOS's simulated LTE profile only.",
                       32, y, ui.theme.textSecondary);
-    ui.font(19)->draw(c, "No modem or subscription is configured.", 32, y + 32,
+    ui.font(24)->draw(c, "No modem or subscription is configured.", 32, y + 38,
                       ui.theme.textSecondary);
 }
 
@@ -583,20 +583,20 @@ void SettingsApp::drawDataUsage(UI& ui) {
         Color col = i == (int)net.dailyMb.size() - 1 ? ui.theme.accent : ui.theme.accent.withAlpha(120);
         c.fillRect(Rect(chart.x + i * bw + 2, chart.bottom() - bh, bw - 4, bh), col);
     }
-    ui.font(18)->draw(c, "Last 30 days · simulated", 32, 546, ui.theme.textSecondary);
-    ui.font(17)->drawRightCenter(c, "peak " + std::to_string(maxVal) + " MB", 688,
+    ui.font(22)->draw(c, "Last 30 days · simulated", 32, 548, ui.theme.textSecondary);
+    ui.font(20)->drawRightCenter(c, "peak " + std::to_string(maxVal) + " MB", 688,
                                 Rect(0, 524, 720, 30), ui.theme.textSecondary);
     float y = 580;
     auto stat = [&](const std::string& a, const std::string& b) {
-        ui.font(23)->draw(c, a, 32, y + 32, ui.theme.textSecondary);
-        ui.font(23)->drawRightCenter(c, b, 688, Rect(0, y, 720, 40), ui.theme.textPrimary);
-        c.fillRect(Rect(32, y + 50, 656, 1), ui.theme.divider);
-        y += 62;
+        ui.font(28)->draw(c, a, 32, y + 34, ui.theme.textSecondary);
+        ui.font(28)->drawRightCenter(c, b, 688, Rect(0, y, 720, 44), ui.theme.textPrimary);
+        c.fillRect(Rect(32, y + 56, 656, 1), ui.theme.divider);
+        y += 68;
     };
     stat("Data received", fmtBytes(net.dataRx));
     stat("Data sent", fmtBytes(net.dataTx));
     stat("This cycle", fmtBytes(net.cycleRx + net.cycleTx));
-    Rect reset(32, y + 20, 260, 76);
+    Rect reset(32, y + 20, 300, 88);
     if (ui.button(UI::id("settings.usage.reset"), reset, "Reset counters", UI::ButtonStyle::Normal)) {
         net.dataRx = 0;
         net.dataTx = 0;
@@ -606,8 +606,8 @@ void SettingsApp::drawDataUsage(UI& ui) {
         sys.network.save();
         shell().toast("Simulated data counters reset");
     }
-    ui.font(18)->draw(c, "Counters describe simulated LTE traffic, not QEMU networking.",
-                      32, y + 130, ui.theme.textSecondary);
+    ui.font(22)->draw(c, "Counters describe simulated LTE traffic, not QEMU networking.",
+                      32, y + 140, ui.theme.textSecondary);
 }
 
 void SettingsApp::drawSound(UI& ui) {
@@ -620,8 +620,8 @@ void SettingsApp::drawSound(UI& ui) {
     bool nv = enabled;
     if (ui.switchControl(UI::id("settings.sound.enabled"), sw, nv))
         sys.settings.setBool("sound_enabled", nv);
-    ui.font(19)->draw(c, "Sound settings apply to the virtual machine's audio device.",
-                      32, 236, ui.theme.textSecondary);
+    ui.font(23)->draw(c, "Sound settings apply to the virtual machine's audio device.",
+                      32, 240, ui.theme.textSecondary);
     c.fillRect(Rect(0, 270, 720, 1), ui.theme.divider);
     struct Vol { const char* label; const char* setting; Icon icon; };
     Vol vols[] = {{"Music, video & games", "volume_media", Icon::Music},
@@ -630,14 +630,14 @@ void SettingsApp::drawSound(UI& ui) {
                   {"Alarms", "volume_alarm", Icon::Alarm}};
     float y = ui.beginScroll(UI::id("settings.sound.scroll"), Rect(0, 272, 720, 912), 980, 0);
     for (auto& v : vols) {
-        drawIcon(c, v.icon, Rect(28, y + 22, 40, 40), ui.theme.textSecondary);
-        ui.font(23)->draw(c, v.label, 84, y + 44, ui.theme.textPrimary);
+        drawIcon(c, v.icon, Rect(28, y + 20, 44, 44), ui.theme.textSecondary);
+        ui.font(28)->draw(c, v.label, 84, y + 46, ui.theme.textPrimary);
         int val = sys.settings.getInt(v.setting, 70);
         if (ui.slider(UI::id(v.setting), Rect(84, y + 84, 560, 8), val, 0, 100))
             sys.settings.setInt(v.setting, val);
-        ui.font(18)->drawRightCenter(c, std::to_string(val), 690, Rect(0, y + 70, 720, 26),
+        ui.font(22)->drawRightCenter(c, std::to_string(val), 690, Rect(0, y + 76, 720, 30),
                                      ui.theme.textSecondary);
-        y += 130;
+        y += 134;
     }
     c.fillRect(Rect(0, y, 720, 1), ui.theme.divider);
     y += 14;
@@ -654,7 +654,7 @@ void SettingsApp::drawSound(UI& ui) {
     toggleRow(ui, y, Icon::Mic, "Touch sounds", "Play a click when tapping",
               "touch_sounds", false);
     y += 130;
-    ui.font(18)->draw(c, "Ringtone playback is scheduled for a later 1.x update.",
+    ui.font(22)->draw(c, "Ringtone playback is scheduled for a later 1.x update.",
                       32, y, ui.theme.textSecondary);
     ui.endScroll();
 }
@@ -724,8 +724,8 @@ void SettingsApp::drawWallpaperPicker(UI& ui) {
         }
         wallpapersLoaded_ = true;
     }
-    ui.font(20)->drawCenter(c, "Choose an original flowOS Holo wallpaper",
-                            Rect(0, 158, 720, 30), ui.theme.textSecondary);
+    ui.font(24)->drawCenter(c, "Choose an original flowOS Holo wallpaper",
+                            Rect(0, 156, 720, 32), ui.theme.textSecondary);
     for (int i = 0; i < (int)wallpaperImages_.size() && i < 3; i++) {
         float x = 30 + i * 225;
         Rect thumb(x, 220, 210, 374);
@@ -743,8 +743,8 @@ void SettingsApp::drawWallpaperPicker(UI& ui) {
             shell().toast("Wallpaper applied");
         }
     }
-    ui.font(18)->drawCenter(c, "All wallpapers are original flowOS assets.",
-                            Rect(0, 680, 720, 30), ui.theme.textSecondary);
+    ui.font(22)->drawCenter(c, "All wallpapers are original flowOS assets.",
+                            Rect(0, 684, 720, 30), ui.theme.textSecondary);
 }
 
 void SettingsApp::drawStorage(UI& ui) {
@@ -755,26 +755,26 @@ void SettingsApp::drawStorage(UI& ui) {
     int64_t free = sys.store.diskFree();
     int64_t used = std::max<int64_t>(0, total - free);
     float ratio = total > 0 ? (float)used / total : 0.f;
-    ui.font(25)->draw(c, "Internal storage", 32, 190, ui.theme.textPrimary);
-    ui.font(44)->draw(c, fmtBytes(used) + " used", 32, 250, ui.theme.accent);
-    ui.font(20)->drawRightCenter(c, "of " + fmtBytes(total), 688, Rect(0, 218, 720, 32),
+    ui.font(32)->draw(c, "Internal storage", 32, 194, ui.theme.textPrimary);
+    ui.font(48)->draw(c, fmtBytes(used) + " used", 32, 256, ui.theme.accent);
+    ui.font(26)->drawRightCenter(c, "of " + fmtBytes(total), 688, Rect(0, 222, 720, 36),
                                  ui.theme.textSecondary);
     Rect bar(32, 280, 656, 22);
     c.fillRect(bar, ui.theme.textPrimary.withAlpha(22));
     c.fillRect(Rect(bar.x, bar.y, bar.w * ratio, bar.h), ui.theme.accent);
     float y = 340;
     auto line = [&](const std::string& a, const std::string& b) {
-        ui.font(23)->draw(c, a, 32, y + 32, ui.theme.textSecondary);
-        ui.font(23)->drawRightCenter(c, b, 688, Rect(0, y, 720, 40), ui.theme.textPrimary);
-        c.fillRect(Rect(32, y + 50, 656, 1), ui.theme.divider);
-        y += 62;
+        ui.font(28)->draw(c, a, 32, y + 34, ui.theme.textSecondary);
+        ui.font(28)->drawRightCenter(c, b, 688, Rect(0, y, 720, 44), ui.theme.textPrimary);
+        c.fillRect(Rect(32, y + 56, 656, 1), ui.theme.divider);
+        y += 68;
     };
     line("Applications", fmtBytes(std::max<int64_t>(0, used / 5)));
     line("Pictures & media", fmtBytes(std::max<int64_t>(0, used / 3)));
     line("Messages & contacts", fmtBytes(16384));
     line("Free space", fmtBytes(free));
     y += 24;
-    Rect erase(32, y, 360, 80);
+    Rect erase(32, y, 380, 92);
     if (ui.button(UI::id("settings.storage.erase"), erase, "Erase simulated phone data",
                   UI::ButtonStyle::Danger)) {
         ui.confirm("Erase all data", "Delete contacts, messages, call history and settings? "
@@ -785,8 +785,8 @@ void SettingsApp::drawStorage(UI& ui) {
                       shell().requestReboot();
                   });
     }
-    ui.font(18)->draw(c, "Storage is a persistent ext4 disk attached to the VM.",
-                      32, y + 120, ui.theme.textSecondary);
+    ui.font(22)->draw(c, "Storage is a persistent ext4 disk attached to the VM.",
+                      32, y + 132, ui.theme.textSecondary);
 }
 
 void SettingsApp::drawBattery(UI& ui) {
@@ -795,8 +795,8 @@ void SettingsApp::drawBattery(UI& ui) {
     actionBar(ui, "Battery", true);
     auto& b = sys.battery.state;
     ui.light(84)->draw(c, std::to_string(b.level) + "%", 32, 240,
-                       b.level <= 15 ? Color::hex(0xff6b6b) : ui.theme.textPrimary);
-    ui.font(23)->draw(c, b.status + " · simulated battery", 36, 286, ui.theme.textSecondary);
+                       b.level <= 15 ? Color::hex(0xff4444) : ui.theme.textPrimary);
+    ui.font(28)->draw(c, b.status + " · simulated battery", 36, 288, ui.theme.textSecondary);
     Rect bar(32, 320, 656, 22);
     c.fillRect(bar, ui.theme.textPrimary.withAlpha(22));
     c.fillRect(Rect(bar.x, bar.y, bar.w * b.level / 100.f, bar.h), ui.theme.accent);
@@ -811,20 +811,20 @@ void SettingsApp::drawBattery(UI& ui) {
         c.fillRect(Rect(x, chart.bottom() - bh, chart.w / std::max<size_t>(1, b.history.size()) - 2, bh),
                    ui.theme.accent.withAlpha(150));
     }
-    ui.font(18)->draw(c, "Recent charge level · simulated", 32, 648, ui.theme.textSecondary);
+    ui.font(22)->draw(c, "Recent charge level · simulated", 32, 650, ui.theme.textSecondary);
     float y = 690;
     auto line = [&](const std::string& a, const std::string& b) {
-        ui.font(23)->draw(c, a, 32, y + 32, ui.theme.textSecondary);
-        ui.font(23)->drawRightCenter(c, b, 688, Rect(0, y, 720, 40), ui.theme.textPrimary);
-        c.fillRect(Rect(32, y + 50, 656, 1), ui.theme.divider);
-        y += 62;
+        ui.font(28)->draw(c, a, 32, y + 34, ui.theme.textSecondary);
+        ui.font(28)->drawRightCenter(c, b, 688, Rect(0, y, 720, 44), ui.theme.textPrimary);
+        c.fillRect(Rect(32, y + 56, 656, 1), ui.theme.divider);
+        y += 68;
     };
     line("Status", b.status);
     line("Health", b.health);
     line("Temperature", std::to_string(b.temperatureC) + "°C");
     line("Voltage", std::to_string(b.voltageMv) + " mV");
     line("Technology", "Simulated lithium-ion");
-    ui.font(18)->draw(c, "There is no physical battery on the virtual device.", 32, y + 20,
+    ui.font(22)->draw(c, "There is no physical battery on the virtual device.", 32, y + 24,
                       ui.theme.textSecondary);
 }
 
@@ -845,8 +845,8 @@ void SettingsApp::drawApps(UI& ui) {
         bool down = ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y);
         if (down) c.fillRect(row, ui.theme.rowPressed);
         drawAppIcon(c, meta.id, Rect(28, y + 18, 64, 64));
-        ui.font(25)->draw(c, meta.title, 110, y + 44, ui.theme.textPrimary);
-        ui.font(18)->draw(c, "Built-in · flowOS 1.0", 110, y + 72, ui.theme.textSecondary);
+        ui.font(32)->draw(c, meta.title, 110, y + 46, ui.theme.textPrimary);
+        ui.font(24)->draw(c, "Built-in · flowOS 1.0", 110, y + 82, ui.theme.textSecondary);
         drawIcon(c, Icon::ChevronRight, Rect(672, y + 37, 26, 26), ui.theme.textSecondary, 2);
         c.fillRect(Rect(28, y + 99, 664, 1), ui.theme.divider);
         if (ui.tap(UI::id("settings.apps.app.") + (int)(y), row)) {
@@ -861,19 +861,19 @@ void SettingsApp::drawApps(UI& ui) {
     y += 54;
     auto installed = apk::listInstalled("/data/apps");
     if (installed.empty()) {
-        ui.font(21)->draw(c, "No APK packages installed.", 32, y + 30, ui.theme.textSecondary);
-        ui.font(18)->draw(c, "Use the APK Installer in the app drawer to inspect an APK.",
-                          32, y + 62, ui.theme.textSecondary);
+        ui.font(28)->draw(c, "No APK packages installed.", 32, y + 32, ui.theme.textSecondary);
+        ui.font(23)->draw(c, "Use the APK Installer in the app drawer to inspect an APK.",
+                          32, y + 70, ui.theme.textSecondary);
     } else {
         for (auto& p : installed) {
             Rect row(0, y, 720, 100);
             if (ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y))
                 c.fillRect(row, ui.theme.rowPressed);
             drawAppIcon(c, "apk", Rect(28, y + 18, 64, 64));
-            ui.font(24)->draw(c, p.label.empty() ? p.package : p.label, 110, y + 42,
+            ui.font(30)->draw(c, p.label.empty() ? p.package : p.label, 110, y + 44,
                               ui.theme.textPrimary);
-            ui.font(18)->draw(c, p.package + " · " + std::to_string(p.dexClasses) + " classes",
-                              110, y + 70, ui.theme.textSecondary);
+            ui.font(23)->draw(c, p.package + " · " + std::to_string(p.dexClasses) + " classes",
+                              110, y + 80, ui.theme.textSecondary);
             c.fillRect(Rect(28, y + 99, 664, 1), ui.theme.divider);
             if (ui.tap(UI::id("settings.apps.apk.") + (int)(y), row)) {
                 selectedApk_ = p.package;
@@ -882,7 +882,7 @@ void SettingsApp::drawApps(UI& ui) {
             }
             y += 100;
         }
-        Rect openInstaller(32, y + 18, 260, 76);
+        Rect openInstaller(32, y + 18, 300, 88);
         if (ui.button(UI::id("settings.apps.installer"), openInstaller, "APK Installer",
                       UI::ButtonStyle::Primary))
             shell().openApkInstaller("");
@@ -899,10 +899,10 @@ void SettingsApp::drawAppInfo(UI& ui) {
     if (!apkSelected_) {
         drawAppIcon(c, selectedApk_, Rect(48, y - 16, 140, 140));
         ui.light(36)->draw(c, title, 220, y + 52, ui.theme.textPrimary);
-        ui.font(21)->draw(c, "Built-in flowOS application", 220, y + 90, ui.theme.textSecondary);
-        ui.font(21)->draw(c, "Version 1.0", 220, y + 120, ui.theme.textSecondary);
+        ui.font(26)->draw(c, "Built-in flowOS application", 220, y + 90, ui.theme.textSecondary);
+        ui.font(26)->draw(c, "Version 1.0", 220, y + 126, ui.theme.textSecondary);
         y += 200;
-        Rect open(32, y, 250, 80), stop(310, y, 250, 80);
+        Rect open(32, y, 280, 92), stop(340, y, 280, 92);
         if (ui.button(UI::id("settings.appinfo.open"), open, "Open", UI::ButtonStyle::Primary))
             shell().launchApp(selectedApk_);
         if (ui.button(UI::id("settings.appinfo.stop"), stop, "Close app",
@@ -913,9 +913,9 @@ void SettingsApp::drawAppInfo(UI& ui) {
         y += 120;
         ui.sectionHeader("Permissions", 32, y);
         y += 52;
-        ui.font(21)->draw(c, "Built-in system access", 32, y + 30, ui.theme.textSecondary);
-        ui.font(18)->draw(c, "This application is part of the flowOS system image.",
-                          32, y + 62, ui.theme.textSecondary);
+        ui.font(26)->draw(c, "Built-in system access", 32, y + 30, ui.theme.textSecondary);
+        ui.font(23)->draw(c, "This application is part of the flowOS system image.",
+                          32, y + 68, ui.theme.textSecondary);
         y += 120;
         if (ui.button(UI::id("settings.appinfo.back"), Rect(32, y, 200, 70), "Done",
                       UI::ButtonStyle::Normal)) back();
@@ -926,13 +926,13 @@ void SettingsApp::drawAppInfo(UI& ui) {
             drawAppIcon(c, "apk", Rect(48, y - 16, 140, 140));
             ui.light(32)->draw(c, p.label.empty() ? p.package : p.label, 220, y + 52,
                                ui.theme.textPrimary);
-            ui.font(20)->draw(c, p.package, 220, y + 88, ui.theme.textSecondary);
-            ui.font(20)->draw(c, p.dexSummary, 48, y + 170, ui.theme.textSecondary);
-            ui.drawWrapped(ui.font(19),
+            ui.font(24)->draw(c, p.package, 220, y + 88, ui.theme.textSecondary);
+            ui.font(24)->draw(c, p.dexSummary, 48, y + 180, ui.theme.textSecondary);
+            ui.drawWrapped(ui.font(23),
                            "Installed Android package. flowOS 1.0 parses and stores this APK; "
                            "the Android Activity/View runtime is not complete, so it is not "
                            "launched.", 48, y + 210, 624, ui.theme.textSecondary, 28);
-            Rect un(48, y + 330, 240, 76);
+            Rect un(48, y + 340, 280, 92);
             if (ui.button(UI::id("settings.appinfo.uninstall"), un, "Uninstall",
                           UI::ButtonStyle::Danger)) {
                 std::string apkPath = p.path;
@@ -955,7 +955,7 @@ void SettingsApp::drawSecurity(UI& ui) {
     float y = 160;
     std::string lock = sys.settings.get("screen_lock", "slide");
     if (row(ui, y, Icon::Lock, "Screen lock",
-            lock == "none" ? "None" : "Slide up to unlock", true)) {
+            lock == "none" ? "None" : "Swipe right to unlock", true)) {
         std::string current = lock;
         ui.showDialog("Screen lock", "Choose lock screen behavior", {
             {"Slide", [&sys] { sys.settings.set("screen_lock", "slide"); }, current == "slide", true},
@@ -978,7 +978,7 @@ void SettingsApp::drawSecurity(UI& ui) {
     toggleRow(ui, y, Icon::Info, "Make passwords visible",
               "Show characters briefly while typing", "show_passwords", false);
     y += 120;
-    ui.font(18)->draw(ui.c, "PATTERN · PIN · PASSWORD are not implemented in flowOS 1.0.",
+    ui.font(22)->draw(ui.c, "PATTERN · PIN · PASSWORD are not implemented in flowOS 1.0.",
                       32, y, ui.theme.textSecondary);
 }
 
@@ -996,8 +996,8 @@ void SettingsApp::drawOwnerInfo(UI& ui) {
                  }, true}}, [this] { back(); });
     ui.sectionHeader("OWNER NAME", 32, 180);
     ui.textField(UI::id("settings.owner.name"), Rect(32, 230, 656, 70), editField_, "Owner name");
-    ui.font(19)->draw(ui.c, "Shown on the lock screen and in the notification shade.",
-                      32, 330, ui.theme.textSecondary);
+    ui.font(24)->draw(ui.c, "Shown on the lock screen and in the notification shade.",
+                      32, 340, ui.theme.textSecondary);
 }
 
 void SettingsApp::drawLanguage(UI& ui) {
@@ -1019,7 +1019,7 @@ void SettingsApp::drawLanguage(UI& ui) {
     toggleRow(ui, y, Icon::Edit, "Auto-capitalization", "Capitalize sentence starts",
               "auto_caps", true);
     y += 130;
-    ui.font(18)->draw(ui.c, "The flowOS Holo keyboard supports Latin text and symbols.",
+    ui.font(22)->draw(ui.c, "The flowOS Holo keyboard supports Latin text and symbols.",
                       32, y, ui.theme.textSecondary);
 }
 
@@ -1029,7 +1029,7 @@ void SettingsApp::drawBackup(UI& ui) {
     toggleRow(ui, 160, Icon::Backup, "Back up my data", "Local VM backup (simulated)",
               "backup_enabled", true);
     float y = 280;
-    Rect backup(32, y, 280, 80);
+    Rect backup(32, y, 320, 92);
     if (ui.button(UI::id("settings.backup.now"), backup, "Back up now", UI::ButtonStyle::Normal)) {
         std::string s;
         sys.store.mkdirs("backup");
@@ -1042,7 +1042,7 @@ void SettingsApp::drawBackup(UI& ui) {
     y += 120;
     ui.sectionHeader("Personal data", 32, y);
     y += 52;
-    Rect reset(32, y, 360, 82);
+    Rect reset(32, y, 380, 92);
     if (ui.button(UI::id("settings.backup.factory"), reset, "Factory data reset",
                   UI::ButtonStyle::Danger)) {
         ui.confirm("Factory data reset", "Erase contacts, messages, call log, settings and "
@@ -1051,10 +1051,10 @@ void SettingsApp::drawBackup(UI& ui) {
                       shell().requestReboot();
                   });
     }
-    ui.font(19)->draw(ui.c, "Contacts, SMS, call history and settings are stored in /data.",
-                      32, y + 130, ui.theme.textSecondary);
-    ui.font(19)->draw(ui.c, "Factory reset removes flowOS's simulated phone data.",
-                      32, y + 162, ui.theme.textSecondary);
+    ui.font(24)->draw(ui.c, "Contacts, SMS, call history and settings are stored in /data.",
+                      32, y + 140, ui.theme.textSecondary);
+    ui.font(24)->draw(ui.c, "Factory reset removes flowOS's simulated phone data.",
+                      32, y + 178, ui.theme.textSecondary);
 }
 
 void SettingsApp::drawDateTime(UI& ui) {
@@ -1068,18 +1068,18 @@ void SettingsApp::drawDateTime(UI& ui) {
     ui.sectionHeader("Current time", 32, y);
     y += 60;
     ui.light(64)->draw(ui.c, ui.clockText(false), 32, y + 64, ui.theme.textPrimary);
-    ui.font(22)->draw(ui.c, ui.dateText(), 36, y + 110, ui.theme.textSecondary);
-    y += 160;
-    ui.font(20)->draw(ui.c, "Timezone", 32, y + 32, ui.theme.textSecondary);
+    ui.font(26)->draw(ui.c, ui.dateText(), 36, y + 112, ui.theme.textSecondary);
+    y += 164;
+    ui.font(24)->draw(ui.c, "Timezone", 32, y + 34, ui.theme.textSecondary);
     char tz[8] = "UTC";
     time_t now = time(nullptr);
     struct tm tm {};
     localtime_r(&now, &tm);
     strftime(tz, sizeof(tz), "%Z", &tm);
-    ui.font(20)->drawRightCenter(ui.c, tz, 688, Rect(0, y, 720, 40), ui.theme.textPrimary);
-    ui.c.fillRect(Rect(32, y + 50, 656, 1), ui.theme.divider);
-    y += 80;
-    ui.font(18)->draw(ui.c, "flowOS uses the host VM's clock. Manual time setting is not supported.",
+    ui.font(24)->drawRightCenter(ui.c, tz, 688, Rect(0, y, 720, 44), ui.theme.textPrimary);
+    ui.c.fillRect(Rect(32, y + 54, 656, 1), ui.theme.divider);
+    y += 88;
+    ui.font(22)->draw(ui.c, "flowOS uses the host VM's clock. Manual time setting is not supported.",
                       32, y, ui.theme.textSecondary);
 }
 
@@ -1088,7 +1088,7 @@ void SettingsApp::drawSimulation(UI& ui) {
     actionBar(ui, "Simulation", true);
     float y = 150;
     ui.c.fillRect(Rect(0, 144, 720, 80), Color(51, 181, 229, 20));
-    ui.font(18)->drawCenter(ui.c, "FLOWOS TELEPHONY SIMULATION · NOT A REAL CARRIER",
+    ui.font(22)->drawCenter(ui.c, "FLOWOS TELEPHONY SIMULATION · NOT A REAL CARRIER",
                             Rect(0, 144, 720, 80), ui.theme.accent);
     y = 250;
     toggleRow(ui, y, Icon::Message, "Automatic incoming SMS",
@@ -1165,10 +1165,10 @@ void SettingsApp::drawSimNumbers(UI& ui) {
     ui.sectionHeader("INCOMING SMS NUMBER", 32, 320);
     ui.textField(UI::id("settings.sim.smsnum"), Rect(32, 360, 656, 64), simSmsNumber_,
                  "Phone number", InputType::Phone);
-    ui.font(19)->draw(ui.c, "Incoming events use these numbers. Add matching contacts in People "
-                      "to see names.", 32, 470, ui.theme.textSecondary);
-    ui.font(18)->draw(ui.c, "All numbers are fictional and no real telephony occurs.",
-                      32, 502, ui.theme.textSecondary);
+    ui.font(23)->draw(ui.c, "Incoming events use these numbers. Add matching contacts in People "
+                      "to see names.", 32, 476, ui.theme.textSecondary);
+    ui.font(22)->draw(ui.c, "All numbers are fictional and no real telephony occurs.",
+                      32, 516, ui.theme.textSecondary);
 }
 
 void SettingsApp::drawAbout(UI& ui) {
@@ -1212,8 +1212,8 @@ void SettingsApp::drawAbout(UI& ui) {
 void SettingsApp::drawPower(UI& ui) {
     auto& sys = shell().system();
     actionBar(ui, "Power", true);
-    ui.font(20)->drawCenter(ui.c, "Hold the Home button to open the power menu",
-                            Rect(0, 160, 720, 30), ui.theme.textSecondary);
+    ui.font(24)->drawCenter(ui.c, "Hold the Home button to open the power menu",
+                            Rect(0, 158, 720, 34), ui.theme.textSecondary);
     float y = 230;
     Rect off(32, y, 656, 88), reboot(32, y + 110, 656, 88), lock(32, y + 220, 656, 88);
     if (ui.button(UI::id("settings.power.off"), off, "Power off", UI::ButtonStyle::Danger))
@@ -1232,8 +1232,8 @@ void SettingsApp::drawPower(UI& ui) {
     if (ui.switchControl(UI::id("settings.power.airplane"), Rect(500, y + 6, 192, 58), air))
         sys.network.setAirplane(air);
     y += 80;
-    ui.font(18)->draw(ui.c, "Power actions shut down or reboot the QEMU virtual machine.",
-                      32, y + 20, ui.theme.textSecondary);
+    ui.font(22)->draw(ui.c, "Power actions shut down or reboot the QEMU virtual machine.",
+                      32, y + 24, ui.theme.textSecondary);
 }
 
 }  // namespace flowos

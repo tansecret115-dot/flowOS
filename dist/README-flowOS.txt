@@ -1,27 +1,34 @@
-flowOS 1.0.2 - release assets
+flowOS 1.0.3 - release assets
 =============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.2
+What's new in 1.0.3
 -------------------
 
-- Holo / Android 4.0.4 fidelity pass aligned with AOSP android-4.0.4_r2.1
-  resources: exact Holo Dark/Light palettes, 18sp Settings rows, Holo switches
-  with slanted thumbs, Holo buttons/checkboxes/radios, blue list press states,
-  Holo dialogs/spinners/text fields/menus/tabs, 52dp notification-shade header
-  with sliders and clear-X, 65dp notification rows, vertical battery,
-  triangular signal wedge, blue status clock, curved ICS nav icons and AOSP
-  navigation button spacing.
-- Action-bar callbacks fixed for overflow, search, add, save, reload and delete.
-- Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 (IMM76I) user agent;
-  overflow menu toggles back to the flowOS Browser user agent.
-- Holo Light contrast fixed for Settings, People, Browser, APK Installer, File
-  Manager and About; Phone, Messaging, Calculator, Clock, Gallery and Music keep
-  the Holo Dark surfaces of their ICS counterparts.
-- Real QEMU NAT networking, 720p/480p boot modes, mouse cursor and soft-keyboard
-  period key remain included.
+- AOSP Android 4.0.4 lock screen: right-aligned thin clock/date/owner,
+  MultiWave outer ring and centre lock handle, camera (left) and unlock (right)
+  drag targets with snap/glow states. Swipe right to unlock; swipe left to
+  unlock and open Gallery.
+- Navigation glyphs traced from the SystemUI 160x96 xhdpi bitmaps (U-turn Back,
+  closed pentagon Home, overlapping-sheet Recents) at AOSP 80dp spacing.
+- Holo Light now uses the real Theme.Holo.Light solid action bar
+  (ab_solid_light_holo #dddddd, black title/icons, drop shadow).
+- AlertDialogs match AOSP metrics: 64dp title area, 22sp Holo-blue title, 2dp
+  divider, 18sp message, 48dp full-width equal-weight borderless buttons.
+- Popup/overflow menus: 18sp labels, 48dp rows, 250dp panels (#303030/#ffffff).
+- 48dp stacked action-bar tabs with full-width blue selected indicator and
+  vertical dividers; Holo scrubber-halo SeekBars; 50%-white/40%-black action
+  bar icon alpha.
+- Fixed Clock alarm-editor overlap, Gallery albums clipping (now scrollable),
+  and APK details/Uninstall overlap (details now scroll).
+- Refreshed 720p/480p screenshots and added full screen verification sheets in
+  docs/screenshots/verify/ plus docs/VERIFICATION.md (720p dark, 720p light,
+  480p matrix).
+- Real QEMU NAT networking, HTTP+Galaxy Nexus UA verification, 720p/480p boot
+  modes, mouse cursor at 720p/480p, and soft-keyboard symbol layers remain
+  included.
 
 Assets
 ------
@@ -46,7 +53,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 and 1.0.1 data disks are compatible.
+Existing 1.0, 1.0.1 and 1.0.2 data disks are compatible.
 
 Display modes
 -------------

@@ -73,9 +73,9 @@ void ClockApp::draw(UI& ui) {
     }
     ui.actionBar(Rect(0, 48, 720, 96), "Clock", false, actions);
     int tab = tab_;
-    if (ui.tabBar(Rect(0, 144, 720, 68), {"ALARMS", "CLOCK", "STOPWATCH", "TIMER"}, tab))
+    if (ui.tabBar(Rect(0, 144, 720, 96), {"ALARMS", "CLOCK", "STOPWATCH", "TIMER"}, tab))
         tab_ = tab;
-    float top = 216;
+    float top = 240;
     switch (tab_) {
         case 0: drawAlarms(ui); break;
         case 1: drawClock(ui); break;
@@ -89,8 +89,8 @@ void ClockApp::drawAlarms(UI& ui) {
     Canvas& c = ui.c;
     auto& alarms = shell().system().alarms;
     auto& sys = shell().system();
-    float contentH = std::max(960.f, 220.f + alarms.alarms().size() * 112.f);
-    float y = ui.beginScroll(UI::id("clock.alarm.scroll"), Rect(0, 216, 720, 968), contentH, 0);
+    float contentH = std::max(944.f, 232.f + alarms.alarms().size() * 112.f);
+    float y = ui.beginScroll(UI::id("clock.alarm.scroll"), Rect(0, 240, 720, 944), contentH, 0);
     auto* next = alarms.nextAlarm(sys.epochMs() / 1000);
     if (next) {
         Rect card(28, y + 10, 664, 118);
@@ -295,24 +295,32 @@ void ClockApp::drawAlarmEditor(UI& ui) {
     char tb[24];
     std::snprintf(tb, sizeof(tb), "%02d:%02d", displayHour, edit_.minute);
     ui.thin(110)->drawCenter(c, tb, Rect(0, y, 720, 150), ui.theme.textPrimary);
+    auto toggleButton = [&](int idv, const Rect& r, const char* label, bool on) {
+        bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        Color top = down ? ui.theme.buttonPressedTop : ui.theme.buttonTop;
+        Color bot = down ? ui.theme.buttonPressedBottom : ui.theme.buttonBottom;
+        c.gradientV(r, top, bot);
+        c.strokeRoundRect(r, 4, down ? ui.theme.buttonPressedBorder : ui.theme.buttonBorder, 2);
+        if (on) c.fillRect(Rect(r.x + 4, r.bottom() - 9, r.w - 8, 5), ui.theme.accent);
+        ui.medium(28)->drawCenter(c, label, r, on ? ui.theme.accent : ui.theme.buttonText);
+        return ui.tap(idv, r);
+    };
     if (!h24) {
-        Rect am(270, y + 160, 84, 56), pm(366, y + 160, 84, 56);
-        if (ui.button(UI::id("clock.edit.am"), am, "AM",
-                      edit_.hour < 12 ? UI::ButtonStyle::Primary : UI::ButtonStyle::Normal) && edit_.hour >= 12)
+        Rect am(270, 380, 84, 56), pm(366, 380, 84, 56);
+        if (toggleButton(UI::id("clock.edit.am"), am, "AM", edit_.hour < 12) && edit_.hour >= 12)
             edit_.hour -= 12;
-        if (ui.button(UI::id("clock.edit.pm"), pm, "PM",
-                      edit_.hour >= 12 ? UI::ButtonStyle::Primary : UI::ButtonStyle::Normal) && edit_.hour < 12)
+        if (toggleButton(UI::id("clock.edit.pm"), pm, "PM", edit_.hour >= 12) && edit_.hour < 12)
             edit_.hour += 12;
     }
-    // Hour and minute steppers.
-    Rect hourUp(190, 420, 100, 74), hourDown(190, 504, 100, 74);
-    Rect minUp(430, 420, 100, 74), minDown(430, 504, 100, 74);
+    // Hour and minute steppers (clear of the AM/PM row).
+    ui.font(20)->drawCenter(c, "HOUR", Rect(190, 452, 100, 24), ui.theme.textSecondary);
+    ui.font(20)->drawCenter(c, "MINUTE", Rect(430, 452, 100, 24), ui.theme.textSecondary);
+    Rect hourUp(190, 484, 100, 70), hourDown(190, 566, 100, 70);
+    Rect minUp(430, 484, 100, 70), minDown(430, 566, 100, 70);
     if (ui.button(UI::id("clock.edit.hup"), hourUp, "+", UI::ButtonStyle::Normal)) edit_.hour = (edit_.hour + 1) % 24;
     if (ui.button(UI::id("clock.edit.hdown"), hourDown, "-", UI::ButtonStyle::Normal)) edit_.hour = (edit_.hour + 23) % 24;
     if (ui.button(UI::id("clock.edit.mup"), minUp, "+", UI::ButtonStyle::Normal)) edit_.minute = (edit_.minute + 1) % 60;
     if (ui.button(UI::id("clock.edit.mdown"), minDown, "-", UI::ButtonStyle::Normal)) edit_.minute = (edit_.minute + 59) % 60;
-    ui.font(20)->drawCenter(c, "HOUR", Rect(190, 406, 100, 20), ui.theme.textSecondary);
-    ui.font(20)->drawCenter(c, "MINUTE", Rect(430, 406, 100, 20), ui.theme.textSecondary);
 
     ui.font(20)->draw(c, "LABEL", 70, 664, ui.theme.accent, 1.4f);
     ui.textField(UI::id("clock.edit.label"), Rect(70, 676, 580, 64), editLabel_, "Alarm label");

@@ -63,12 +63,12 @@ void PhoneApp::draw(UI& ui) {
     }
     ui.actionBar(Rect(0, 48, 720, 96), "Phone", false, actions);
     int tab = tab_;
-    if (ui.tabBar(Rect(0, 144, 720, 64), {"KEYPAD", "CALL LOG", "CONTACTS"}, tab)) {
+    if (ui.tabBar(Rect(0, 144, 720, 96), {"KEYPAD", "CALL LOG", "CONTACTS"}, tab)) {
         tab_ = tab;
         ui.clearFocus();
         ui.hideKeyboard();
     }
-    float top = 210;
+    float top = 240;
     switch (tab_) {
         case 0: drawKeypad(ui, top); break;
         case 1: drawCallLog(ui, top); break;
@@ -140,26 +140,26 @@ void PhoneApp::drawCallLog(UI& ui, float top) {
                                 Color(255, 255, 255, 80));
         return;
     }
-    float contentH = std::max(954.f, (float)log.size() * 112.f);
-    float y = ui.beginScroll(UI::id("phone.log.scroll"), Rect(0, top, 720, 954), contentH, 0);
+    float contentH = std::max(944.f, (float)log.size() * 112.f);
+    float y = ui.beginScroll(UI::id("phone.log.scroll"), Rect(0, top, 720, 1184 - top), contentH, 0);
     for (auto& r : log) {
         Rect row(0, y, 720, 112);
         if (ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y))
             c.fillRect(row, ui.theme.rowPressed);
         Icon ic = r.type == CallType::Missed ? Icon::PhoneMissed :
                   (r.type == CallType::Incoming ? Icon::PhoneIncoming : Icon::PhoneOutgoing);
-        Color icCol = r.type == CallType::Missed ? Color::hex(0xff6b6b) : ui.theme.textSecondary;
+        Color icCol = r.type == CallType::Missed ? Color::hex(0xff4444) : ui.theme.textSecondary;
         drawIcon(c, ic, Rect(28, y + 28, 52, 52), icCol, 2.2f);
         const Contact* ct = sys.contacts.byNumber(r.number);
         std::string name = ct ? ct->name : "Unknown caller";
-        ui.font(30)->draw(c, name, 104, y + 46, ui.theme.textPrimary);
+        ui.font(32)->draw(c, name, 104, y + 48, ui.theme.textPrimary);
         std::string sub = prettyNumber(r.number) + " · " + formatRelative(r.time * 1000, sys.epochMs());
         if (r.durationSec > 0) {
             char db[24];
             std::snprintf(db, sizeof(db), " · %d:%02d", r.durationSec / 60, r.durationSec % 60);
             sub += db;
         }
-        ui.font(24)->draw(c, sub, 104, y + 80, ui.theme.textSecondary);
+        ui.font(26)->draw(c, sub, 104, y + 82, ui.theme.textSecondary);
         drawIcon(c, Icon::Phone, Rect(660, y + 34, 36, 36), ui.theme.accent.withAlpha(210), 2.2f);
         c.fillRect(Rect(28, y + 111, 664, 1), ui.theme.divider);
         if (ui.tap(UI::id("phone.log.") + r.id * 29, row)) {
@@ -180,8 +180,8 @@ void PhoneApp::drawContacts(UI& ui, float top) {
         ui.font(24)->drawCenter(c, "No contacts", Rect(0, 380, 720, 40), ui.theme.textSecondary);
         return;
     }
-    float contentH = std::max(954.f, (float)cs.size() * 104.f);
-    float y = ui.beginScroll(UI::id("phone.contacts.scroll"), Rect(0, top, 720, 954), contentH, 0);
+    float contentH = std::max(944.f, (float)cs.size() * 104.f);
+    float y = ui.beginScroll(UI::id("phone.contacts.scroll"), Rect(0, top, 720, 1184 - top), contentH, 0);
     for (auto* ct : cs) {
         Rect row(0, y, 720, 104);
         if (ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y))
@@ -189,8 +189,8 @@ void PhoneApp::drawContacts(UI& ui, float top) {
         c.fillCircle(60, y + 52, 28, palette::avatarColor(ct->colorIndex));
         char ini[4] = {(char)toupper((unsigned char)ct->name[0]), 0, 0, 0};
         ui.medium(24)->drawCenter(c, ini, Rect(32, y + 24, 56, 56), Color::hex(0xffffff));
-        ui.font(30)->draw(c, ct->name, 108, y + 46, ui.theme.textPrimary);
-        ui.font(24)->draw(c, prettyNumber(ct->number), 108, y + 78, ui.theme.textSecondary);
+        ui.font(32)->draw(c, ct->name, 108, y + 46, ui.theme.textPrimary);
+        ui.font(26)->draw(c, prettyNumber(ct->number), 108, y + 80, ui.theme.textSecondary);
         drawIcon(c, Icon::Phone, Rect(650, y + 32, 40, 40), ui.theme.accent.withAlpha(210), 2.2f);
         c.fillRect(Rect(28, y + 103, 664, 1), ui.theme.divider);
         if (ui.tap(UI::id("phone.contact.") + ct->id * 31, row)) {

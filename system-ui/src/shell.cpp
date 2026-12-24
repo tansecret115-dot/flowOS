@@ -589,7 +589,8 @@ void Shell::lock() {
     ui_.clearFocus();
     ui_.hideKeyboard();
     lockDragging_ = false;
-    lockRingDrag_ = 0;
+    lockDragX_ = lockDragY_ = 0;
+    lockActiveTarget_ = 0;
 }
 
 }  // namespace flowos

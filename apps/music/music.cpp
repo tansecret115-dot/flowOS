@@ -140,7 +140,7 @@ void MusicApp::draw(UI& ui) {
         if (ctl.x == 360) {
             c.fillCircle(ctl.x, 950, 58, ui.theme.accent);
             c.strokeCircle(ctl.x, 950, 62, Color(255, 255, 255, 40), 2);
-            drawIcon(c, ctl.icon, Rect(ctl.x - 27, 923, 54, 54), Color::hex(0x06222e), 2.6f);
+            drawIcon(c, ctl.icon, Rect(ctl.x - 27, 923, 54, 54), Color::hex(0xf3f3f3), 2.6f);
         } else {
             if (ctl.accent) c.fillCircle(ctl.x, 950, 30, ui.theme.accent.withAlpha(40));
             drawIcon(c, ctl.icon, Rect(ctl.x - ctl.size / 2, 950 - ctl.size / 2, ctl.size, ctl.size),

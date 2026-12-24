@@ -42,10 +42,16 @@ the AOSP `android-4.0.4_r2.1` resources:
 
 ### Holo Light
 
+flowOS Holo Light follows the default AOSP `Theme.Holo.Light` solid light
+action bar (`Widget.Holo.Light.ActionBar.Solid`), not the optional
+`Theme.Holo.Light.DarkActionBar` variant.
+
 | Token | Value | AOSP source / use |
 |---|---|---|
 | window / list | `#f3f3f3` | `background_holo_light` |
-| action bar | `#222222` with `#f3f3f3` text | dark action bar in light theme |
+| action bar | `#dddddd`; top row `#e0e0e0`, bottom rows `#d2d2d2`; black title | `ab_solid_light_holo` |
+| action bar actions/up | black ~40% alpha | `ic_menu_moreoverflow_normal_holo_light`, `ic_ab_back_holo_light` |
+| action bar shadow | 6 px black gradient below bar | `ab_solid_shadow_holo` |
 | primary text | `#000000` | `primary_text_holo_light` |
 | secondary text | `#323232` | `dim_foreground_holo_light` |
 | disabled text | `#b2b2b2` | `bright_foreground_disabled_holo_light` |
@@ -68,24 +74,47 @@ translucent Holo blue selectors in both themes.
 - Status-bar notification icons: 18 dp drawing size (36 px), 55% alpha
 - Signal: 4-bar triangular wedge, `#2789af` when data-active, `#999999` otherwise
 - Battery: vertical 12 × 18 dp icon, `#3792b4` fill, `#404040` outline
-- Action bar: 48 dp = 96 px, title 18 sp Roboto Medium (36 px)
+- Action bar: 48 dp = 96 px, title 18 sp Roboto Medium (36 px), dark bar
+  action icons at 50% white (`#80ffffff`) over `#222222`
 - Action-bar up indicator: plain chevron (`ic_ab_back_holo`, no shaft)
-- Action-bar overflow: three stacked squares
-- Action-bar tabs: 12 sp bold all caps (24 px), `#ffffff` selected, `#808080`
-  unselected, 3 px `holo_blue_light` indicator
+- Action-bar overflow: three vertically stacked squares from
+  `ic_menu_moreoverflow_normal_holo_*` (10×10 px squares, 4 px gaps)
+- Action-bar tabs: 48 dp = 96 px stacked row (`ab_stacked_solid_dark_holo`
+  `#111111` with `#1d1d1d` top highlight), 12 sp bold all caps (24 px),
+  `#ffffff` selected / `#808080` unselected (`tab_indicator_text`), full-width
+  3 dp (6 px) `holo_blue_light` selected indicator, 1 px tab dividers inset
+  10 dp vertically
+- Popup/overflow menu: `menu_dropdown_panel_holo_*` (`#303030` / `#ffffff`),
+  18 sp items (36 px), 48 dp = 96 px rows, ~250 dp (500 px) panel, blue check
+  mark for checked items
 - Software navigation bar: 48 dp = 96 px; 80 dp buttons centered at x = 160,
   360, 560 with 40 dp outer margins
-- Nav icons: curved back arrow, door-less house outline, two overlapping
-  rectangles (`ic_sysbar_back/home/recent`)
+- Nav icons: traced directly from the 160×96 px Android 4.0.4 xhdpi SystemUI
+  bitmaps `ic_sysbar_back/home/recent` — U-turn back arrow, closed pentagon
+  house with no door or eaves, and a lower-left outlined sheet in front of an
+  open back sheet
 - Notification shade header: 52 dp = 104 px, 16 sp blue date, quick-settings
   sliders icon, clear-all X, 2 dp `status_bar_hr` blue divider
 - Notification row: 65 dp = 130 px; large app icon; title 14 sp bold (28 px);
   body 14 sp (28 px)
 - Settings preference row: min height 48 dp, title 18 sp (36 px), summary 14 sp
-  (28 px) secondary text
+  (28 px) secondary text, category 14 sp bold all caps
 - Standard button: min height 48 dp; alert-dialog buttons 14 sp (28 px)
-- Dialog: 22 sp Holo-blue title (44 px), 2 dp blue title divider, 18 sp message,
-  light/dark `dialog_full_holo_*` panel
+- AlertDialog: 64 dp (128 px) title area with 22 sp (44 px) Holo-blue title,
+  2 dp (4 px) blue title divider, 18 sp (36 px) message with 16 dp side padding
+  and 8 dp vertical padding, 48 dp (96 px) button bar separated by the theme
+  list divider and split into equal-width borderless buttons
+- SeekBar: `scrubber_control_*_holo` thumb (30 px translucent `#33b5e5` halo
+  with 10 px solid centre; pressed rim 28 px) on a 3 dp blue progress line over
+  a 2 px translucent track
+- Lock screen (AOSP `keyguard_screen_tab_unlock.xml` + `MultiWaveView`):
+  80 dp-class right-aligned thin clock (152 px), 14 sp right-aligned date and
+  owner lines with a 42 dp (84 px) right margin; 302 dp lower panel with 60 dp
+  vertical offset → wave centre (360, 1098) on 720×1280; 270 dp (540 px)
+  diameter outer ring with 2 dp `#1affffff` stroke; target placement radius
+  135 dp (270 px), hit radius 60 dp (120 px); camera target on the left,
+  unlock target on the right; glowing 108 dp handle ring with lock glyph;
+  activated targets become glowing white discs; carrier name at the bottom
 - Standard gutter: 32 px
 - Roboto weights: Regular, Medium, Bold, Light, Thin; all rasterized internally
 
@@ -105,20 +134,27 @@ translucent Holo blue selectors in both themes.
   accent cursor
 - Holo spinner/dropdown: label + right wedge indicator + bottom rule; popup menu
   matches the Holo light/dark dropdown panel
-- Dialogs: dim backdrop, `#282828`/`#f5f5f5` panel, 22 sp Holo blue title, blue
-  divider under title, 18 sp message and 14 sp borderless button bar
-- Popup/overflow menus with icons, checked state and blue pressed rows
+- Dialogs: dim backdrop, `#282828`/`#f5f5f5` panel, 64 dp title area with 22 sp
+  Holo-blue title, 2 dp blue divider, 18 sp message and a 48 dp equal-width
+  borderless button bar above the theme list divider
+- Popup/overflow menus: 18 sp labels, 48 dp rows, icons, checked state and blue
+  pressed rows, 250 dp panel on both Holo Dark `#303030` and Holo Light `#ffffff`
 - Notification shade matching SystemUI's 52 dp header, blue date, sliders and
   clear-X actions, 2 dp blue hr, 65 dp rows and large icons
 - Vertical status-bar battery, triangular signal wedge, muted 18 dp notification
   icons, blue 16 dp clock
 - Holo Dark and Holo Light preference lists with 18 sp/14 sp typography and
-  blue category headers
+  blue category headers; Holo Light uses the real `ab_solid_light_holo` action
+  bar with black title/actions and drop shadow
 - Holo keyboard with dark keys, blue Enter action key (white label), period key
 - Handset silhouette phone icon, incoming/outgoing/missed call glyphs and
   end-call handset
-- Distinctive ICS navigation icons and spacing
-- Lock ring, Phone/Camera shortcuts, recents card stack, power menu, toasts
+- Distinctive ICS navigation icons traced from SystemUI xhdpi bitmaps and
+  AOSP 80 dp button spacing
+- AOSP ICS lock screen: right-aligned clock/date/owner, MultiWave outer ring,
+  centre lock handle, camera and unlock targets with drag-snap activation
+  (swipe right to unlock, swipe left for Camera)
+- Recents card stack, Holo device-options power menu, toasts
 
 ## App theming
 
@@ -148,7 +184,10 @@ checked **Galaxy Nexus UA** item to toggle back to
 
 ## Motion
 
-- Lock screen ring follows a vertical drag and fades with distance.
+- Lock screen handle follows the finger inside the 270 dp outer ring, snaps to
+  the nearest target within the 60 dp hit radius, hides while snapped, and
+  activates the target with a white glow disc; release on Unlock unlocks,
+  release on Camera unlocks and opens Gallery.
 - App launch uses a dark fade transition.
 - Notification shade tracks the finger before snapping open/closed.
 - Tab indicator and list presses are immediate, as in ICS.

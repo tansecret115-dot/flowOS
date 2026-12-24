@@ -120,9 +120,11 @@ void GalleryApp::draw(UI& ui) {
 
     if (screen_ == Screen::Albums) {
         ui.actionBar(Rect(0, 48, 720, 96), "Gallery", false, {});
+        float contentH = std::max(1040.f, (float)((int)albums_.size() - 1) * 420.f + 494.f);
+        float oy = ui.beginScroll(UI::id("gallery.albums"), Rect(0, 144, 720, 1040), contentH, 0);
         ui.font(19)->draw(c, std::to_string(albums_.size()) + " albums · stored on the virtual disk",
-                          28, 180, ui.theme.textSecondary);
-        float y = 220;
+                          28, oy + 36, ui.theme.textSecondary);
+        float y = oy + 76;
         for (int i = 0; i < (int)albums_.size(); i++) {
             Rect cover(28, y, 300, 398);
             Rect card(360, y, 332, 398);
@@ -151,6 +153,7 @@ void GalleryApp::draw(UI& ui) {
             }
             y += 420;
         }
+        ui.endScroll();
         return;
     }
 
