@@ -28,6 +28,11 @@ struct SmsMessage {
     SmsDirection direction = SmsDirection::Incoming;
     std::string body;
     SmsStatus status = SmsStatus::Received;
+    // Simulated MMS attachment (empty for plain SMS). Persisted so MMS
+    // conversations survive reboots like the rest of the message store.
+    std::string attachmentKind;    // picture | audio | video | slideshow
+    std::string attachmentName;
+    std::string attachmentDetail;
 };
 
 struct SmsThread {

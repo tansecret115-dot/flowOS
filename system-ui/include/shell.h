@@ -149,8 +149,11 @@ private:
     bool showCallUI_ = false;
     TelephonyService::State lastCallState_ = TelephonyService::State::Idle;
     int64_t callEndedAt_ = 0;
-    bool muted_ = false, speaker_ = false, dialpad_ = false;
+    bool muted_ = false, speaker_ = false, dialpad_ = false, hold_ = false;
     std::string dtmfDigits_;
+    bool callDragging_ = false;
+    float callDragX_ = 0.f, callDragY_ = 0.f;
+    int callActiveTarget_ = 0;
 
     int64_t navDownAt_ = 0;
     int navDownButton_ = 0;   // 1 back, 2 home, 3 recents

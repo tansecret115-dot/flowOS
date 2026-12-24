@@ -35,8 +35,16 @@ Idle → Incoming → Active → Ended → Idle
 - Opening a conversation marks it read and clears its notification.
 - Message deletion, thread deletion, timestamps, delivery states and unread
   counts are functional.
-- MMS attachments are not implemented. The compose screen says so instead of
-  pretending.
+- MMS attachments are simulated: the Attach chooser offers Pictures, Capture
+  picture, Videos, Capture video, Audio, Record audio and Slideshow; picture
+  attachments use bundled art (`nebula.png`, `dawn.png`), and video/audio/
+  slideshow attachments carry simulated metadata. Attachments are stored in
+  the message TSV (attachment kind/name/detail), shown below the date row and
+  reported in Message details as a Multimedia message. No real carrier MMS PDU
+  encoding/decoding or network delivery exists; audio/video/slideshow playback
+  is a simulated toast.
+- Incoming-call MultiWave target "respond via SMS" declines the call and sends
+  the reply SMS into the caller's conversation through MessagingService.
 
 ### NetworkService
 
@@ -78,9 +86,10 @@ stale stored notification.
 
 The status bar shows LTE, four signal bars (or an airplane icon), battery and the
 clock, mimicking the Galaxy Nexus. Tapping or pulling the bar opens the shade,
-which explicitly says “SIMULATED NETWORK.” The call screen says
-“SIMULATED LTE CALL.” Settings’ Mobile network and About screens repeat the
-disclosure.
+which explicitly says “SIMULATED NETWORK.” Settings’ Mobile network, Simulation
+and About screens repeat the disclosure; the incoming/active call screens
+identify the simulated call state and the phone dialer's overflow menu links
+to Mobile network settings.
 
 ## Persistence and testing
 

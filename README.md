@@ -26,6 +26,10 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![Holo Light browser](docs/screenshots/25-browser-holo-light.png) | ![Holo theme dialog](docs/screenshots/26-holo-theme-dialog.png) |
 | ![Launcher widgets](docs/screenshots/37-launcher-widgets.png) | ![Factory reset dialog](docs/screenshots/38-factory-reset-dialog.png) |
 | ![Alarm snooze re-fire](docs/screenshots/39-alarm-snooze-rering.png) | ![Automatic incoming call](docs/screenshots/40-auto-incoming-call.png) |
+| ![AOSP Phone dialer](docs/screenshots/42-phone-dialer.png) | ![Phone call log](docs/screenshots/43-phone-call-log.png) |
+| ![AOSP Calculator](docs/screenshots/44-calculator.png) | ![Messaging thread](docs/screenshots/45-messaging-thread.png) |
+| ![MMS attach chooser](docs/screenshots/46-mms-attach.png) | ![Sent MMS](docs/screenshots/47-mms-sent.png) |
+| ![Calculator advanced pad](docs/screenshots/48-calculator-advanced.png) | ![APK install confirm](docs/screenshots/49-apk-install-confirm.png) |
 
 ## Current release status
 
@@ -40,7 +44,8 @@ Validated in QEMU/KVM:
 - Simulated outgoing/incoming/missed calls, active call timer and persistent
   call log.
 - Simulated SMS send/delivery, contact auto-reply, incoming notifications and
-  persistent message history.
+  persistent message history; AOSP Mms 4.0.4 conversation UI and simulated
+  MMS attachments (picture preview, editor strip, details, persistence).
 - Simulated LTE signal loss, status-bar loss, and network-state notification.
 - Real QEMU NAT networking: DHCP lease, live `eth0`/IP/gateway/DNS state in
   **Settings → Wired network**, an on-demand DNS+HTTP probe, and real HTTP page
@@ -49,23 +54,36 @@ Validated in QEMU/KVM:
   virtual-touch input remain cursor-free.
 - **Holo / Android 4.0.4 fidelity pass** aligned with AOSP Holo resources:
   exact Holo Dark/Light color tokens (including the real `ab_solid_light_holo`
-  light action bar), Holo switches with slanted thumbs, Holo
+  light action bar and the `Theme.Holo.Light.DarkActionBar` variant used by
+  Messaging), Holo switches with slanted thumbs, Holo
   buttons/checkboxes/radios/seekbars, blue list press/selection states, 18sp
   Setting rows, AOSP-proportioned AlertDialogs (64dp title area, 22sp blue
   title, 2dp divider, 48dp equal-width button bar), 18sp/48dp popup menus,
   48dp AOSP action-bar tabs, 52dp shade header with sliders/clear-X icons,
-  real AOSP xhdpi app/status/action/Settings/lock drawables (Apache 2.0),
-  blue status-bar clock, nav glyphs traced from SystemUI bitmaps, and an AOSP
-  MultiWave lock screen with right-aligned clock and camera/unlock drag
-  targets.
+  real AOSP xhdpi app/status/action/Settings/lock/MMS/Phone/Calculator
+  drawables (Apache 2.0), blue status-bar clock, nav glyphs traced from
+  SystemUI bitmaps, and an AOSP MultiWave lock screen with right-aligned clock
+  and camera/unlock drag targets.
+- **AOSP 4.0.4 app layout ports:** Phone Dialtacts icon-tab dialer with
+  180×125 keypad digit assets, call log and `call_card`/`incall_touch_ui`
+  in-call screen with real `picture_unknown` photo, red end-call row and
+  MultiWave answer/decline/SMS incoming targets; Messaging
+  `Theme.Holo.Light.DarkActionBar` white list/thread with AOSP divot tails,
+  avatars, 16sp body, attachments and Holo Attach chooser; Calculator
+  `Theme.Holo.NoActionBar` 3:1.5:10 layout with real 9-patch keys,
+  DELETE/CLR, overflow and advanced pad; AOSP PackageInstaller
+  `install_confirm` → Installing… → Application installed flow.
 - Action-bar callbacks work for overflow, search, add, save, reload and delete
   controls.
 - Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 user agent, with a
   persistent overflow-menu toggle back to `flowOSBrowser/1.0 (Holo)`.
 - Functional path checks on the final build: alarm firing/dismissal and
   5-minute Snooze re-fire, 1-minute timer expiry/reset, File Manager
-  create/rename/delete with confirm dialog, APK uninstall, automatic simulated
-  SMS/call timers, factory data reset (full `/data` wipe + reboot),
+  create/rename/delete with confirm dialog, APK uninstall, AOSP
+  install_confirm → Installing… → Application installed flow,
+  MMS attachment compose/send/details, incoming-call MultiWave answer and
+  respond-via-SMS, automatic simulated SMS/call timers, factory data reset
+  (full `/data` wipe + reboot), offline snapshot/restore with sha256 match,
   incoming/active calls, LTE drop/restore and HTTP UA probe.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
@@ -149,9 +167,10 @@ screen-by-screen 720p/480p verification matrix. Highlights:
 - Bundled AOSP Android 4.0.4 drawables: launcher icons for Phone, People,
   Messaging, Browser, Calculator, Clock, Gallery, Music, Settings and Camera;
   Settings preference glyphs; action-bar and Quick Search Bar icons; status,
-  notification, lock-screen and power/clear icons. All under Apache 2.0
-  (`assets/icons/README-AOSP.txt`); flowOS-only apps/widgets retain original
-  Holo-styled artwork.
+  notification, lock-screen/incoming-call targets; Mms bubbles/avatars/
+  attachment icons; Phone dialpad digits/tabs/in-call icons; Calculator
+  9-patch keys. All under Apache 2.0 (`assets/icons/README-AOSP.txt`);
+  flowOS-only apps/widgets retain original Holo-styled artwork.
 - AOSP PreferenceCategory styling replaces flowOS tinted notice bands in
   Wired network, Mobile network, Simulation and APK Installer.
 - flowOS-only apps/widgets aligned to Holo metrics: File Manager 17sp/13sp
@@ -164,8 +183,9 @@ screen-by-screen 720p/480p verification matrix. Highlights:
   (`docs/VERIFICATION.md`).
 - Holo spinner/dropdown, underlined text fields with end ticks and blue focus.
 - Stock-ICS app theming split: Settings, People, Browser pages, APK Installer,
-  File Manager and About follow Holo Dark/Light; Phone, Messaging, Calculator,
-  Clock, Gallery and Music retain Holo Dark as their ICS counterparts did.
+  File Manager and About follow Holo Dark/Light; Messaging uses the fixed
+  Holo Light + dark action-bar theme of AOSP Mms; Phone, Calculator, Clock,
+  Gallery and Music retain Holo Dark as their ICS counterparts did.
 - Browser HTTP requests identify as a Samsung Galaxy Nexus on Android 4.0.4
   (`Build/IMM76I`) by default; the overflow menu's checked **Galaxy Nexus UA**
   item restores the flowOS Browser UA.
@@ -313,8 +333,9 @@ Major pieces:
   HDA/ALSA stack and QEMU virtual card, but audible application playback is a
   1.x task.
 - Holo Light is applied to system UI, Settings, People, Browser pages, APK
-  Installer, File Manager and About. Phone, Messaging, Calculator, Clock,
-  Gallery and Music intentionally keep Holo Dark surfaces as stock ICS apps did.
+  Installer, File Manager and About. Messaging uses fixed Holo Light with a
+  dark action bar (`Theme.Holo.Light.DarkActionBar`, as AOSP Mms 4.0.4).
+  Phone, Calculator, Clock, Gallery and Music keep Holo Dark surfaces.
 - Screen timeout is stored but automatic sleep is not enforced. Lock methods are
   slide/none only.
 - The notification shade displays up to six notifications and has no per-item
@@ -326,7 +347,12 @@ Major pieces:
   or cellular passthrough; those UI surfaces remain simulations.
 - The mouse cursor appears after real mouse/tablet motion. Touchscreen and the
   automated virtual-touch channel do not show a pointer.
-- MMS attachments are not implemented.
+- MMS attachments are simulated with bundled pictures/metadata and a Holo
+  attachment editor; there is no real carrier MMS PDU encoding/network send,
+  and audio/video/slideshow playback is simulated. Clock, Gallery and Music
+  still use original Holo-styled layouts rather than full AOSP XML-layout
+  ports. Rare APK failure alerts and the Unknown-sources install-blocked
+  dialog are implemented but not individually captured at 480p.
 - Services are independent classes inside `flowd`, not separate daemons yet.
 - The release ISO is BIOS-only.
 - The 480p mode software-scales the 720 × 1280 layout; it is not a separately
@@ -337,9 +363,10 @@ Major pieces:
 ## Simulation disclosure
 
 **Cellular service is simulated.** The status shade labels the network
-“SIMULATED NETWORK,” the call screen says “SIMULATED LTE CALL,” and Settings
-repeats the disclosure. No SIM, modem, carrier subscription or real cellular
-connectivity is present. Test phone numbers use the fictional 555-01xx range.
+“SIMULATED NETWORK,” the call screens show the simulated call state, and
+Settings’ Mobile network, Simulation and About screens repeat the disclosure.
+No SIM, modem, carrier subscription or real cellular connectivity is present.
+Test phone numbers use the fictional 555-01xx range.
 
 ## Development notes
 
@@ -369,7 +396,8 @@ directory is used.
 ## Credits and licenses
 
 flowOS source, logo and original artwork were developed for this project.
-Bundled AOSP Android 4.0.4 launcher/status/action/Settings/lock drawables are
+Bundled AOSP Android 4.0.4 launcher/status/action/Settings/lock/MMS/Phone/
+Calculator drawables are
 Copyright Google / The Android Open Source Project under Apache 2.0
 (`assets/icons/README-AOSP.txt`, `assets/licenses/Apache-2.0.txt`). Roboto is
 licensed under Apache 2.0 (`assets/licenses/Roboto-LICENSE.txt`). stb

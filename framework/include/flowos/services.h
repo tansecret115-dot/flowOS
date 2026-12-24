@@ -47,7 +47,10 @@ public:
     const SmsThread* thread(int id) const;
     SmsThread* threadForNumber(const std::string& number);
     int openThread(const std::string& number);
-    void send(int threadId, const std::string& text);
+    void send(int threadId, const std::string& text,
+              const std::string& attachmentKind = "",
+              const std::string& attachmentName = "",
+              const std::string& attachmentDetail = "");
     void receive(const std::string& number, const std::string& text);
     void markRead(int threadId);
     void markAllRead();

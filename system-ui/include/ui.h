@@ -25,6 +25,15 @@ struct ActionItem {
     std::string label;
     std::function<void()> action;
     bool enabled = true;
+    // Optional unmodified AOSP drawable (relative to assets/icons, without
+    // .png), e.g. "mms/ic_menu_msg_compose_holo_dark".
+    std::string asset;
+};
+
+struct ListDialogItem {
+    std::string asset;
+    std::string label;
+    std::function<void()> action;
 };
 
 struct DialogButton {
@@ -107,7 +116,8 @@ public:
     // Widgets.
     void actionBar(const Rect& bar, const std::string& title, bool showUp,
                    const std::vector<ActionItem>& actions,
-                   std::function<void()> onUp = nullptr);
+                   std::function<void()> onUp = nullptr,
+                   const std::string& subtitle = "");
     bool tabBar(const Rect& bar, const std::vector<std::string>& labels, int& selected);
     bool iconButton(int id, const Rect& box, holo::Icon icon, holo::Color color,
                     float stroke = 0.f, bool circularPress = true);
@@ -128,6 +138,10 @@ public:
     void sectionHeader(const std::string& text, float x, float y);
     bool textField(int id, const Rect& bounds, std::string& text, const std::string& hint,
                    InputType type = InputType::Text, bool autofocus = false);
+    // Bare EditText (no underline), matching AOSP Mms compose/recipient fields.
+    bool textFieldPlain(int id, const Rect& bounds, std::string& text, const std::string& hint,
+                        InputType type = InputType::Text, holo::Color hintColor = holo::Color(0,0,0,0),
+                        holo::Color textColor = holo::Color(0,0,0,0));
     bool textFieldMultiline(int id, const Rect& bounds, std::string& text, const std::string& hint);
     float drawWrapped(holo::Font* font, const std::string& text, float x, float y, float maxWidth,
                       holo::Color color, float lineHeight = 0, int maxLines = 0);
@@ -141,7 +155,7 @@ public:
     float scrollViewportHeight(int id) const;
 
     // Dialogs and menus.
-    bool dialogOpen() const { return dialog_.open; }
+    bool dialogOpen() const { return dialog_.open || listDialog_.open; }
     void alert(const std::string& title, const std::string& message,
                std::function<void()> onClose = nullptr);
     void showDialog(const std::string& title, const std::string& message,
@@ -150,6 +164,9 @@ public:
     void confirm(const std::string& title, const std::string& message,
                  const std::string& confirmLabel, std::function<void()> onConfirm,
                  std::function<void()> onCancel = nullptr);
+    void showListDialog(const std::string& title, const std::string& iconAsset,
+                        std::vector<ListDialogItem> items, bool cancelable = true,
+                        std::function<void()> onDismiss = nullptr);
     void closeDialog();
     void drawDialog();
 
@@ -183,11 +200,19 @@ private:
         bool cancelable = true;
         std::function<void()> onDismiss;
     } dialog_;
+    void drawListDialog();
     struct MenuState {
         bool open = false;
         float x = 0, y = 0;
         std::vector<MenuItem> items;
     } menu_;
+    struct ListDialogState {
+        bool open = false;
+        std::string title, iconAsset;
+        std::vector<ListDialogItem> items;
+        bool cancelable = true;
+        std::function<void()> onDismiss;
+    } listDialog_;
 
     bool keyboardOpen_ = false;
     InputType keyboardType_ = InputType::Text;

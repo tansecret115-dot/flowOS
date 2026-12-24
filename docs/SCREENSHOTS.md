@@ -3,8 +3,8 @@
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
 at native 720 × 1280, except 19, 20, 24, 33–36 and 41 which show 480 × 854
 captures (the same Holo canvas rendered at 2/3 scale). The gallery was refreshed
-on 2026-12-24 after the final custom-panel / modal-subsscreen / timer audit
-(release v1.0.5).
+on 2026-12-24 after the AOSP 4.0.4 app-layout / installer-flow / MMS / snapshot
+audit (release v1.0.6).
 
 | File | Screen |
 |---|---|
@@ -13,8 +13,8 @@ on 2026-12-24 after the final custom-panel / modal-subsscreen / timer audit
 | `03-app-drawer.png` | All-apps drawer with APPS/WIDGETS tabs, 96px AOSP launcher icons and 24px labels |
 | `04-settings-holo-dark.png` | Settings in Holo Dark: AOSP Settings preference glyphs, 18sp titles, 14sp summaries, blue categories and Holo slanted switches |
 | `05-settings-holo-light.png` | Settings in Holo Light: `ab_solid_light_holo` `#dddddd` action bar, `#f3f3f3` window, tinted AOSP Settings glyphs |
-| `06-messaging-keyboard.png` | Messaging thread with AOSP action-bar icons, compose bar and Holo keyboard (symbol layers, period key, blue Enter key) |
-| `07-active-call.png` | Simulated LTE call with mute/speaker controls and red end-call control |
+| `06-messaging-keyboard.png` | Messaging conversation (Holo Light thread, dark `#222222` action bar, 16sp black body, white bordered blocks with AOSP divots/avatars) with the Holo keyboard open |
+| `07-active-call.png` | Simulated LTE call: AOSP `picture_unknown` photo, 80dp `#A0000000` banner with elapsed timer, 74dp red end-call row and 5-button dialpad/audio/mute/hold/add-call row |
 | `08-simulated-lte-loss.png` | Holo notification shade with AOSP app icons, real AOSP quick-settings/clear-all icons and LTE-loss notice |
 | `09-apk-inspector.png` | APK Installer on the demo disk in Holo Light with final 17sp/12sp typography, manifest rows and permissions |
 | `10-about-flowos.png` | About flowOS in Holo Light with original logo, 24sp heading, 13sp body/rows, 11sp disclosure and standard buttons |
@@ -39,7 +39,7 @@ on 2026-12-24 after the final custom-panel / modal-subsscreen / timer audit
 | `29-clock-alarm-editor.png` | Clock alarm editor with non-overlapping AM/PM toggle, HOUR/MINUTE labels and steppers |
 | `30-people-delete-dialog-light.png` | Holo Light confirmation dialog with blue title divider and equal-width Cancel/Delete buttons |
 | `31-security-lock-dialog-light.png` | Holo Light screen-lock chooser dialog |
-| `32-incoming-call.png` | Simulated incoming call screen with decline and answer controls |
+| `32-incoming-call.png` | Simulated incoming call: banner + `#8033b5e5` INCOMING CALL strip and black MultiWave panel with AOSP answer/decline/respond-via-SMS targets and call handle |
 | `33-timer-complete.png` | Clock timer at 00:00 with `Timer complete` state on the final build (480p) |
 | `34-alarm-ringing.png` | Simulated alarm ringing screen produced by a scheduled alarm (480p) |
 | `35-apk-uninstall-dialog.png` | APK uninstall confirmation dialog on the demo disk (720p capture; shown at 480p in the functional sheet) |
@@ -49,6 +49,14 @@ on 2026-12-24 after the final custom-panel / modal-subsscreen / timer audit
 | `39-alarm-snooze-rering.png` | Alarm re-firing five minutes after Snooze (720p) |
 | `40-auto-incoming-call.png` | Incoming call produced by the automatic simulation timer (720p) |
 | `41-apk-details-480p.png` | APK Installer details on the demo disk at 480×854 |
+| `42-phone-dialer.png` | AOSP 4.0.4 Dialtacts dialer: stacked icon tabs, sparse dark texture, 180×125 cyan digit images, search/call/overflow strip |
+| `43-phone-call-log.png` | Call log with day headers, 64dp default contact photos, 18sp names, 14sp numbers/dates, coloured call-type icons and call button |
+| `44-calculator.png` | AOSP 4.0.4 Calculator simple pad after 12 + 3 = 15: NoActionBar black layout, 30sp display, DELETE/CLR key, 9-patch light/dark keys and overflow dots |
+| `45-messaging-thread.png` | Messaging thread (Alex Chen): incoming/outgoing white blocks with AOSP divot tails, 64dp avatars, delivered icon, action-bar subtitle and white composer |
+| `46-mms-attach.png` | MMS Attach chooser: Holo light AlertDialog with `ic_dialog_attach` and the seven AOSP attachment-type icons/labels |
+| `47-mms-sent.png` | Sent MMS with bundled `nebula.png` preview below the date row, details indicator and auto-reply in the conversation |
+| `48-calculator-advanced.png` | Calculator advanced pad: `sin cos tan / ln log ! / π e ^ / ( ) √` on AOSP dark function keys |
+| `49-apk-install-confirm.png` | AOSP PackageInstaller `install_confirm` screen: app snippet, question, scrollable permission list with AOSP labels, Cancel/Install borderless bar |
 
 ## Full verification matrices
 
@@ -78,6 +86,25 @@ build:
 - `v105-custom-panels.png` — final-build alignment of flowOS-only apps/widgets/
   menus: launcher People/Music/carrier widgets, About flowOS, File Manager,
   APK Installer, Browser overflow menu, and 480p long-tail screens.
+- `v106-phone-calculator-messaging.png` — 720p final-build audit of the AOSP
+  4.0.4 ported apps: Phone dialer/digits/call log/contacts/active call/answered
+  call/incoming MultiWave call, Calculator simple + advanced, Messaging list,
+  new message, thread, attach chooser, attachment editor, sent MMS and MMS
+  details dialog.
+- `v106-apk-install-flow.png` — 720p PackageInstaller flow on the demo+F-Droid
+  test disk: APK details, install_confirm, Installing…, Application installed,
+  Open disclosure dialog and installed details.
+- `v106-480p-phone-calculator.png` — 480×854 Phone/Calculator screens including
+  MultiWave incoming call, answered call, respond-via-SMS thread and advanced
+  pad.
+- `v106-480p-messaging.png` — 480×854 Messaging screens: list, new-message
+  recipients editor, threads, attach dialog, attachment editor, sent MMS,
+  MMS context menu/details and respond-via-SMS thread.
+- `v106-480p-apk-install.png` — 480×854 install_confirm, Installing…,
+  Application installed and Open disclosure.
+- `v106-snapshot-restore.png` — offline snapshot verification: `snap` marker
+  folder created, `two` folder added afterwards, and after
+  `tools/vm-restore.sh` only `snap` remains on the restored disk.
 
 Per-screen coverage and observed behaviour are in
 [`VERIFICATION.md`](VERIFICATION.md). The screenshots show real app state; they

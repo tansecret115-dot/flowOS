@@ -23,6 +23,8 @@ void setIconAssetDirectory(const std::string& dir);
 bool drawImageAsset(Canvas& c, const std::string& name, const Rect& box, bool smooth = true);
 bool drawImageAssetTinted(Canvas& c, const std::string& name, const Rect& box, Color tint,
                           bool smooth = true);
+// Draw an unmodified AOSP *.9.png asset, stretching only the marked regions.
+bool drawNinePatchAsset(Canvas& c, const std::string& name, const Rect& box);
 void drawIcon(Canvas& c, Icon icon, const Rect& box, Color color, float stroke = 0);
 // Richer launcher icon. appId matches the flowOS application id.
 void drawAppIcon(Canvas& c, const std::string& appId, const Rect& box);

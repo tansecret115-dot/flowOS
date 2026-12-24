@@ -1,8 +1,10 @@
 #include "apps.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 
 #include "shell.h"
 #include "ui.h"
@@ -17,14 +19,65 @@ std::string sizeText(int64_t b) {
     else std::snprintf(buf, sizeof(buf), "%.0f KB", b / 1024.0);
     return buf;
 }
+// English labels from AOSP AppSecurityPermissions / PermissionInfo where the
+// common Android 4.0 permission is known; otherwise the raw leaf name.
+std::string permissionLabel(const std::string& raw) {
+    static const std::pair<const char*, const char*> kMap[] = {
+        {"android.permission.INTERNET", "full Internet access"},
+        {"android.permission.ACCESS_NETWORK_STATE", "view network status"},
+        {"android.permission.ACCESS_WIFI_STATE", "view Wi-Fi status"},
+        {"android.permission.CHANGE_WIFI_STATE", "change Wi-Fi state"},
+        {"android.permission.WRITE_EXTERNAL_STORAGE", "modify/delete USB storage contents"},
+        {"android.permission.READ_EXTERNAL_STORAGE", "read USB storage contents"},
+        {"android.permission.CAMERA", "take pictures and videos"},
+        {"android.permission.READ_CONTACTS", "read contact data"},
+        {"android.permission.WRITE_CONTACTS", "write contact data"},
+        {"android.permission.READ_PHONE_STATE", "read phone state and identity"},
+        {"android.permission.CALL_PHONE", "directly call phone numbers"},
+        {"android.permission.SEND_SMS", "send SMS messages"},
+        {"android.permission.RECEIVE_SMS", "receive SMS messages"},
+        {"android.permission.RECEIVE_BOOT_COMPLETED", "automatically start at boot"},
+        {"android.permission.VIBRATE", "control vibrator"},
+        {"android.permission.WAKE_LOCK", "prevent phone from sleeping"},
+        {"android.permission.ACCESS_FINE_LOCATION", "fine (GPS) location"},
+        {"android.permission.ACCESS_COARSE_LOCATION", "coarse (network-based) location"},
+        {"android.permission.WRITE_SETTINGS", "modify global system settings"},
+        {"android.permission.BLUETOOTH", "connect to paired Bluetooth devices"},
+        {"android.permission.RECORD_AUDIO", "record audio"},
+        {"android.permission.INSTALL_PACKAGES", "install packages"},
+        {"android.permission.MANAGE_ACCOUNTS", "manage accounts"},
+        {"android.permission.USE_CREDENTIALS", "use account authentication credentials"},
+    };
+    for (auto& kv : kMap) if (raw == kv.first) return kv.second;
+    size_t dot = raw.rfind('.');
+    std::string leaf = dot == std::string::npos ? raw : raw.substr(dot + 1);
+    std::string out;
+    bool start = true;
+    for (char ch : leaf) {
+        char c = ch == '_' ? ' ' : (char)std::tolower((unsigned char)ch);
+        if (start && c >= 'a' && c <= 'z') c = (char)std::toupper((unsigned char)c);
+        out += c;
+        start = (c == ' ');
+    }
+    return out;
+}
 }  // namespace
 
 void ApkInstallerApp::onResume() {
     std::string req = shell().requestedPath();
     if (req.size() > 4 && lower(req).substr(req.size() - 4) == ".apk") {
         loadSource(req);
+        installStep_ = 0;
     }
     refresh();
+}
+
+bool ApkInstallerApp::onBack() {
+    if (installStep_ != 0) {
+        if (installStep_ != 2) installStep_ = 0;
+        return true;
+    }
+    return false;
 }
 
 void ApkInstallerApp::refresh() {
@@ -91,16 +144,7 @@ void ApkInstallerApp::drawDetails(UI& ui, const apk::Package& p, bool installAct
         if (ui.button(UI::id("apk.install"), install,
                       p.installed ? "Reinstall" : "Install package",
                       UI::ButtonStyle::Primary)) {
-            std::string err;
-            apk::Package result;
-            if (apk::install(sourcePath_, appsRoot_, result, err)) {
-                current_ = result;
-                hasCurrent_ = true;
-                refresh();
-                shell().toast("APK installed to /data/apps");
-            } else {
-                ui.alert("Install failed", err);
-            }
+            startInstallConfirm(ui);
         }
         if (ui.button(UI::id("apk.openfiles"), files, "Open File Manager",
                       UI::ButtonStyle::Normal)) {
@@ -172,6 +216,8 @@ void ApkInstallerApp::draw(UI& ui) {
     Canvas& c = ui.c;
     refresh();
     c.clear(ui.theme.window);
+    if (installStep_ == 1) { drawInstallConfirm(ui); return; }
+    if (installStep_ == 2 || installStep_ == 3) { drawInstallProgress(ui); return; }
     std::vector<ActionItem> actions;
     actions.push_back({Icon::Refresh, "Refresh", [this] { refresh(); }, true});
     ui.actionBar(Rect(0, 48, 720, 96), "APK Installer", false, actions);
@@ -222,6 +268,163 @@ void ApkInstallerApp::draw(UI& ui) {
     }
 
 
+}
+
+
+void ApkInstallerApp::startInstallConfirm(UI& ui) {
+    auto& sys = shell().system();
+    if (!sys.settings.getBool("unknown_sources", true)) {
+        // AOSP PackageInstallerActivity DLG_UNKNOWN_APPS.
+        ui.showDialog("Install blocked",
+                      "For security, your phone is set to block installation of applications not obtained from Android Market.",
+                      {{"Cancel", [] {}, false, true},
+                       {"Settings", [this] { shell().openSettings("security"); }, true, true}},
+                      true);
+        return;
+    }
+    installStep_ = 1;
+    installStepAt_ = ui.now;
+}
+
+void ApkInstallerApp::drawInstallSnippet(UI& ui, const apk::Package& p, float progress,
+                                         bool showProgress) {
+    Canvas& c = ui.c;
+    // AOSP packageinstaller app_details.xml: 16dp side + 24dp top padding,
+    // 32dp app icon with 8dp left margin, 22sp app name, horizontal progress
+    // bar with 4dp top padding.
+    Rect icon(48, 48 + 48, 64, 64);
+    drawAppIcon(c, "apk", icon);
+    std::string title = p.label.empty() ? p.package : p.label;
+    Font* tf = ui.font(44);
+    tf->draw(c, tf->ellipsize(title, 720 - 144 - 48), 144, 48 + 48 + 44,
+             ui.theme.textPrimary);
+    // Package name as a quiet second line (kept inside the 80dp snippet).
+    ui.font(26)->draw(c, ui.font(26)->ellipsize(p.package, 720 - 144 - 48), 144,
+                      48 + 48 + 78, ui.theme.textSecondary);
+    float barY = 48 + 48 + 64 + 16;
+    if (showProgress) {
+        Rect track(32, barY, 656, 8);
+        c.fillRect(track, ui.theme.dark ? Color::hex(0x3c3c3c) : Color::hex(0xb8b8b8));
+        if (progress > 0) c.fillRect(Rect(track.x, track.y, track.w * progress, track.h),
+                                     ui.theme.accent);
+    } else {
+        c.fillRect(Rect(32, barY, 656, 2), ui.theme.divider);
+    }
+}
+
+void ApkInstallerApp::drawInstallConfirm(UI& ui) {
+    Canvas& c = ui.c;
+    const auto& p = current_;
+    drawInstallSnippet(ui, p, 0.f, false);
+    // Bottom button bar style: 16dp top padding, horizontal divider, two
+    // equal-weight borderless Holo buttons (Cancel / Install).
+    const float buttonY = 1184.f - 96.f;
+    const float dividerY = buttonY - 32.f;
+    c.fillRect(Rect(0, dividerY, 720, 1), ui.theme.divider);
+    auto barButton = [&](int idv, float x, float w, const char* label) {
+        Rect r(x, buttonY, w, 96);
+        bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        if (down) c.fillRect(r, ui.theme.rowPressed);
+        ui.font(28)->drawCenter(c, label, r, ui.theme.textPrimary);
+        return ui.tap(idv, r);
+    };
+    if (barButton(UI::id("apk.confirm.cancel"), 0, 360, "Cancel")) {
+        installStep_ = 0;
+        return;
+    }
+    if (barButton(UI::id("apk.confirm.install"), 360, 360, "Install")) {
+        installStep_ = 2;
+        installStepAt_ = ui.now;
+        return;
+    }
+    // install_confirm.xml: 8dp outer padding + 16dp padded text; question,
+    // "Allow this application to:" and a scrollable security permissions list
+    // above the button bar.
+    float y = 208.f;   // below the app_details snippet (48 + 24dp top + 32dp icon)
+    ui.font(36)->draw(c, "Do you want to install this application?", 48, y + 32,
+                      ui.theme.textPrimary);
+    y += 36 + 32;
+    std::vector<std::string> perms;
+    for (auto& raw : p.permissions) perms.push_back(permissionLabel(raw));
+    if (!perms.empty()) {
+        ui.font(36)->draw(c, "Allow this application to:", 48, y + 32, ui.theme.textPrimary);
+        y += 36 + 12;
+        const float lineH = 38;
+        float listBottom = dividerY - 16;
+        float listH = std::max(60.f, listBottom - y);
+        float contentH = (float)perms.size() * lineH + 8;
+        float oy = ui.beginScroll(UI::id("apk.confirm.perms"), Rect(40, y, 640, listH),
+                                  contentH, 0);
+        for (size_t i = 0; i < perms.size(); i++) {
+            std::string line = "•  " + perms[i];
+            ui.font(28)->draw(c, ui.font(28)->ellipsize(line, 620), 64, oy + (float)i * lineH + 28,
+                              ui.theme.textSecondary);
+        }
+        ui.endScroll();
+    }
+}
+
+void ApkInstallerApp::drawInstallProgress(UI& ui) {
+    Canvas& c = ui.c;
+    const float buttonY = 1184.f - 96.f;
+    const float dividerY = buttonY - 32.f;
+    if (installStep_ == 2) {
+        if (ui.now - installStepAt_ >= 900) {
+            std::string err;
+            apk::Package result;
+            if (apk::install(sourcePath_, appsRoot_, result, err)) {
+                installResult_ = result;
+                current_ = result;
+                hasCurrent_ = true;
+                sourcePath_ = result.path;
+                refresh();
+                installStep_ = 3;
+                installStepAt_ = ui.now;
+            } else {
+                installStep_ = 0;
+                ui.alert("Application not installed", err);
+                return;
+            }
+        }
+    }
+    // op_progress.xml: app snippet top, "Installing…" below, buttons bottom.
+    if (installStep_ == 2) {
+        float frac = std::clamp((float)(ui.now - installStepAt_) / 900.f, 0.05f, 1.f);
+        drawInstallSnippet(ui, current_, frac, true);
+        ui.font(36)->draw(c, "Installing…", 64, 48 + 48 + 64 + 16 + 32 + 52,
+                          ui.theme.textPrimary);
+    } else {
+        drawInstallSnippet(ui, installResult_, 1.f, true);
+        ui.font(36)->draw(c, "Application installed", 64, 48 + 48 + 64 + 16 + 32 + 52,
+                          ui.theme.textPrimary);
+        ui.font(28)->draw(c, installResult_.package + " was installed to /data/apps.",
+                          64, 48 + 48 + 64 + 16 + 32 + 52 + 44, ui.theme.textSecondary);
+    }
+    c.fillRect(Rect(0, dividerY, 720, 1), ui.theme.divider);
+    auto barButton = [&](int idv, float x, float w, const char* label, bool enabled) {
+        Rect r(x, buttonY, w, 96);
+        bool down = enabled && ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y) &&
+                    ui.appInputEnabled;
+        if (down) c.fillRect(r, ui.theme.rowPressed);
+        ui.font(28)->drawCenter(c, label, r,
+                                enabled ? ui.theme.textPrimary : ui.theme.textDisabled);
+        return enabled && ui.tap(idv, r);
+    };
+    if (installStep_ == 3) {
+        if (barButton(UI::id("apk.done"), 0, 360, "Done", true)) {
+            installStep_ = 0;
+            return;
+        }
+        if (barButton(UI::id("apk.open"), 360, 360, "Open", true)) {
+            ui.alert("Cannot open app",
+                     "flowOS 1.0 does not include a complete Android Activity runtime, "
+                     "so third-party APK activities cannot be launched yet. The package "
+                     "is installed and can be managed here or uninstalled.");
+        }
+    } else {
+        barButton(UI::id("apk.done.disabled"), 0, 360, "Done", false);
+        barButton(UI::id("apk.open.disabled"), 360, 360, "Open", false);
+    }
 }
 
 }  // namespace flowos

@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <vector>
 
 #include "shell.h"
@@ -13,12 +14,66 @@ using namespace holo;
 
 namespace flowos {
 namespace {
-const char* keyLetters[] = {"", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "", "+", ""};
-const char* keyDigits[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"};
 std::string shownNumber(const std::string& n) {
-    if (n.find('*') != std::string::npos || n.find('#') != std::string::npos) return n;
+    if (n.find('*') != std::string::npos || n.find('#') != std::string::npos ||
+        n.find(',') != std::string::npos || n.find(';') != std::string::npos) return n;
     if (normalizeNumber(n).size() == 10) return prettyNumber(n);
     return n;
+}
+// AOSP Dialtacts windowBackground / dialpad_background: near-black surface
+// with the sparse #272727 diagonal dot texture.
+void drawDialTexture(Canvas& c, const Rect& r) {
+    c.fillRect(r, Color::hex(0x111111));
+    int row = 0;
+    for (float gy = r.y + 2; gy < r.bottom() - 1; gy += 10, row++) {
+        int phase = (row * 3) % 10;
+        for (float gx = r.x + 8 - phase; gx < r.right(); gx += 10) {
+            if (gx >= r.x && gx + 1 < r.right())
+                c.fillRect(Rect(gx, gy, 2, 2), Color::hex(0x272727));
+        }
+    }
+}
+std::string callStamp(time_t t, time_t now) {
+    struct tm a {}, b {};
+    localtime_r(&t, &a);
+    localtime_r(&now, &b);
+    char buf[48];
+    if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) {
+        std::strftime(buf, sizeof(buf), "%l:%M %p", &a);
+        std::string s = buf;
+        if (!s.empty() && s[0] == ' ') s.erase(0, 1);
+        return s;
+    }
+    if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday - 1) return "Yesterday";
+    if (a.tm_year == b.tm_year) {
+        std::strftime(buf, sizeof(buf), "%b %d", &a);
+        return buf;
+    }
+    std::strftime(buf, sizeof(buf), "%b %d, %Y", &a);
+    return buf;
+}
+std::string dayHeader(time_t t, time_t now) {
+    struct tm a {}, b {};
+    localtime_r(&t, &a);
+    localtime_r(&now, &b);
+    if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) return "Today";
+    if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday - 1) return "Yesterday";
+    char buf[48];
+    std::strftime(buf, sizeof(buf), "%A, %B %d", &a);
+    return buf;
+}
+const char* digitAsset(int i) {
+    static const char* names[12] = {
+        "phone/dial_num_1_wht", "phone/dial_num_2_wht", "phone/dial_num_3_wht",
+        "phone/dial_num_4_wht", "phone/dial_num_5_wht", "phone/dial_num_6_wht",
+        "phone/dial_num_7_wht", "phone/dial_num_8_wht", "phone/dial_num_9_wht",
+        "phone/dial_num_star_wht", "phone/dial_num_0_wht", "phone/dial_num_pound_wht"
+    };
+    return names[i];
+}
+const char* digitChar(int i) {
+    static const char* chars[12] = {"1","2","3","4","5","6","7","8","9","*","0","#"};
+    return chars[i];
 }
 }  // namespace
 
@@ -43,7 +98,7 @@ void PhoneApp::dial(UI& ui) {
 }
 
 void PhoneApp::clearLog(UI& ui) {
-    ui.confirm("Clear call log", "Delete all call history? This cannot be undone.", "Clear", [this] {
+    ui.confirm("Delete?", "All call history will be deleted.", "Delete", [this] {
         auto& tel = shell().system().telephony;
         tel.callLog().clear();
         tel.saveCallLog();
@@ -52,23 +107,42 @@ void PhoneApp::clearLog(UI& ui) {
 }
 
 void PhoneApp::draw(UI& ui) {
-    // Stock ICS Phone is a Holo Dark surface (black dialer, dark keys, blue call key).
-    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
+    // AOSP 4.0.4 Contacts Dialtacts: dark Holo window, stacked icon tabs.
+    ui.theme = Theme::holoDark();
     Canvas& c = ui.c;
     auto& sys = shell().system();
-    c.clear(ui.theme.window);
-    std::vector<ActionItem> actions;
-    if (tab_ == 1 && !sys.telephony.callLog().empty()) {
-        actions.push_back({Icon::Delete, "Clear call log", [this, &ui] { clearLog(ui); }, true});
+    drawDialTexture(c, Rect(0, 0, 720, 1280));
+
+    // Action bar with tabs (DialtactsActivity setupDialer/CallLog/Favorites).
+    // The stock Galaxy Nexus Dialer tab collapses the title row, leaving the
+    // 48dp stacked tab strip: icons 64x64, 3dp blue selected indicator.
+    Rect bar(0, 48, 720, 96);
+    c.fillRect(bar, Color::hex(0x111111));
+    c.fillRect(Rect(bar.x, bar.y, bar.w, 2), Color::hex(0x1d1d1d));
+    static const char* tabAssets[3] = {
+        "phone/ic_ab_dialer_holo_dark",
+        "phone/ic_ab_history_holo_dark",
+        "phone/ic_contacts_holo_dark"
+    };
+    float tabW = 720.f / 3.f;
+    for (int i = 0; i < 3; i++) {
+        Rect tr(i * tabW, bar.y, tabW, bar.h);
+        bool sel = tab_ == i;
+        if (sel) c.fillRect(tr, Color::hex(0x1a1a1a));
+        if (ui.pointer.down && tr.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled)
+            c.fillRect(tr, ui.theme.rowPressed);
+        Rect ib(tr.cx() - 32, bar.y + 13, 64, 64);
+        if (!sel) drawImageAssetTinted(c, tabAssets[i], ib, Color(255, 255, 255, 110));
+        else drawImageAsset(c, tabAssets[i], ib);
+        if (ui.tap(UI::id("phone.tab.") + i * 37, tr)) {
+            tab_ = i;
+            ui.clearFocus();
+            ui.hideKeyboard();
+        }
+        if (sel) c.fillRect(Rect(tr.x, bar.bottom() - 6, tr.w, 6), ui.theme.accent);
     }
-    ui.actionBar(Rect(0, 48, 720, 96), "Phone", false, actions);
-    int tab = tab_;
-    if (ui.tabBar(Rect(0, 144, 720, 96), {"KEYPAD", "CALL LOG", "CONTACTS"}, tab)) {
-        tab_ = tab;
-        ui.clearFocus();
-        ui.hideKeyboard();
-    }
-    float top = 240;
+
+    float top = 144;
     switch (tab_) {
         case 0: drawKeypad(ui, top); break;
         case 1: drawCallLog(ui, top); break;
@@ -78,48 +152,105 @@ void PhoneApp::draw(UI& ui) {
 
 void PhoneApp::drawKeypad(UI& ui, float top) {
     Canvas& c = ui.c;
-    float y = top + 34;
+    // AOSP dialpad_fragment.xml weights: digits 20, dialpad 65, additional 15,
+    // 2dp vertical margins and a 2dp #66000000 divider before the bottom row.
+    const float usable = 1184.f - top;              // 1040
+    const float margin = 4.f, divider = 4.f;
+    const float weighted = usable - margin - divider;
+    const float digitsH = weighted * 20.f / 100.f;
+    const float keypadH = weighted * 65.f / 100.f;
+    const float addH = weighted * 15.f / 100.f;
+    const float digitsY = top;
+    const float keypadY = digitsY + digitsH + margin;
+    const float divY = keypadY + keypadH;
+    const float addY = divY + divider;
+
+    // Digits field with the 56dp delete ImageButton on the right.
+    drawDialTexture(c, Rect(0, digitsY, 720, digitsH));
     std::string shown = shownNumber(number_);
-    ui.font(16)->drawCenter(c, "SIMULATED LTE CALLING", Rect(0, top + 4, 720, 26),
-                            ui.theme.accent);
-    if (shown.empty()) {
-        ui.font(21)->drawCenter(c, "Enter a number", Rect(0, top + 42, 720, 40), ui.theme.textSecondary);
-    } else {
-        ui.light(44)->drawCenter(c, shown, Rect(30, top + 26, 660, 64), ui.theme.textPrimary);
+    Rect digitsField(0, digitsY, 608, digitsH);
+    if (!shown.empty()) {
+        Font* nf = ui.font(64);
+        float nw = nf->measure(shown);
+        float nx = digitsField.cx() - nw / 2;
+        if (nx < 16) nx = 16;
+        c.pushClip(digitsField);
+        nf->draw(c, shown, nx, digitsY + digitsH / 2 + 22, ui.theme.textPrimary);
+        c.popClip();
     }
-    Rect del(624, top + 150, 66, 66);
-    if (!number_.empty()) {
-        drawIcon(c, Icon::Backspace, Rect(del.x + 14, del.y + 14, 38, 38),
-                 ui.theme.textSecondary, 2.2f);
-        if (ui.tap(UI::id("phone.del"), del)) number_.pop_back();
-    }
-    float startY = top + 230;
-    float keyW = 196, keyH = 100;
-    for (int i = 0; i < 12; i++) {
-        int row = i / 3, col = i % 3;
-        float x = 66 + col * 216;
-        Rect key(x, startY + row * 112, keyW, keyH);
-        bool down = ui.pointer.down && key.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
-        c.gradientV(key, down ? Color::hex(0x363636) : Color::hex(0x252525),
-                    down ? Color::hex(0x242424) : Color::hex(0x171717));
-        c.strokeRoundRect(key, 6, Color(255, 255, 255, 30), 1);
-        ui.light(38)->drawCenter(c, keyDigits[i], Rect(key.x, key.y + 2, key.w, 58), ui.theme.textPrimary);
-        std::string letters = keyLetters[i];
-        ui.medium(13)->drawCenter(c, letters, Rect(key.x, key.y + 64, key.w, 24), Color(255, 255, 255, 150));
-        if (ui.tap(UI::id("phone.key.") + i * 17, key)) {
-            number_ += keyDigits[i];
+    Rect delBtn(608, digitsY, 112, digitsH);
+    {
+        bool down = ui.pointer.down && delBtn.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        if (down) c.fillRect(delBtn, ui.theme.rowPressed);
+        Color col = number_.empty() ? Color(255, 255, 255, 70) : Color(255, 255, 255, 220);
+        if (!number_.empty()) {
+            drawImageAsset(c, "phone/ic_dial_action_delete",
+                           Rect(delBtn.cx() - 32, delBtn.cy() - 32, 64, 64));
+        } else {
+            drawImageAssetTinted(c, "phone/ic_dial_action_delete",
+                                 Rect(delBtn.cx() - 32, delBtn.cy() - 32, 64, 64), col);
+        }
+        if (!number_.empty()) {
+            if (ui.tap(UI::id("phone.del"), delBtn)) number_.pop_back();
+            if (ui.longPress(UI::id("phone.del.long"), delBtn)) number_.clear();
         }
     }
-    // Call button.
-    Rect dialBtn(312, 920, 96, 96);
-    bool down = ui.pointer.down && dialBtn.contains(ui.pointer.x, ui.pointer.y);
-    c.fillCircle(dialBtn.cx(), dialBtn.cy(), 56, down ? Color::hex(0x25a9d8) : Color::hex(0x33b5e5));
-    c.strokeCircle(dialBtn.cx(), dialBtn.cy(), 61, Color(255, 255, 255, 32), 2);
-    drawIcon(c, Icon::Phone, Rect(dialBtn.cx() - 26, dialBtn.cy() - 26, 52, 52),
-             Color::hex(0xf3f3f3), 3);
-    if (ui.tap(UI::id("phone.dial"), dialBtn)) dial(ui);
-    ui.font(17)->drawCenter(c, "Simulated call · no carrier charges",
-                            Rect(0, 1040, 720, 26), Color(255, 255, 255, 85));
+
+    // Keypad: 3 columns x 4 rows; AOSP xhdpi dial_num_*_wht drawables (180x125)
+    // centered on selectableItemBackground cells.
+    drawDialTexture(c, Rect(0, keypadY, 720, keypadH));
+    const float padLR = 10.f, padBottom = 20.f;
+    const float colW = (720.f - padLR * 2) / 3.f;
+    const float rowH = (keypadH - padBottom) / 4.f;
+    for (int i = 0; i < 12; i++) {
+        int row = i / 3, col = i % 3;
+        Rect cell(padLR + col * colW, keypadY + row * rowH, colW, rowH);
+        bool down = ui.pointer.down && cell.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        if (down) c.fillRect(cell, Color(0x33, 0xb5, 0xe5, 100));
+        drawImageAsset(c, digitAsset(i),
+                       Rect(cell.cx() - 90, cell.cy() - 62.5f, 180, 125));
+        if (ui.tap(UI::id("phone.key.") + i * 17, cell)) {
+            number_ += digitChar(i);
+        }
+    }
+
+    // Divider and bottom button strip: search, dial, overflow (fake menu).
+    c.fillRect(Rect(0, divY, 720, divider), Color(0, 0, 0, 0x66));
+    drawDialTexture(c, Rect(0, addY, 720, addH));
+    Rect searchHit(0, addY, 76, addH);
+    Rect dialHit(76, addY, 568, addH);
+    Rect overflowHit(644, addY, 76, addH);
+    {
+        bool down = ui.pointer.down && searchHit.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        if (down) c.fillRect(searchHit, Color(0x33, 0xb5, 0xe5, 100));
+        drawImageAsset(c, "phone/ic_dial_action_search",
+                       Rect(searchHit.cx() - 32, searchHit.cy() - 32, 64, 64));
+        if (ui.tap(UI::id("phone.search"), searchHit)) {
+            tab_ = 2;
+            ui.clearFocus();
+        }
+    }
+    {
+        bool down = ui.pointer.down && dialHit.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        // btn_call.xml pressed state is the #8bc53f 50% green overlay.
+        if (down) c.fillRect(dialHit, Color(0x8b, 0xc5, 0x3f, 128));
+        drawImageAsset(c, "phone/ic_dial_action_call",
+                       Rect(dialHit.cx() - 45, dialHit.cy() - 45, 90, 90));
+        if (ui.tap(UI::id("phone.dial"), dialHit)) dial(ui);
+    }
+    {
+        bool down = ui.pointer.down && overflowHit.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
+        if (down) c.fillRect(overflowHit, Color(0x33, 0xb5, 0xe5, 100));
+        drawImageAsset(c, "phone/ic_menu_overflow",
+                       Rect(overflowHit.cx() - 32, overflowHit.cy() - 32, 64, 64));
+        if (ui.tap(UI::id("phone.overflow"), overflowHit)) {
+            ui.showMenu(360, (int)(addY - 310), {
+                {Icon::None, "Add 2-sec pause", [this] { number_ += ","; }, false, false},
+                {Icon::None, "Add wait", [this] { number_ += ";"; }, false, false},
+                {Icon::None, "Call settings", [this] { shell().openSettings("mobile"); }, false, false}
+            });
+        }
+    }
 }
 
 void PhoneApp::drawCallLog(UI& ui, float top) {
@@ -135,39 +266,70 @@ void PhoneApp::drawCallLog(UI& ui, float top) {
         logSeen_ = true;
     }
     if (log.empty()) {
-        ui.font(24)->drawCenter(c, "No calls yet", Rect(0, 380, 720, 40), ui.theme.textSecondary);
-        ui.font(19)->drawCenter(c, "Simulated calls appear here", Rect(0, 430, 720, 30),
-                                Color(255, 255, 255, 80));
+        ui.font(44)->drawCenter(c, "Call log is empty.", Rect(0, 380, 720, 56),
+                                Color::hex(0x888888));
         return;
     }
-    float contentH = std::max(944.f, (float)log.size() * 112.f);
-    float y = ui.beginScroll(UI::id("phone.log.scroll"), Rect(0, top, 720, 1184 - top), contentH, 0);
+    const float rowH = 128, headerH = 52;
+    time_t nowT = (time_t)(sys.epochMs() / 1000);
+    float contentH = 16;
+    std::string lastHeader;
     for (auto& r : log) {
-        Rect row(0, y, 720, 112);
+        std::string hdr = dayHeader((time_t)r.time, nowT);
+        if (hdr != lastHeader) { contentH += headerH; lastHeader = hdr; }
+        contentH += rowH;
+    }
+    contentH += 24;
+    float y = ui.beginScroll(UI::id("phone.log.scroll"), Rect(0, top, 720, 1184 - top), contentH, 0);
+    lastHeader.clear();
+    const float outer = 32;   // 16dp call_log_outer_margin
+    for (auto& r : log) {
+        std::string hdr = dayHeader((time_t)r.time, nowT);
+        if (hdr != lastHeader) {
+            ui.bold(26)->draw(c, hdr, outer, y + 34, ui.theme.accent, 1.0f);
+            y += headerH;
+            lastHeader = hdr;
+        }
+        Rect row(0, y, 720, rowH);
         if (ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y))
             c.fillRect(row, ui.theme.rowPressed);
-        Icon ic = r.type == CallType::Missed ? Icon::PhoneMissed :
-                  (r.type == CallType::Incoming ? Icon::PhoneIncoming : Icon::PhoneOutgoing);
-        Color icCol = r.type == CallType::Missed ? Color::hex(0xff4444) : ui.theme.textSecondary;
-        drawIcon(c, ic, Rect(28, y + 28, 52, 52), icCol, 2.2f);
+        // 64dp QuickContactBadge (holo dark default contact picture).
+        drawImageAsset(c, "phone/ic_contact_picture_holo_dark",
+                       Rect(outer, y + 2, 124, 124));
         const Contact* ct = sys.contacts.byNumber(r.number);
-        std::string name = ct ? ct->name : "Unknown caller";
-        ui.font(32)->draw(c, name, 104, y + 48, ui.theme.textPrimary);
-        std::string sub = prettyNumber(r.number) + " · " + formatRelative(r.time * 1000, sys.epochMs());
+        std::string title = ct ? ct->name : prettyNumber(r.number);
+        ui.font(36)->draw(c, ui.font(36)->ellipsize(title, 420), 176, y + 42,
+                          Color::hex(0xffffff));
+        ui.font(28)->draw(c, ct ? prettyNumber(r.number) : "", 176, y + 74,
+                          Color::hex(0x888888));
+        const char* typeIcon = r.type == CallType::Missed ? "phone/ic_call_missed_holo_dark" :
+                               (r.type == CallType::Incoming ? "phone/ic_call_incoming_holo_dark"
+                                                             : "phone/ic_call_outgoing_holo_dark");
+        drawImageAsset(c, typeIcon, Rect(176, y + 82, 30, 30));
+        std::string sub = callStamp((time_t)r.time, nowT);
         if (r.durationSec > 0) {
             char db[24];
             std::snprintf(db, sizeof(db), " · %d:%02d", r.durationSec / 60, r.durationSec % 60);
             sub += db;
         }
-        ui.font(26)->draw(c, sub, 104, y + 82, ui.theme.textSecondary);
-        drawIcon(c, Icon::Phone, Rect(660, y + 34, 36, 36), ui.theme.accent.withAlpha(210), 2.2f);
-        c.fillRect(Rect(28, y + 111, 664, 1), ui.theme.divider);
+        ui.font(28)->draw(c, sub, 214, y + 106, Color::hex(0x888888));
+        // Dashed vertical divider (ic_divider_dashed_holo_dark) + call action.
+        for (float dy = y + 18; dy < y + rowH - 18; dy += 8)
+            c.fillRect(Rect(644, dy, 2, 4), Color::hex(0x555555));
+        drawImageAsset(c, "phone/ic_dial_action_call", Rect(660, y + 34, 60, 60));
         if (ui.tap(UI::id("phone.log.") + r.id * 29, row)) {
             number_ = r.number;
             tab_ = 0;
             dial(ui);
         }
-        y += 112;
+        if (ui.longPress(UI::id("phone.log.") + r.id * 29, row)) {
+            int rid = r.id;
+            ui.showMenu(ui.pointer.x, ui.pointer.y, {
+                {Icon::Delete, "Clear call log", [this, &ui] { clearLog(ui); }, true, false}
+            });
+            (void)rid;
+        }
+        y += rowH;
     }
     ui.endScroll();
 }
@@ -177,27 +339,28 @@ void PhoneApp::drawContacts(UI& ui, float top) {
     auto& sys = shell().system();
     auto cs = sys.contacts.sorted();
     if (cs.empty()) {
-        ui.font(24)->drawCenter(c, "No contacts", Rect(0, 380, 720, 40), ui.theme.textSecondary);
+        ui.font(44)->drawCenter(c, "No contacts", Rect(0, 380, 720, 56), Color::hex(0x888888));
         return;
     }
-    float contentH = std::max(944.f, (float)cs.size() * 104.f);
-    float y = ui.beginScroll(UI::id("phone.contacts.scroll"), Rect(0, top, 720, 1184 - top), contentH, 0);
+    const float rowH = 128;
+    float contentH = std::max(1184.f - top, (float)cs.size() * rowH + 32);
+    float y = ui.beginScroll(UI::id("phone.contacts.scroll"), Rect(0, top, 720, 1184 - top),
+                             contentH, 0);
     for (auto* ct : cs) {
-        Rect row(0, y, 720, 104);
+        Rect row(0, y, 720, rowH);
         if (ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y))
             c.fillRect(row, ui.theme.rowPressed);
-        c.fillCircle(60, y + 52, 28, palette::avatarColor(ct->colorIndex));
-        char ini[4] = {(char)toupper((unsigned char)ct->name[0]), 0, 0, 0};
-        ui.medium(24)->drawCenter(c, ini, Rect(32, y + 24, 56, 56), Color::hex(0xffffff));
-        ui.font(32)->draw(c, ct->name, 108, y + 46, ui.theme.textPrimary);
-        ui.font(26)->draw(c, prettyNumber(ct->number), 108, y + 80, ui.theme.textSecondary);
-        drawIcon(c, Icon::Phone, Rect(650, y + 32, 40, 40), ui.theme.accent.withAlpha(210), 2.2f);
-        c.fillRect(Rect(28, y + 103, 664, 1), ui.theme.divider);
+        drawImageAsset(c, "phone/ic_contact_picture_holo_dark", Rect(32, y + 2, 124, 124));
+        ui.font(36)->draw(c, ui.font(36)->ellipsize(ct->name, 440), 176, y + 54,
+                          Color::hex(0xffffff));
+        ui.font(28)->draw(c, prettyNumber(ct->number), 176, y + 90, Color::hex(0x888888));
+        drawImageAsset(c, "phone/ic_dial_action_call", Rect(654, y + 36, 60, 60));
+        c.fillRect(Rect(32, y + rowH - 1, 656, 1), Color(255, 255, 255, 24));
         if (ui.tap(UI::id("phone.contact.") + ct->id * 31, row)) {
             number_ = ct->number;
             dial(ui);
         }
-        y += 104;
+        y += rowH;
     }
     ui.endScroll();
 }

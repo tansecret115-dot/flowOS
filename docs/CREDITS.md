@@ -24,9 +24,21 @@ Selected unmodified drawables from AOSP `android-4.0.4_r2.1` are bundled under
   refresh, history, info, call, close and media transport controls
   (`frameworks/base/core/res`).
 - Settings preference glyphs (`packages/apps/Settings/res/drawable-xhdpi`).
-- Lock-screen drawables: handle normal/pressed, unlock/camera normal and
-  activated targets (`core/res/res/drawable-xhdpi/ic_lockscreen_*.png`).
+- Lock-screen and incoming-call drawables: handle normal/pressed, unlock/camera
+  normal and activated targets, plus answer/decline/respond-via-SMS targets
+  (`core/res/res/drawable-xhdpi/ic_lockscreen_*.png`).
 - Launcher Quick Search Bar search/voice icons (`packages/apps/Launcher2`).
+- Android 4.0.4 Mms artwork: message bubbles/divots, default contact picture,
+  attach-dialog icons, compose/attachment/call/trash action icons, send icon,
+  delivery/details/error indicators (`packages/apps/Mms/res/drawable-xhdpi`).
+- Android 4.0.4 Phone/Contacts dialer artwork: 180×125 cyan/white keypad
+  digits with letters and underlines, action-bar tab icons, call/search/
+  delete/overflow/end icons, in-call mute/dialpad/speaker/hold/add-call icons,
+  call-log type icons, default dark/light contact pictures, `picture_unknown`
+  and `ic_in_call_touch_handle_normal` (`packages/apps/Contacts`,
+  `packages/apps/Phone`).
+- Android 4.0.4 Calculator artwork: light/dark keyboard-key 9-patch drawables
+  and overflow icon (`packages/apps/Calculator/res/drawable-xhdpi`).
 
 These AOSP drawables are **Copyright Google / The Android Open Source Project,
 licensed under Apache License 2.0**. See `assets/icons/README-AOSP.txt` and

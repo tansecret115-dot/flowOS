@@ -22,6 +22,16 @@ working Android application runtime.
 - List installed packages in APK Installer and Settings → Apps.
 - Persistent installed-package listing after reboot.
 - File Manager launches the APK Inspector for a tapped `.apk`.
+- AOSP PackageInstaller-style source flow: **Install package** opens the
+  `install_confirm` screen (app snippet, "Do you want to install this
+  application?", scrollable "Allow this application to:" permission list
+  with AOSP English labels for common permissions, Cancel/Install buttons),
+  then the "Installing…" progress screen, then "Application installed" with
+  Done/Open. If Settings → Security → Unknown sources is off, the AOSP
+  "Install blocked" dialog is shown with Cancel/Settings.
+- Open / Launch is intentionally disclosed: the dialog explains that flowOS
+  1.0 lacks a complete third-party Activity runtime; the APK is installed but
+  third-party activities cannot be launched.
 
 ## Not implemented
 
@@ -29,8 +39,10 @@ working Android application runtime.
 - AXML layout inflation and `resources.arsc` label/icon resolution.
 - Native `.so` loading.
 - Binder, ContentProviders, SQLite, SharedPreferences, MediaPlayer, etc.
-- Launching third-party APK activities. The UI says so and does not offer a
-  launch button as if it worked.
+- Launching third-party APK activities. The result screen's Open button shows
+  an explanatory dialog rather than pretending to start the app.
+- MIME/icon extraction from `resources.arsc`; install confirmation currently
+  uses the flowOS APK Installer tile for the package icon.
 
 ## Measured result — F-Droid
 
@@ -59,8 +71,9 @@ parseLog= · DEX header verified
 | Install to `/data/apps` | Passed |
 | List installed | Passed |
 | Persist across reboot | Passed |
-| Uninstall | UI present; not exercised in the final validation run |
-| Launch Android activity | Not supported |
+| Install confirmation + progress + result | Passed on the v1.0.6 build (F-Droid APK copied to a test data disk: confirm → Installing… → Application installed) |
+| Uninstall | Passed on the demo disk in earlier runs; UI present in v1.0.6 |
+| Launch Android activity | Not supported (Open shows the explanatory dialog) |
 
 The literal application label is a resource reference in this package; the
 report falls back to the package's final segment, `fdroid`. Resource label

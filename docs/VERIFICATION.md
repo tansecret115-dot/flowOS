@@ -1,6 +1,6 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-24. Build: final v1.0.5 audit (`build/flowd`,
+Validation date: 2026-12-24. Build: final v1.0.6 audit (`build/flowd`,
 `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
@@ -28,6 +28,12 @@ Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 | `480p-modals-2.png` | 480p long-tail modals: Messaging new/context menu/details dialog/keyboard, Browser address edit, active call, demo-disk APK list/details/scrolled/uninstall dialog/uninstalled |
 | `v105-functional-paths.png` | Automatic SMS timer, automatic incoming-call timer, alarm Snooze 5-minute re-fire/dismissal, factory reset with user marker folder wiped and fresh seeded data after reboot |
 | `v105-custom-panels.png` | Final-build alignment of flowOS-only apps/widgets/menus: Music/People/carrier widgets, About flowOS, File Manager, APK Installer, Browser overflow menu and 480p long-tail panels |
+| `v106-phone-calculator-messaging.png` | AOSP 4.0.4 Phone dialer/digits/call log/contacts/active call/answered call/MultiWave incoming call, Calculator simple/advanced, Messaging list/new message/thread/attach dialog/attachment editor/sent MMS/details dialog (720p) |
+| `v106-apk-install-flow.png` | Demo test disk: APK details, `install_confirm` with permission list, Installing…, Application installed, Open disclosure dialog, installed details |
+| `v106-480p-phone-calculator.png` | 480p Phone dialer/digits/call log/contacts/active call/incoming MultiWave/answered call/respond-via-SMS thread and Calculator simple/result/overflow/advanced |
+| `v106-480p-messaging.png` | 480p Messaging list/new recipients/thread/attach dialog/editor/sent MMS/context menu/MMS details/respond-via-SMS |
+| `v106-480p-apk-install.png` | 480p APK details, install_confirm, Installing…, Application installed, Open dialog, installed details |
+| `v106-snapshot-restore.png` | Offline snapshot: `snap` created, `two` added, restored disk shows only `snap` |
 
 ## Screen checklist
 
@@ -51,9 +57,11 @@ listed above.
 | Recents | ✓ | ✓ | ✓ dark |
 | Power menu (device options) | ✓ | ✓ | ✓ dark + light |
 | Holo theme dialog | ✓ | ✓ | ✓ dark + light |
-| Soft keyboard (Messaging thread) | ✓ | HD | ✓ light |
-| Active call screen | ✓ | HD | ✓ 480p modals |
-| Incoming call screen | ✓ | HD | ✓ dark |
+| Soft keyboard (Messaging thread) | ✓ | Holo Light DarkActionBar | ✓ 480p |
+| Active call screen (AOSP call_card/incall_touch_ui) | ✓ | HD | ✓ 480p |
+| Incoming call screen (MultiWave 3-way targets) | ✓ | HD | ✓ 480p |
+| Incoming call answered / active timer | ✓ | HD | ✓ 480p |
+| Incoming call respond-via-SMS | ✓ | HD | ✓ 480p |
 | Settings main | ✓ | ✓ | ✓ dark + light |
 | Settings → Wi-Fi | ✓ | ✓ | ✓ dark + light |
 | Settings → Wired network | ✓ | ✓ | ✓ dark + light |
@@ -101,10 +109,13 @@ listed above.
 | APK Installer package details | ✓ (demo disk) | ✓ (demo disk) | ✓ demo disk 480p |
 | APK uninstall dialog/uninstalled (480p demo disk) | ✓ | ✓ | ✓ 480p modals |
 | APK uninstall | ✓ (demo disk) | ✓ (demo disk) | ✓ demo disk 480p |
+| APK install_confirm + Installing… + Application installed | ✓ (F-Droid on test disk) | ✓ | ✓ 480p |
+| APK Open disclosure dialog | ✓ | ✓ | ✓ 480p |
 | About flowOS | ✓ | ✓ | ✓ dark + light |
-| Calculator | ✓ | HD | ✓ dark |
-| Calculator result | ✓ | HD | — |
-| Calculator history | ✓ | HD | — |
+| Calculator simple pad (NoActionBar) | ✓ | HD | ✓ 480p |
+| Calculator result + DELETE/CLR switch | ✓ | HD | ✓ 480p |
+| Calculator overflow menu / NoActionBar display | ✓ | HD | ✓ 480p |
+| Calculator advanced pad | ✓ | HD | ✓ 480p |
 | Clock Alarms | ✓ | HD | ✓ dark |
 | Clock analog | ✓ | HD | ✓ 480p modals |
 | Clock Alarm editor (480p) | ✓ | HD | ✓ 480p modals |
@@ -119,14 +130,20 @@ listed above.
 | Gallery viewer | ✓ | HD | ✓ 480p modals |
 | Music library | ✓ | HD | ✓ dark |
 | Music player | ✓ | HD | ✓ dark |
-| Phone keypad | ✓ | HD | ✓ dark |
-| Phone dialed number | ✓ | HD | — |
-| Phone Call log | ✓ | HD | — |
-| Phone Contacts tab | ✓ | HD | — |
-| Messaging list | ✓ | HD | ✓ dark |
-| Messaging new message | ✓ | HD | ✓ dark 480p modals |
-| Messaging thread | ✓ | HD | ✓ dark |
-| Messaging thread + keyboard | ✓ | HD | ✓ light |
+| Phone dialer (AOSP tabs/digit images/weights) | ✓ | HD | ✓ 480p |
+| Phone dialed number + delete button | ✓ | HD | ✓ 480p |
+| Phone Call log (AOSP day headers/icons/call action) | ✓ | HD | ✓ 480p |
+| Phone Contacts tab | ✓ | HD | ✓ 480p |
+| Phone overflow menu (2-sec pause/wait/Settings) | ✓ | HD | — |
+| Messaging list (Holo Light DarkActionBar) | ✓ | fixed light | ✓ 480p |
+| Messaging new message recipients editor | ✓ | fixed light | ✓ 480p |
+| Messaging thread (white blocks/divots/avatars) | ✓ | fixed light | ✓ 480p |
+| Messaging thread + keyboard | ✓ | fixed light | ✓ 480p |
+| MMS Attach chooser dialog | ✓ | fixed light | ✓ 480p |
+| MMS attachment editor (View/Replace/Remove) | ✓ | fixed light | ✓ 480p |
+| MMS sent + image preview + auto-reply | ✓ | fixed light | ✓ 480p |
+| MMS context menu + Message details (Multimedia) | ✓ | fixed light | ✓ 480p |
+| Snapshot create/restore | ✓ (scripts + boot) | — | — |
 
 ## Final-build behaviour checks
 
@@ -149,18 +166,27 @@ listed above.
 | Alarm Snooze 5-minute re-fire | Alarm rang at 10:11; tapping **Snooze 5 min** stopped the alarm and removed its notification; the same alarm rang again at 10:16; **Dismiss** cleared it (`39-alarm-snooze-rering.png`, `v105-functional-paths.png`) |
 | Factory data reset | Created user marker folder `/data/resetme`, ran Settings → Backup & reset → Factory data reset → confirmation dialog → Reset; VM rebooted, `/data/resetme` was gone, `/data` contained freshly seeded apps/calllog/contacts/media/messages/system, and Settings returned to default Holo Dark (`38-factory-reset-dialog.png`, `v105-functional-paths.png`) |
 | Final custom-panel alignment | Launcher Music 4x1 widget uses AOSP previous/play/next icons and 14sp/11sp text; People/carrier widgets use Holo 14sp/11sp typography; About flowOS uses 24sp heading/13sp body/13sp rows; File Manager uses 17sp/13sp rows and 26px properties; APK Installer uses 17sp title/12sp metadata/12sp manifest rows; popup menus use AOSP action glyphs and primary-text labels (`v105-custom-panels.png`) |
+| AOSP 4.0.4 app layout ports | Phone Dialtacts tab strip/dialpad weights/180×125 digit assets, call_card/incall_touch_ui call screen and MultiWave incoming targets; Mms Theme.Holo.Light.DarkActionBar list/thread with 64dp avatars, white #ccc-bordered blocks, AOSP divots, 16sp black body, 14sp date, delivered/details icons, white composer; Calculator NoActionBar 3/1.5/10 weights, 30sp display, 9-patch keys, DELETE/CLR, advanced 3×4 pad (`42`–`48`, `v106-phone-calculator-messaging.png`) |
+| MMS attachment flow | In messaging thread: Attach icon → `Attach` AlertDialog with 7 AOSP attachment types → Pictures attached `nebula.png` (720×960 · 412 KB) → attachment editor with View/Replace/Remove above the white composer → Send → outgoing MMS bubble with image preview, details icon and timestamp; auto-reply arrived; long-press → View details showed `Type: Multimedia message`, `To:`, sent timestamp, priority, size and attachment (`47-mms-sent.png`, `v106-phone-calculator-messaging.png`, `v106-480p-messaging.png`) |
+| APK install-source flow | On a clean demo disk + `/Download/F-Droid.apk`: File Manager → Download → F-Droid.apk opens APK Installer details → **Install package** opens the AOSP PackageInstaller `install_confirm` screen with app snippet, question, scrollable 27-permission list (AOSP English labels for common permissions), Cancel/Install → **Install** → progress → `Application installed` → **Open** shows the honest runtime-disclosure dialog → **Done** returns to installed details; package persisted in `/data/apps` (`49-apk-install-confirm.png`, `v106-apk-install-flow.png`, `v106-480p-apk-install.png`) |
+| Snapshot restore flow | On a fresh persistent disk, created folder `snap` via File Manager/new folder/on-screen keyboard, stopped VM and ran `tools/vm-snapshot.sh v106test`; rebooted and created `two`; stopped and ran `tools/vm-restore.sh v106test`; restored disk sha256 equals snapshot; rebooted and Files showed `snap` but not `two` (`v106-snapshot-restore.png`) |
+| Respond via SMS (incoming call) | Triggered simulated incoming call from Settings → Simulation; dragged MultiWave handle up to the SMS target; call declined, outgoing SMS `Can't talk right now. I'll call you back.` appeared in the caller's thread and the simulation toast confirmed (`v106-480p-phone-calculator.png`, `v106-480p-messaging.png`) |
 
 ## Remaining limits
 
-- 480p now covers all Settings pages in both themes, all app roots, and the
-  long-tail modal set above; a few rare subscreens (e.g. APK install-source
-  error alert, MMS attachment toast, confirm dialogs for less-common actions)
-  are exercised/validated through shared Holo dialog code at 720p rather than
-  each individually captured at 480p.
+- Clock, Gallery and Music still use original Holo-styled interpretations of
+  their Android 4.0 layouts/drawables rather than full AOSP `DeskClock`,
+  `Gallery` and `Music` XML-layout ports; their typography, tokens and
+  Chrome follow Holo, but they are not pixel-identical to stock 4.0.4.
+- Fewer-common paths are exercised through shared code rather than each
+  individually captured at 480p: Unknown-sources **Install blocked** dialog
+  (implemented), parse/install failure alerts, MMS non-picture attachment
+  playback (audio/video toast), slideshow playback, and APK permission labels
+  outside the common mapping list (fall back to the title-cased leaf name).
 - flowOS-only apps/widgets without AOSP counterparts (File Manager, APK
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork; typography,
   spacing, icons and controls are aligned to AOSP Holo metrics, but they are
   not pixel copies of nonexistent AOSP screens.
-- APK installation from File Manager (install dialog flow) was not separately
-  re-exercised in this run; uninstall, details and persistence were.
+- MMS attachments are simulated (bundled media previews and metadata); no real
+  carrier MMS PDU encoding/decoding or network delivery exists.

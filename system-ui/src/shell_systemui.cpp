@@ -7,6 +7,7 @@
 #include <cctype>
 
 #include "app.h"
+#include "flowos/store.h"
 #include "launcher.h"
 
 using namespace holo;
@@ -613,78 +614,185 @@ void Shell::drawRecents(UI& ui) {
 }
 
 void Shell::drawCallScreen(UI& ui) {
-    canvas_.gradientV(Rect(0, 0, 720, 1280), Color::hex(0x0b3348), Color::hex(0x010407));
-    canvas_.fillCircle(360, 320, 320, Color(51, 181, 229, 10));
-    canvas_.fillCircle(360, 320, 220, Color(51, 181, 229, 10));
-    Font* callTag = fonts_.medium(17);
-    float callTagW = callTag->measure("SIMULATED LTE CALL", 2.0f);
-    callTag->draw(canvas_, "SIMULATED LTE CALL", 360 - callTagW / 2, 93,
-                  Color(255, 255, 255, 130), 2.0f);
     auto state = sys_.telephony.state();
     std::string number = sys_.telephony.number();
     const Contact* contact = sys_.contacts.byNumber(number);
-    std::string name = contact ? contact->name : "Unknown caller";
-    Color avatar = palette::avatarColor(contact ? contact->colorIndex : 2);
-    canvas_.fillCircle(360, 292, 104, avatar);
-    char ib[4];
-    initialsFor(name, ib, sizeof(ib));
-    fonts_.light(82)->drawCenter(canvas_, ib, Rect(360 - 104, 292 - 90, 208, 180), Color::hex(0xf5f8f9));
-    fonts_.light(48)->drawCenter(canvas_, name, Rect(0, 430, 720, 70), Color::hex(0xf6f8f9));
-    fonts_.regular(25)->drawCenter(canvas_, number, Rect(0, 500, 720, 38), Color(255, 255, 255, 155));
+    std::string name = contact ? contact->name : prettyNumber(number);
+    std::string numberLine = contact ? prettyNumber(number) : "";
 
-    std::string status;
-    if (state == TelephonyService::State::Dialing) status = "Calling...";
-    else if (state == TelephonyService::State::Incoming) status = "Incoming call";
-    else if (state == TelephonyService::State::Active) status = durationText(sys_.telephony.durationSec());
-    else if (state == TelephonyService::State::Ended) status = "Call ended";
-    fonts_.medium(26)->drawCenter(canvas_, status, Rect(0, 560, 720, 44),
-                                 state == TelephonyService::State::Incoming ? theme_.accent :
-                                 Color(255, 255, 255, 180));
+    // AOSP Phone call_card.xml / Theme.InCallScreen: full-bleed contact photo
+    // (the bundled xhdpi picture_unknown.png center-cropped when no photo is
+    // set) with a semi-transparent black 80dp call banner at the top.
+    canvas_.clear(Color::hex(0x000000));
+    if (!drawImageAsset(canvas_, "phone/picture_unknown", Rect(-280, 0, 1280, 1280), true))
+        canvas_.fillRect(Rect(0, 0, 720, 1280), Color::hex(0x292929));
+    Rect banner(0, 48, 720, 160);
+    canvas_.fillRect(banner, Color(0, 0, 0, 0xa0));   // #A0000000
+    Font* nameF = fonts_.medium(36);
+    nameF->draw(canvas_, nameF->ellipsize(name, 560), 48, 48 + 32 + 34, Color::hex(0xffffff));
+    if (!numberLine.empty())
+        fonts_.regular(28)->draw(canvas_, numberLine, 48, 48 + 32 + 36 + 28, Color::hex(0xffffff));
+    if (state == TelephonyService::State::Active) {
+        fonts_.medium(36)->drawRightCenter(canvas_, durationText(sys_.telephony.durationSec()),
+                                           672, banner, Color::hex(0xffffff));
+    }
 
-    // Pulsing answer rings for an incoming call.
+    // Call state label: full-width #8033b5e5 strip below the banner, 14sp
+    // white all-caps text right-aligned with 24dp padding (callStateLabel).
+    std::string stateLabel;
+    if (state == TelephonyService::State::Dialing) stateLabel = "DIALING...";
+    else if (state == TelephonyService::State::Incoming) stateLabel = "INCOMING CALL";
+    else if (state == TelephonyService::State::Ended) stateLabel = "CALL ENDED";
+    if (!stateLabel.empty()) {
+        Rect sl(0, 208, 720, 60);
+        canvas_.fillRect(sl, Color(0x80, 0x33, 0xb5, 0xe5));
+        fonts_.regular(28)->drawRightCenter(canvas_, stateLabel, 672, sl, Color::hex(0xffffff));
+    }
+
     if (state == TelephonyService::State::Incoming) {
-        float pulse = 1.f + 0.08f * std::sin((float)(nowMs_ % 1600) / 1600.f * 6.28318f);
-        canvas_.strokeCircle(520, 1000, 86 * pulse, Color(153, 204, 0, 90), 3);
-        canvas_.fillCircle(200, 1000, 76, Color::hex(0xcc0000));
-        canvas_.fillCircle(520, 1000, 76, Color::hex(0x669900));
-        drawIcon(canvas_, Icon::CallEnd, Rect(200 - 34, 1000 - 34, 68, 68), Color::hex(0xffffff), 3);
-        drawIcon(canvas_, Icon::Phone, Rect(520 - 34, 1000 - 34, 68, 68), Color::hex(0xffffff), 3);
-        fonts_.regular(20)->drawCenter(canvas_, "Decline", Rect(200 - 100, 1086, 200, 30), Color(255, 255, 255, 190));
-        fonts_.regular(20)->drawCenter(canvas_, "Answer", Rect(520 - 100, 1086, 200, 30), Color(255, 255, 255, 190));
-        if (ui.pointer.pressed && std::hypot(ui.pointer.x - 200, ui.pointer.y - 1000) <= 84) {
-            sys_.telephony.decline();
-        } else if (ui.pointer.pressed && std::hypot(ui.pointer.x - 520, ui.pointer.y - 1000) <= 84) {
-            sys_.telephony.answer();
-            locked_ = false;
-            showCallUI_ = true;
+        // AOSP incall_touch_ui incomingCallWidget: black MultiWaveView panel
+        // with 3-way targets (answer right, respond-via-SMS up, decline left),
+        // 135dp target radius, 60dp hit radius, handleDrawable 216x216 px.
+        canvas_.fillRect(Rect(0, 660, 720, 620), Color::hex(0x000000));
+        const float cx = 360.f, cy = 1014.f;
+        const float outerR = 270.f, hitR = 120.f;
+        canvas_.strokeCircle(cx, cy, outerR, Color(255, 255, 255, 26), 4.0f);
+        auto dist = [](float x1, float y1, float x2, float y2) {
+            return std::hypot(x1 - x2, y1 - y2);
+        };
+        const float answerX = cx + outerR, answerY = cy;
+        const float smsX = cx, smsY = cy - outerR;
+        const float declineX = cx - outerR, declineY = cy;
+        if (ui.pointer.pressed && !callDragging_ &&
+            dist(ui.pointer.x, ui.pointer.y, cx, cy) <= 125.f) {
+            callDragging_ = true;
+            callDragX_ = callDragY_ = 0.f;
+            callActiveTarget_ = 0;
         }
-    } else if (state != TelephonyService::State::Ended) {
-        struct Ctrl { float x; Icon icon; const char* label; bool* toggle; };
-        Ctrl ctrls[] = {{170, Icon::Mute, "Mute", &muted_}, {550, Icon::Speaker, "Speaker", &speaker_}};
-        for (auto& ctl : ctrls) {
-            bool on = *ctl.toggle;
-            canvas_.fillCircle(ctl.x, 870, 48, on ? theme_.accent.withAlpha(65) : Color(255, 255, 255, 18));
-            drawIcon(canvas_, ctl.icon, Rect(ctl.x - 24, 846, 48, 48),
-                     on ? theme_.accent : Color(240, 245, 248, 210), 2.2f);
-            fonts_.regular(18)->drawCenter(canvas_, ctl.label, Rect(ctl.x - 80, 926, 160, 26),
-                                          Color(255, 255, 255, 150));
-            if (ui.pointer.pressed && std::hypot(ui.pointer.x - ctl.x, ui.pointer.y - 870) < 56) {
-                *ctl.toggle = !*ctl.toggle;
+        if (callDragging_ && ui.pointer.down) {
+            float dx = ui.pointer.x - cx, dy = ui.pointer.y - cy;
+            float r = std::hypot(dx, dy);
+            if (r > outerR) { dx *= outerR / r; dy *= outerR / r; }
+            const float px = cx + dx, py = cy + dy;
+            int active = 0;
+            const float da = dist(px, py, answerX, answerY);
+            const float ds = dist(px, py, smsX, smsY);
+            const float dd = dist(px, py, declineX, declineY);
+            if (da <= hitR && da <= ds && da <= dd) active = 1;
+            else if (ds <= hitR && ds <= dd) active = 2;
+            else if (dd <= hitR) active = 3;
+            callActiveTarget_ = active;
+            if (active == 1) { callDragX_ = outerR; callDragY_ = 0.f; }
+            else if (active == 2) { callDragX_ = 0.f; callDragY_ = -outerR; }
+            else if (active == 3) { callDragX_ = -outerR; callDragY_ = 0.f; }
+            else { callDragX_ = dx; callDragY_ = dy; }
+        }
+        if (callDragging_ && ui.pointer.released) {
+            const int active = callActiveTarget_;
+            callDragging_ = false;
+            callDragX_ = callDragY_ = 0.f;
+            callActiveTarget_ = 0;
+            if (active == 1) {
+                sys_.telephony.answer();
+                locked_ = false;
+                showCallUI_ = true;
+            } else if (active == 2) {
+                // Respond via SMS: decline the call and send the outgoing SMS.
+                sys_.telephony.decline();
+                int tid = sys_.messaging.openThread(number);
+                sys_.messaging.send(tid, "Can't talk right now. I'll call you back.");
+                toast("Responded via SMS");
+            } else if (active == 3) {
+                sys_.telephony.decline();
             }
         }
-        canvas_.fillCircle(360, 1010, 78, Color::hex(0xcc0000));
-        canvas_.strokeCircle(360, 1010, 84, Color(255, 255, 255, 25), 2);
-        drawIcon(canvas_, Icon::CallEnd, Rect(360 - 34, 1010 - 34, 68, 68), Color::hex(0xffffff), 3);
-        fonts_.regular(20)->drawCenter(canvas_, "End call", Rect(0, 1096, 720, 30), Color(255, 255, 255, 190));
-        if (ui.pointer.pressed && std::hypot(ui.pointer.x - 360, ui.pointer.y - 1010) <= 86) {
+        auto drawTarget = [&](float tx, float ty, int id, bool active,
+                              const char* normalAsset, const char* activeAsset) {
+            const char* asset = active ? activeAsset : normalAsset;
+            Rect box(tx - 108.f, ty - 108.f, 216.f, 216.f);
+            if (!drawImageAsset(canvas_, asset, box, true)) {
+                canvas_.fillCircle(tx, ty, 72.f, active ? Color::hex(0x33b5e5) : Color(0, 0, 0, 90));
+                drawIcon(canvas_, id == 2 ? Icon::Message : (id == 1 ? Icon::Phone : Icon::CallEnd),
+                         Rect(tx - 32, ty - 32, 64, 64), Color::hex(0xffffff), 3.0f);
+            }
+        };
+        const bool dragging = callDragging_;
+        drawTarget(answerX, answerY, 1, dragging && callActiveTarget_ == 1,
+                   "lock/ic_lockscreen_answer_normal", "lock/ic_lockscreen_answer_active");
+        drawTarget(smsX, smsY, 2, dragging && callActiveTarget_ == 2,
+                   "lock/ic_lockscreen_text_normal", "lock/ic_lockscreen_text_activated");
+        drawTarget(declineX, declineY, 3, dragging && callActiveTarget_ == 3,
+                   "lock/ic_lockscreen_decline_normal", "lock/ic_lockscreen_decline_activated");
+        if (!(dragging && callActiveTarget_ != 0)) {
+            const float hx = cx + (dragging ? callDragX_ : 0.f);
+            const float hy = cy + (dragging ? callDragY_ : 0.f);
+            if (!drawImageAsset(canvas_, "phone/ic_in_call_touch_handle_normal",
+                                Rect(hx - 108.f, hy - 108.f, 216.f, 216.f), true)) {
+                canvas_.fillCircle(hx, hy, 82.f, Color(0, 0, 0, 70));
+                canvas_.strokeCircle(hx, hy, 84.f, Color(255, 255, 255, 235), 5.0f);
+            }
+        }
+    } else if (state != TelephonyService::State::Ended) {
+        // AOSP incall_touch_ui bottomButtons: 74dp red end-call row above the
+        // 76dp dialpad/audio/mute/hold/add-call batch row on dark texture.
+        const float mainY = 1184.f - 152.f;   // 76dp
+        const float endY = mainY - 148.f;     // 74dp
+        // Red end-call row: endcall_background_texture #a30e0e, 103x90px icon.
+        Rect endRow(0, endY, 720, 148);
+        bool endDown = ui.pointer.down && endRow.contains(ui.pointer.x, ui.pointer.y);
+        canvas_.fillRect(endRow, endDown ? Color::hex(0x8f0c0c) : Color::hex(0xa30e0e));
+        if (!drawImageAsset(canvas_, "phone/ic_end_call",
+                            Rect(360 - 51.5f, endRow.cy() - 45, 103, 90), true)) {
+            drawIcon(canvas_, Icon::CallEnd, Rect(326, endRow.cy() - 34, 68, 68),
+                     Color::hex(0xffffff), 3);
+        }
+        if (ui.pointer.pressed && endRow.contains(ui.pointer.x, ui.pointer.y)) {
             sys_.telephony.hangup();
+            return;
+        }
+        // Main batch row: 5 compound buttons (56dp wide, 76dp tall) with 20dp
+        // cluster side padding and weight-1 gaps, on dialpad_background.
+        canvas_.fillRect(Rect(0, mainY, 720, 152), Color::hex(0x111111));
+        for (float gy = mainY + 4; gy < 1184; gy += 10)
+            for (float gx = 4; gx < 720; gx += 10)
+                canvas_.fillRect(Rect(gx, gy, 2, 2), Color::hex(0x242424));
+        struct InCallBtn { const char* asset; bool* toggle; const char* name; };
+        bool addCallState = false;
+        InCallBtn btns[5] = {
+            {"phone/ic_dialpad_holo_dark", &dialpad_, "dialpad"},
+            {"phone/ic_sound_speakerphone_holo_dark", &speaker_, "speaker"},
+            {"phone/ic_mute_holo_dark", &muted_, "mute"},
+            {"phone/ic_hold_pause_holo_dark", &hold_, "hold"},
+            {"phone/ic_add_contact_holo_dark", &addCallState, "add"}
+        };
+        const float sidePad = 40.f, btnW = 112.f, btnH = 152.f;
+        const float gap = (720.f - sidePad * 2 - btnW * 5) / 6.f;
+        for (int i = 0; i < 5; i++) {
+            Rect r(sidePad + gap + i * (btnW + gap), mainY, btnW, btnH);
+            bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y);
+            if (down) canvas_.fillRect(r, Color(0x33, 0xb5, 0xe5, 110));
+            bool on = *btns[i].toggle;
+            if (on) {
+                // AOSP compound checked state: ic_active_state_dialer_holo_dark
+                // with a 3dp holo_blue_light bar along the bottom edge.
+                drawImageAsset(canvas_, "phone/ic_active_state_dialer_holo_dark", r, true);
+                canvas_.fillRect(Rect(r.x + 10, r.bottom() - 6, r.w - 20, 6), theme_.accent);
+            }
+            Rect ib(r.cx() - 36, r.cy() - 36, 72, 72);
+            if (on) drawImageAssetTinted(canvas_, btns[i].asset, ib, theme_.accent, true);
+            else drawImageAsset(canvas_, btns[i].asset, ib, true);
+            if (ui.pointer.pressed && r.contains(ui.pointer.x, ui.pointer.y)) {
+                if (i < 4) *btns[i].toggle = !*btns[i].toggle;
+            }
+        }
+        if (state == TelephonyService::State::Ended) {
+            fonts_.regular(22)->drawCenter(canvas_, "Returning...", Rect(0, 760, 720, 34),
+                                          Color(255, 255, 255, 100));
         }
     } else {
         fonts_.regular(22)->drawCenter(canvas_, "Returning...", Rect(0, 760, 720, 34),
                                       Color(255, 255, 255, 100));
     }
-    fonts_.regular(16)->drawCenter(canvas_, "No real cellular service is used by this call",
-                                  Rect(0, 1150, 720, 26), Color(255, 255, 255, 70));
 }
 
 void Shell::drawAlarmScreen(UI& ui) {

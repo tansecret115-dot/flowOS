@@ -92,4 +92,18 @@ Theme Theme::holoLight() {
     return t;
 }
 
+Theme Theme::holoLightDarkActionBar() {
+    // AOSP Theme.Holo.Light.DarkActionBar: Holo Light windows/dialogs/menus
+    // with the dark ab_solid_dark_holo action bar and inverse action items.
+    Theme t = holoLight();
+    t.darkActionBar = true;
+    t.actionBar = Color::hex(0x222222);
+    t.actionBarText = Color::hex(0xf3f3f3);
+    t.actionBarTextSecondary = Color::hex(0xbebebe);
+    t.actionBarTop = Color::hex(0x222222);
+    t.actionBarBottom = Color::hex(0x222222);
+    t.actionBarBorder = Color::hex(0x33b5e5);
+    return t;
+}
+
 }  // namespace holo

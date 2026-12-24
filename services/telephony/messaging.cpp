@@ -53,6 +53,11 @@ void MessagingService::init(Store& store, Settings& settings, ContactsService& c
                         m.status = (SmsStatus)std::stoi(mf[4]);
                     } catch (...) { continue; }
                     m.body = mf[3];
+                    if (mf.size() >= 8) {
+                        m.attachmentKind = mf[5];
+                        m.attachmentName = mf[6];
+                        m.attachmentDetail = mf[7];
+                    }
                     t.messages.push_back(m);
                     t.nextMessageId = std::max(t.nextMessageId, m.id + 1);
                 }
@@ -101,11 +106,12 @@ int MessagingService::openThread(const std::string& number) {
 }
 
 void MessagingService::saveThread(SmsThread& t) {
-    std::string data = "# flowOS messages v1\n# id,time,direction,body,status\n";
+    std::string data = "# flowOS messages v1\n# id,time,direction,body,status,attachKind,attachName,attachDetail\n";
     for (auto& m : t.messages) {
         data += joinEscaped({std::to_string(m.id), std::to_string(m.time),
                              std::to_string((int)m.direction), m.body,
-                             std::to_string((int)m.status)}) + "\n";
+                             std::to_string((int)m.status), m.attachmentKind,
+                             m.attachmentName, m.attachmentDetail}) + "\n";
     }
     store_->write("messages/thread_" + std::to_string(t.id) + ".tsv", data);
     saveIndex();
@@ -120,15 +126,22 @@ void MessagingService::saveIndex() {
     store_->write("messages/threads.tsv", data);
 }
 
-void MessagingService::send(int threadId, const std::string& text) {
+void MessagingService::send(int threadId, const std::string& text,
+                            const std::string& attachmentKind,
+                            const std::string& attachmentName,
+                            const std::string& attachmentDetail) {
     SmsThread* t = thread(threadId);
-    if (!t || trim(text).empty()) return;
+    if (!t) return;
+    if (trim(text).empty() && attachmentKind.empty()) return;
     SmsMessage m;
     m.id = t->nextMessageId++;
     m.time = nowMs();
     m.direction = SmsDirection::Outgoing;
     m.status = SmsStatus::Sent;
     m.body = text;
+    m.attachmentKind = attachmentKind;
+    m.attachmentName = attachmentName;
+    m.attachmentDetail = attachmentDetail;
     t->messages.push_back(m);
     t->updated = m.time;
     saveThread(*t);

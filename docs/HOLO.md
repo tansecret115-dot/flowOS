@@ -185,8 +185,74 @@ unmodified AOSP `android-4.0.4_r2.1` xhdpi PNG drawables are bundled under
 - `assets/icons/settings/` — monochrome AOSP `ic_settings_*` preference glyphs
   (tinted to the active theme's secondary text colour).
 - `assets/icons/lock/` — `ic_lockscreen_handle_{normal,pressed}`,
-  `ic_lockscreen_{unlock,camera}_{normal,activated}`, kept at their native
-  216×216 px (108 dp) size.
+  `ic_lockscreen_{unlock,camera}_{normal,activated}` plus the incoming-call
+  `ic_lockscreen_{answer,decline,text}_{normal,activated/focused}` targets,
+  kept at their native 216×216 px (108 dp) size.
+- `assets/icons/mms/` — AOSP 4.0.4 Mms `msg_bubble_left/right` divots,
+  `ic_contact_picture`, `ic_dialog_attach`, attachment-type icons
+  (`ic_attach_{picture,video,audio,slideshow}_holo_light`), compose/call/
+  attachment/trash/search action icons, `ic_send_holo_light` and
+  `ic_sms_mms_{delivered,pending,details}` / `ic_list_alert_sms_failed`.
+- `assets/icons/phone/` — AOSP 4.0.4 Contacts/Phone `dial_num_*_wht` keypad
+  images (180×125 px), stacked-tab icons (`ic_ab_dialer/history`,
+  `ic_contacts_holo_dark`), `dialpad_background_texture`/sparse texture,
+  `ic_dial_action_{call,delete,search}`, `ic_menu_overflow`,
+  `ic_call_{incoming,outgoing,missed}_holo_dark`, endpoint icons
+  (`ic_end_call`, dialpad/speakerphone/mute/hold/add-contact), default
+  contact pictures, `picture_unknown` and the in-call touch handle.
+- `assets/icons/calc/` — AOSP 4.0.4 Calculator 9-patch keys
+  (`btn_keyboard_key_{light,dark}_{normal,pressed}_holo`) and overflow icon.
+
+## AOSP Android 4.0.4 app layout ports
+
+The Phone, Messaging and Calculator apps follow the real 4.0.4 layouts and
+drawables instead of dark-Holo approximations:
+
+- **Messaging (Mms)** uses `Theme.Holo.Light.DarkActionBar`: dark `#222222`
+  action bar with white icons over a white conversation list (`#ffffffff`
+  unread / `#ffeeeeee` read rows, 64 dp rows, 64 dp default contact avatar,
+  18 sp sender, 14 sp snippet/date, attachment indicator) and a `#f1f1f1`
+  conversation thread. Message blocks are white with the 1 px `#cccccc`
+  border and a gap at the 12 dp / 16 dp divot; the real
+  `msg_bubble_left/right` wedge sits on the 64 dp avatar side; body text is
+  16 sp black, timestamps 14 sp `#cccccc`, delivered/details icons 16 dp.
+  The bottom panel is white with a borderless 16 sp EditText and the grey
+  `ic_send_holo_light` arrow; attachments show the AOSP `image_attachment_view`
+  strip with View / Replace / Remove buttons. The Attach chooser is a Holo
+  AlertDialog with `ic_dialog_attach` and the seven AOSP attachment types.
+- **Phone (Dialtacts)** uses a dark textured dialer with the 48 dp stacked
+  icon tab strip (Dialer / Call log / Contacts). The dialpad follows
+  `dialpad_fragment.xml` weights 20:65:15: a 35 sp digits field with the 56 dp
+  delete ImageButton, a 3×4 keypad of centred 180×125 px AOSP digit images,
+  and a bottom strip with search, the 90×90 px `ic_dial_action_call` icon
+  (with the `#8bc53f` 50% pressed overlay) and the overflow menu. Call log
+  uses 64 dp contact photos, 18 sp names, 14 sp numbers/date rows and the
+  coloured incoming/outgoing/missed icons; Contacts uses the dark default
+  contact photo.
+- **In-call screen** follows `call_card.xml` / `incall_touch_ui.xml`: the
+  full-bleed AOSP `picture_unknown` photo, 80 dp `#A0000000` banner with
+  18 sp name and 14 sp number, `#8033b5e5` all-caps state strip for
+  dialing/incoming/ended, a 74 dp `#a30e0e` end-call row with
+  `ic_end_call`, and the five-button 76 dp dialpad/audio/mute/hold/add-call
+  row. Incoming calls use a MultiWave-style black panel with 3-way
+  `ic_lockscreen_answer/decline/text` targets (drag right answer, left
+  decline, up respond via SMS) and `ic_in_call_touch_handle_normal`.
+- **Calculator** uses `Theme.Holo.NoActionBar` with `#ff000000` background and
+  the real `main.xml` weights: display 3, function row 1.5, keypad 10. The
+  30 sp white display is right-aligned with 8 dp padding and a 48 dp overflow
+  button (Clear history / Advanced or Basic). The function row is a wide
+  dark blank key plus a quarter-width DELETE/CLR key (15 dp text) that
+  switches to CLR after evaluation. The simple pad is 7 8 9 ÷ / 4 5 6 × /
+  1 2 3 − / . 0 = + using the AOSP light digit and dark function 9-patch
+  keys at 40 sp; the advanced pad is the 3×4 sin cos tan / ln log ! /
+  π e ^ / ( ) √ grid.
+- **APK Installer** implements the PackageInstaller `install_confirm` flow:
+  app icon/name snippet, "Do you want to install this application?", the
+  scrollable "Allow this application to:" permission list, Cancel/Install
+  borderless bar, "Installing…" progress and "Application installed"
+  Done/Open result. `Open` explains that flowOS has no third-party Android
+  Activity runtime; the package is genuinely installed to `/data/apps`. If
+  Unknown sources is disabled, the AOSP "Install blocked" dialog appears.
 
 Licensing and provenance are recorded in `assets/icons/README-AOSP.txt`,
 `assets/licenses/Apache-2.0.txt` and `docs/CREDITS.md`. The flowOS-only apps
@@ -215,9 +281,12 @@ launcher or Settings used a lighter surface. flowOS follows that split:
 
 - **Follows the active Holo Dark/Light theme:** system UI, Settings, People,
   Browser pages, APK Installer, File Manager, About.
-- **Maintains the Holo Dark palette in both themes:** Phone dialer/call log,
-  Messaging, Calculator, Clock, Gallery and Music. This also keeps their legacy
-  dark panels readable and matches the ICS phone-app convention.
+- **Fixed Holo Light with a dark action bar:** Messaging (Mms uses
+  `Theme.Holo.Light.DarkActionBar` in Android 4.0.4 regardless of the system
+  theme).
+- **Fixed Holo Dark:** Phone dialer/call log/in-call, Calculator, Clock,
+  Gallery and Music — matching their stock ICS themes (`Theme.Holo`,
+  `Theme.Holo.NoActionBar`, etc.).
 
 ## Browser user agent
 

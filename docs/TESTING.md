@@ -8,8 +8,8 @@ the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.3 MiB (v1.0.5 audit build) |
-| `build/initramfs.img.gz` | built, 7.1 MiB, executable bits verified inside archive |
+| `build/flowd` static system server | built, 4.5 MiB (v1.0.6 audit build) |
+| `build/initramfs.img.gz` | built, 7.5 MiB, executable bits verified inside archive |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
 | `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` | 21 MiB gzip; tested demo snapshot |
@@ -37,11 +37,19 @@ contact sheets are in `docs/screenshots/verify/`.
 | Gallery albums scroll | Third ("Screenshots") album scrolls into view instead of being clipped under the nav bar; verified |
 | Clock alarm editor | AM/PM toggle, HOUR/MINUTE labels and steppers no longer overlap; selected AM/PM shows blue underline; verified 720p and 480p |
 | APK details layout | Details screen scrolls; Uninstall moved to end of scroll content so it no longer overlaps the permissions list; verified on the F-Droid demo disk |
-| Holo Dark vs Light audit | All theme-aware screens captured in both themes: every Settings page, People list/detail/edit/search/dialogs, Browser page/menu, File Manager browse/menu/properties, APK Installer, About flowOS; Phone, Messaging, Calculator, Clock, Gallery and Music confirmed to retain Holo Dark |
+| Holo Dark vs Light audit | All theme-aware screens captured in both themes: every Settings page, People list/detail/edit/search/dialogs, Browser page/menu, File Manager browse/menu/properties, APK Installer, About flowOS; Phone, Calculator, Clock, Gallery and Music retain Holo Dark; Messaging uses the fixed `Theme.Holo.Light.DarkActionBar` of AOSP Mms (`#222222` bar over white/light content) |
 | 480p matrix | All app roots plus Settings main/Wi-Fi/Wired/Mobile/Display, dropdown, theme dialog, shade, recents, power menu, OCR-free readable labels verified at 480×854; light and dark theme pages captured |
 | 480p lower Settings | All lower secondary Settings pages captured at 480×854 in dark and light: Apps, App info, Security + dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone; all top Settings pages also captured at 480p light |
 | 480p long-tail modals | 480p captures added for launcher widgets/search, File Manager context menu/new folder/rename/properties/text viewer/delete dialog, People edit/delete/search, Clock editor/analog/stopwatch, Gallery grid/viewer, Messaging new/context/details/keyboard, Browser address edit, active call, and demo-disk APK details/uninstall dialog (`480p-modals-1/2.png`) |
 | Custom flowOS-only panels | Launcher Music 4x1 widget (AOSP media transport icons, 14sp/11sp text), People/carrier widgets, About flowOS (24sp heading, 13sp body/rows, 11sp disclosure), File Manager (17sp/13sp rows, 26px properties), APK Installer (17sp title, 12sp metadata/rows), popup menus (AOSP glyphs, primary-text labels, no red menu text) aligned to Holo metrics (`v105-custom-panels.png`) |
+| AOSP 4.0.4 Phone/Dialtacts port | Rewritten around AOSP resources/layouts: 48dp icon tab strip (dialer/history/contacts 64×64 assets), 20:65:15 dialpad weights, 35sp digits field + 56dp delete button, 180×125 AOSP `dial_num_*_wht` keypad images, 90×90 call icon with `#8bc53f` pressed overlay, search/overflow strip; call log uses 64dp `ic_contact_picture_holo_dark`, 18sp name, 14sp number/date, coloured call-type icons; verified 720p/480p (`42`, `43`, `v106-phone-calculator-messaging.png`) |
+| AOSP 4.0.4 call screen | `picture_unknown` full-bleed photo, 80dp `#A0000000` banner (18sp name, 14sp number, elapsed timer), `#8033b5e5` state strip, 74dp `#a30e0e` end-call row with `ic_end_call`, 5-button dialpad/audio/mute/hold/add-call row; verified Dialing and Active (`07`, `v106-*`) |
+| AOSP 4.0.4 incoming call | Black MultiWave-style panel with real 216×216 `ic_lockscreen_answer/decline/text` target drawables and `ic_in_call_touch_handle_normal`: drag right answers, left declines, up declines and sends SMS; verified 720p/480p (`32`, `v106-480p-phone-calculator.png`) |
+| AOSP 4.0.4 Mms port | `Theme.Holo.Light.DarkActionBar` added (`darkActionBar` theme flag); white list (#fff unread/#eee read, 64dp rows, default contact avatars, bold unread, count suffix, date/attachment icon), `#f1f1f1` thread with white `#ccc`-bordered blocks, AOSP divot wedges, 64dp avatars, 16sp black body, 14sp `#ccc` date, delivered/details icons; verified 720p/480p (`45`, `47`, `v106-*`) |
+| AOSP 4.0.4 Mms attachments | Attach action opens Holo AlertDialog with `ic_dialog_attach` + 7 AOSP attachment types; Pictures/Capture picture attach bundled images, Video/Audio/Slideshow attach simulated metadata; editor strip with preview + View/Replace/Remove buttons above white composer; Send creates MMS bubble with image preview, details icon, timestamp, auto-reply; long-press → View details shows `Type: Multimedia message`, priority, size, attachment (`v106-*`) |
+| AOSP 4.0.4 Calculator port | `Theme.Holo.NoActionBar`, black background, display/function/keypad 3:1.5:10 weights, right-aligned 30sp white display, 48dp overflow button with Clear history/Advanced/Basic popup, function strip + quarter-width DELETE/CLR key (15dp), 4×4 simple pad and 3×4 advanced pad on real AOSP 9-patch light/dark keys at 40sp/30sp; 12+3=15; advanced parser handles sin/cos/tan/ln/log/!/π/e/^/√/parentheses (`44`, `48`, `v106-*`) |
+| AOSP PackageInstaller flow | `Install package` now opens `install_confirm` (snippet, question, scrollable permission list, Cancel/Install bar) → Installing… → Application installed (Done/Open; Open shows runtime disclosure). Verified in 720p and 480p on a clean demo disk with `/Download/F-Droid.apk` (`49`, `v106-apk-install-flow.png`, `v106-480p-apk-install.png`) |
+| Snapshot create / restore | Created `snap` via File Manager; `tools/vm-snapshot.sh v106test`; created `two`; `tools/vm-restore.sh v106test`; restored disk sha256 == snapshot; reboot showed `snap` only (`v106-snapshot-restore.png`) |
 | Modal overlay tap fix | Menu and dialog items now activate on release via `UI::overlayTap`; fixes confirmation dialogs opened from long-press menus being immediately dismissed by the still-pressed pointer (verified with File Manager Delete) |
 | DPI scaling regression | 480p screenshots are 480×854 with the same logical layout; input coordinates stay logical (virtual-touch) and QMP pointer events were also validated at 480p (ISO drag-unlock + cursor) |
 | Existing regression checks | Direct kernel/initramfs and BIOS ISO boot to the lock screen at 720p and 480p; lock ring unlock; launcher; drawer; shade; recents; power menu; Phone call log/contacts; calculation 7+5=12 and history; Messaging keyboard; Gallery viewer; Music player; File Manager; APK details |
@@ -61,10 +69,10 @@ contact sheets are in `docs/screenshots/verify/`.
 | Browser UA toggle | Overflow menu's checked **Galaxy Nexus UA** item toggled off; Reload logged `GET / UA=flowOSBrowser/1.0 (Holo)` |
 | Action-bar callbacks | Overflow, Reload, Search, Add, Save and Delete callbacks active |
 | Lock screen camera target | Drag to left target showed glowing white camera disc; release unlocked and opened Gallery |
-| Call flow | Keypad dial → active simulated call screen with mute/speaker and red end-call control; ended call appears in Call log |
-| Incoming call | Triggered via Settings → Simulation in the 720p test session; incoming call UI rendered with decline/answer controls |
-| Messaging keyboard | Thread compose field opened on-screen keyboard; period/colon/symbol layers used to type the HTTP probe URL and submit |
-| Calculator | 7 + 5 = 12; history screen listed `7+5` and `12` |
+| Call flow | Dialer keypad digits via AOSP assets → dial → 1.9 s Dialing state (`DIALING...` strip) → Active screen with banner timer, red end-call row and 5-button row; ended call appears in Call log |
+| Incoming call | Triggered via Settings → Simulation; AOSP banner + INCOMING CALL strip + black MultiWave panel with answer/decline/respond-via-SMS target drawables; drag right answered and showed running timer; drag up declined and sent the reply SMS; verified 720p/480p |
+| Messaging keyboard | Thread compose field opens the Holo keyboard above the white composer (attachment editor stays above it); verified on final build |
+| Calculator | `12 + 3 =` shows `15` and switches DELETE → CLR; overflow shows Clear history / Advanced; Advanced renders the AOSP 3×4 pad; simple pad key geometry verified 720p/480p |
 | File Manager create/rename/delete | Created `zztest` via on-screen keyboard, renamed to `zzrenamed`, deleted through long-press menu → confirmation dialog; toast `Deleted zzrenamed` and row removed (720p and 480p) |
 | Clock timer expiry | 1-minute timer started, reached 00:00 with `Timer complete` + `Timer finished` toast, Reset returned to 05:00 |
 | Alarm firing | Alarm scheduled for next UTC minute displayed `SIMULATED ALARM` at 9:41; Dismiss returned to Clock alarm list |
@@ -73,6 +81,9 @@ contact sheets are in `docs/screenshots/verify/`.
 | Factory data reset | On a fresh persistent disk, marker folder `/data/resetme` existed before reset; Reset dialog → reboot (`system server started` count 2) → `/data/resetme` gone, fresh seeded data restored, Holo Dark default restored |
 | APK inspector | Demo disk: F-Droid installed package opens scrollable details; manifest, permissions, DEX metadata and Uninstall button render |
 | APK uninstall | Uninstall from APK details → confirmation dialog → `APK uninstalled` toast; `/data/apps` verified empty in File Manager |
+| APK install-source flow | File Manager → Download → F-Droid.apk → APK details → Install package → install_confirm (app snippet/question/permissions/Cancel/Install) → Install → Installing… → Application installed → Open shows runtime disclosure → Done returns to details marked Installed; verified 720p and 480p |
+| MMS attachment | Thread → Attach → Pictures → editor shows nebula.png preview + View/Replace/Remove above composer → Send → MMS bubble with image preview + details icon + timestamp; auto-reply; long-press → View details shows Multimedia message, size and attachment; verified 720p and 480p |
+| Snapshot restore | `snap` created, offline snapshot taken, `two` created, `tools/vm-restore.sh` restored byte-identical disk; boot showed `snap` only; sha256 matched snapshot |
 | Persistent data | Demo disk (installed APK, messages, contacts) booted on final build without data migration issues |
 | Browser local pages | `flow://start` and links render, scroll and navigate |
 | Theme persistence | Holo Light selection persists in `/data/system/settings.txt`; lock/unlock retains it |
@@ -82,15 +93,19 @@ contact sheets are in `docs/screenshots/verify/`.
 
 - Audible audio. HDA/ALSA modules load and QEMU provides Intel HDA, but Music
   and ringtone PCM output is not wired in 1.0. Host backend is `none`.
-- Android application execution. APKs are parsed and installed only; no
-  Activity, View or Dalvik runtime. See `docs/APK_COMPAT.md`.
-- Factory data reset and APK install-from-file UI were not re-exercised after
-  the final build; uninstall, file create/rename/delete were.
+- Android application execution. APKs are parsed, confirmed and installed; the
+  Activity/View/Dalvik runtime is absent, and the result screen's Open button
+  shows an explanatory dialog. See `docs/APK_COMPAT.md`.
+- Clock, Gallery and Music still use original Holo-styled layouts instead of
+  full AOSP DeskClock/Gallery/Music XML-layout ports.
+- MMS attachments are simulated from bundled media/metadata; there is no real
+  carrier MMS PDU encode/decode or network send. Audio/video/slideshow
+  attachment playback is simulated.
+- Rare paths not individually captured at 480p: Unknown-sources **Install
+  blocked** dialog, APK parse/install failure alerts, and permission labels
+  outside the AOSP English mapping list.
 - HTTPS/TLS and JavaScript are not implemented in Browser; the HTTP probe is
   plain HTTP.
-- Alarm firing/dismissal and timer expiry were tested; alarm Snooze 5-minute
-  re-fire, automatic simulation timers (incoming SMS/call), and snapshot
-  restore were not separately screenshot-tested.
 - UEFI boot is not supported by the ISO. It is BIOS El Torito only because
   `mtools` is absent.
 - Headless VNC pointer events were unreliable for deterministic taps; the
@@ -102,8 +117,9 @@ contact sheets are in `docs/screenshots/verify/`.
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
-- 480p now covers every Settings page in both themes, all app roots, and the
-  long-tail modal set listed above; rare shared-dialog subscreens are verified
+- 480p covers every Settings page in both themes, all app roots, the AOSP
+  Phone/Messaging/Calculator screens, install_confirm flow and the long-tail
+  modal set listed above; remaining rare shared-dialog subscreens are verified
   via shared Holo dialog code at 720p.
 
 ## Useful commands
@@ -125,8 +141,9 @@ bash tools/run-iso-gui.sh 480p
 
 ## Screenshots
 
-Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`41`
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`49`
 are refreshed from the final build, and `docs/screenshots/verify/` holds
 labelled contact sheets of the 720p dark/light matrices, full 480p Settings and
-app roots, 480p long-tail modals, and functional-path checks. See
+app roots, 480p long-tail modals, AOSP Phone/Messaging/Calculator ports, APK
+install flow, snapshot restore and functional-path checks. See
 [`SCREENSHOTS.md`](SCREENSHOTS.md) and [`VERIFICATION.md`](VERIFICATION.md).

@@ -27,6 +27,7 @@ private:
     bool evaluated_ = false;
     bool error_ = false;
     bool history_ = false;
+    bool advanced_ = false;
     std::vector<std::pair<std::string, std::string>> historyItems_;
 };
 
@@ -116,6 +117,13 @@ private:
     void drawThread(UI& ui);
     void drawNewMessage(UI& ui);
     void openConversation(int threadId);
+    void showAttachChooser(UI& ui);
+    void setAttachment(int which);
+    void composePanel(UI& ui, float viewBottom, bool inThread);
+    float attachmentEditorHeight() const;
+    void drawAttachmentEditor(UI& ui, float y);
+    void drawMessageDetails(const SmsMessage& m, const SmsThread& t);
+    bool sendCurrent(int threadId);
     int threadId_ = -1;
     int screen_ = 0;  // 0 list, 1 thread, 2 new
     std::string compose_;
@@ -124,6 +132,10 @@ private:
     bool scrollBottom_ = false;
     int64_t lastMessageCount_ = 0;
     bool newFocus_ = false;
+    // Pending attachment for the next outgoing MMS.
+    std::string attachKind_, attachName_, attachDetail_, attachAsset_;
+    bool attachFocus_ = false;
+    std::map<std::string, holo::Image> imageCache_;
 };
 
 class SettingsApp : public App {
@@ -305,19 +317,28 @@ public:
     const char* id() const override { return "apk"; }
     const char* title() const override { return "APK Installer"; }
     void draw(UI& ui) override;
-    bool onBack() override { return false; }
+    bool onBack() override;
     void onResume() override;
 
 private:
     void refresh();
     void loadSource(const std::string& path);
     void drawDetails(UI& ui, const apk::Package& p, bool installActions);
+    void drawInstallConfirm(UI& ui);
+    void drawInstallProgress(UI& ui);
+    void drawInstallSnippet(UI& ui, const apk::Package& p, float progress, bool showProgress);
+    void startInstallConfirm(UI& ui);
     bool hasCurrent_ = false;
     apk::Package current_;
     std::vector<apk::Package> installed_;
     std::string error_;
     std::string sourcePath_;
     std::string appsRoot_ = "/data/apps";
+    // AOSP PackageInstaller flow: 0 details/list, 1 install_confirm,
+    // 2 InstallAppProgress (installing), 3 installed (Done / Open).
+    int installStep_ = 0;
+    int64_t installStepAt_ = 0;
+    apk::Package installResult_;
 };
 
 class AboutApp : public App {

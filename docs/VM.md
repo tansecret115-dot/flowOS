@@ -52,7 +52,9 @@ bash tools/vm-restore.sh before-experiment
 ```
 
 Snapshots are raw disk copies plus a `.txt` metadata record inside
-`vm/snapshots/`. The VM must be stopped first. QEMU internal live snapshots are
+`vm/snapshots/`. The VM must be stopped first. v1.0.6 verified that a snapshot
+restores byte-identically (`sha256sum` match) and that files created after the
+snapshot disappear after restore. QEMU internal live snapshots are
 not used because the development filesystem cannot support the random metadata
 writes safely.
 

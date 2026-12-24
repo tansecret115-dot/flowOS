@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 
 #include "holo/image.h"
@@ -537,6 +538,47 @@ bool drawImageAssetTinted(Canvas& c, const std::string& name, const Rect& box, C
     const Image* im = cachedIconAsset(name);
     if (!im) return false;
     c.blitScaledTinted(im->pixels.data(), im->width, im->height, box, tint, smooth);
+    return true;
+}
+
+bool drawNinePatchAsset(Canvas& c, const std::string& name, const Rect& box) {
+    // AOSP xhdpi *.9.png: one-pixel marker border; black pixels along the top
+    // and left edges delimit the stretchable region of the content area.
+    const Image* im = cachedIconAsset(name);
+    if (!im || im->width < 5 || im->height < 5) return false;
+    const int w = im->width, h = im->height;
+    auto opaqueAt = [&](int x, int y) { return (im->pixels[(size_t)y * w + x] >> 24) != 0; };
+    int sx0 = -1, sx1 = -1, sy0 = -1, sy1 = -1;
+    for (int x = 1; x < w - 1; x++)
+        if (opaqueAt(x, 0)) { if (sx0 < 0) sx0 = x; sx1 = x + 1; }
+    for (int y = 1; y < h - 1; y++)
+        if (opaqueAt(0, y)) { if (sy0 < 0) sy0 = y; sy1 = y + 1; }
+    if (sx0 < 0) { sx0 = 1; sx1 = w - 1; }
+    if (sy0 < 0) { sy0 = 1; sy1 = h - 1; }
+    const int cw = w - 2, ch = h - 2;
+    // Destination corner sizes equal the source corner sizes (density 1:1).
+    float left = (float)(sx0 - 1), right = (float)((w - 1) - sx1);
+    float top = (float)(sy0 - 1), bottom = (float)((h - 1) - sy1);
+    if (left + right > box.w) { float k = box.w / std::max(1.f, left + right); left *= k; right *= k; }
+    if (top + bottom > box.h) { float k = box.h / std::max(1.f, top + bottom); top *= k; bottom *= k; }
+    const int dx[4] = {0, (int)std::lround(left), (int)std::lround(box.w - right), (int)std::lround(box.w)};
+    const int dy[4] = {0, (int)std::lround(top), (int)std::lround(box.h - bottom), (int)std::lround(box.h)};
+    const int sxs[4] = {1, sx0, sx1, w - 1};
+    const int sys[4] = {1, sy0, sy1, h - 1};
+    (void)cw; (void)ch;
+    for (int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            int pw = sxs[i + 1] - sxs[i], ph = sys[j + 1] - sys[j];
+            int dw = dx[i + 1] - dx[i], dh = dy[j + 1] - dy[j];
+            if (pw <= 0 || ph <= 0 || dw <= 0 || dh <= 0) continue;
+            std::vector<uint32_t> patch((size_t)pw * ph);
+            for (int y = 0; y < ph; y++)
+                std::memcpy(&patch[(size_t)y * pw], &im->pixels[(size_t)(sys[j] + y) * w + sxs[i]],
+                            (size_t)pw * sizeof(uint32_t));
+            Rect dst(box.x + dx[i], box.y + dy[j], (float)dw, (float)dh);
+            c.blitScaled(patch.data(), pw, ph, dst, false);
+        }
+    }
     return true;
 }
 

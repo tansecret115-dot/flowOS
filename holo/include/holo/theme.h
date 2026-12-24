@@ -8,6 +8,9 @@ enum class ThemeId { HoloDark, HoloLight };
 struct Theme {
     ThemeId id = ThemeId::HoloDark;
     bool dark = true;
+    // AOSP Theme.Holo.Light.DarkActionBar (used by Messaging/Contacts): light
+    // windows, dialogs and menus with a dark action bar.
+    bool darkActionBar = false;
     Color window;        // app content background
     Color windowElevated;// menus, panels
     Color actionBar;
@@ -49,6 +52,7 @@ struct Theme {
 
     static Theme holoDark();
     static Theme holoLight();
+    static Theme holoLightDarkActionBar();
     static Theme get(ThemeId id) { return id == ThemeId::HoloLight ? holoLight() : holoDark(); }
 };
 

@@ -36,6 +36,36 @@ Last validation: 2026-12-24.
   create/rename/delete, APK uninstall on the demo disk, automatic simulation
   SMS/call timers, factory data reset with full /data wipe and reboot,
   incoming/active calls, LTE drop/restore.
+- AOSP 4.0.4 app-layout ports added in v1.0.6:
+  - **Phone/Dialtacts:** 48dp icon tab strip, Dialtacts dialpad weights and
+    AOSP 180×125 `dial_num_*_wht` keypad assets, search/call/overflow strip
+    with `#8bc53f` pressed overlay; call log uses AOSP contact photos,
+    18sp/14sp typography, day headers and coloured call-type icons.
+  - **In-call screen:** AOSP `picture_unknown` photo, 80dp `#A0000000`
+    banner with timer, `#8033b5e5` state strip, red 74dp end-call row with
+    `ic_end_call`, five-button dialpad/audio/mute/hold/add-call row, and a
+    MultiWave-style incoming panel with real AOSP answer/decline/SMS targets.
+  - **Messaging (Mms):** `Theme.Holo.Light.DarkActionBar`; white unread /
+    `#eeeeee` read list with 64dp avatars, bold unread senders and attachment
+    indicator; `#f1f1f1` thread with white `#cccccc`-bordered blocks, AOSP
+    divot wedges, 16sp black body, 14sp dates and delivered/details icons;
+    white composer with `ic_send_holo_light`.
+  - **MMS attachments:** AOSP Attach AlertDialog with 7 attachment types,
+    picture preview editor (View/Replace/Remove), image/metadata bubble,
+    auto-reply and Multimedia message details; persisted in message TSV.
+  - **Calculator:** `Theme.Holo.NoActionBar` black 3:1.5:10 layout,
+    right-aligned 30sp display, overflow menu (Clear history / Advanced or
+    Basic), wide function strip + DELETE/CLR key, 4×4 simple pad and 3×4
+    advanced pad on real AOSP 9-patch keys, extended expression parser
+    (sin/cos/tan/ln/log/!/π/e/^/√/parentheses).
+  - **APK PackageInstaller:** install_confirm screen with snippet, question,
+    scrollable AOSP-labelled permissions and Cancel/Install bar, followed by
+    Installing…, Application installed, Done and Open (runtime disclosure);
+    Unknown-sources Install blocked dialog wired to Security settings.
+- Remaining audit paths exercised on the final build: MMS attachment compose
+  and send at 720p/480p, incoming-call respond-via-SMS, APK install-source
+  flow at 720p/480p on a demo+F-Droid test disk, and offline disk
+  snapshot/restore with sha256 verification and boot check.
 - Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
   480p (every Settings page in both themes, all app roots, overlays,
   long-tail modal subscreens and functional paths).
@@ -47,8 +77,9 @@ Last validation: 2026-12-24.
   (`setAutoSms`/`setAutoCalls`), and factory reset now wipes all user entries
   under `/data` (including File Manager-created folders) before reboot.
 - Holo Light contrast fixed for Settings, People, Browser, APK Installer, File
-  Manager and About; Phone, Messaging, Calculator, Clock, Gallery and Music keep
-  the Holo Dark palette of their ICS counterparts.
+  Manager and About; Messaging uses fixed Holo Light DarkActionBar; Phone, Calculator,
+  Clock, Gallery and Music keep the Holo Dark palette/theme of their ICS
+  counterparts.
 - Custom 720 × 1280 bochs DRM framebuffer, evdev keyboard/tablet input, USB HID.
 - Boot-time 720p/480p display selection with a 2/3 aspect-fit presentation path
   and inverse pointer mapping into the fixed 720 × 1280 Holo canvas.
@@ -85,12 +116,15 @@ Last validation: 2026-12-24.
   installation and inspection are real and tested.
 - No application PCM audio. HDA/ALSA hardware is present; Music UI is simulated.
 - Holo Light is applied to system UI, Settings, People, Browser, APK Installer,
-  File Manager and About. Phone, Messaging, Calculator, Clock, Gallery and Music
-  intentionally retain Holo Dark surfaces.
+  File Manager and About. Messaging uses fixed Holo Light with a dark action
+  bar (`Theme.Holo.Light.DarkActionBar`, as AOSP Mms 4.0.4). Phone, Calculator,
+  Clock, Gallery and Music retain Holo Dark. Clock, Gallery and Music still use
+  original Holo-styled layouts rather than full AOSP XML-layout ports.
 - Screen timeout setting is stored but automatic sleep isn't enforced.
 - Only slide/none lock screen; no PIN/pattern/password.
 - Notification shade shows six items; no swipe-to-dismiss.
-- Browser has no TLS/JavaScript; HTTP is basic. MMS attachments absent.
+- Browser has no TLS/JavaScript; HTTP is basic. MMS attachments are simulated
+  (bundled media previews + metadata); no real carrier MMS PDU/network flow.
 - Services are in-process modules rather than daemons.
 - ISO is BIOS-only.
 - Headless VNC pointer events are unreliable for UI taps; the virtual-touch
@@ -103,14 +137,19 @@ Last validation: 2026-12-24.
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
+- Clock, Gallery and Music still need full AOSP DeskClock/Gallery/Music
+  layout/drawable ports for literal screen fidelity.
+- Rare unimplemented/unexercised subscreens: APK parse/install failure alerts,
+  MMS audio/video/slideshow playback, slideshow composition, and permission
+  labels outside the mapped common set.
 - Screen-by-screen verification captures are recorded in
   `docs/VERIFICATION.md` and `docs/screenshots/verify/`: every app/system screen
   in 720p Holo Dark, all theme-aware screens in 720p Holo Light, every Settings
   page in 480p dark/light, all 480p app roots, long-tail modal subscreens and
   functional-path captures including Snooze, automatic timers and factory reset.
-- APK installation from File Manager (source install dialog flow) and snapshot
-  restore are not separately exercised in the final matrix; uninstall, reset,
-  Snooze re-fire and automatic simulation timers are.
+- Rare paths not individually captured at 480p: Unknown-sources install-blocked
+  dialog, APK failure alerts, MMS non-picture attachment playback; MMS picture
+  attach/send and APK install confirm flow are captured at 480p.
 
 ## Release artifacts
 
@@ -132,6 +171,6 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. Extend pixel-level 480p captures to long-tail modal subscreens beyond the
-   complete Settings/app-root coverage; keep custom flowOS-only artwork aligned
-   with the Holo palette as new panels are added.
+7. Port the remaining stock app layouts (Clock/DeskClock tabs/alarm editor,
+   Gallery album GridView/viewer, Music player) to AOSP 4.0.4 layouts and
+   drawables; continue 480p capture of any remaining long-tail subscreens.

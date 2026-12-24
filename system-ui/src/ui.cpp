@@ -274,17 +274,19 @@ bool UI::longPress(int id, const Rect& r) {
 }
 
 void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
-                   const std::vector<ActionItem>& actions, std::function<void()> onUp) {
+                   const std::vector<ActionItem>& actions, std::function<void()> onUp,
+                   const std::string& subtitle) {
     // Holo action bars: dark uses #222222 with the 1dp #2d2d2d top highlight
     // and 1.5dp holo_blue_light divider (Widget.Holo.ActionBar); Holo Light
     // uses ab_solid_light_holo #dddddd -> #d2d2d2 with a soft drop shadow.
-    // Action icons use the AOSP 50%-white / 40%-black asset alpha.
-    const Color actionIcon = theme.dark ? Color(255, 255, 255, 128) : Color(0, 0, 0, 96);
+    // Theme.Holo.Light.DarkActionBar keeps the dark bar over light content.
+    const bool darkBar = theme.dark || theme.darkActionBar;
+    const Color actionIcon = darkBar ? Color(255, 255, 255, 128) : Color(0, 0, 0, 96);
     // AOSP xhdpi action icons are pre-authored white at ~60% alpha (or grey/black
     // for light bars); tinted reproductions use the same effective alpha.
-    const Color assetTint = theme.dark ? Color(255, 255, 255, 255)
-                                       : Color(0, 0, 0, 170);
-    if (theme.dark) {
+    const Color assetTint = darkBar ? Color(255, 255, 255, 255)
+                                    : Color(0, 0, 0, 170);
+    if (darkBar) {
         c.fillRect(bar, theme.actionBar);
         c.fillRect(Rect(bar.x, bar.y, bar.w, 2), Color::hex(0x2d2d2d));
     } else {
@@ -301,27 +303,51 @@ void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
     if (showUp) {
         Rect up(8, bar.y + 12, 76, bar.h - 24);
         Rect ib(up.x + 22, up.cy() - 16, 32, 32);
-        if (!drawImageAsset(c, theme.dark ? "action/back_dark" : "action/back_light", ib))
+        if (!drawImageAsset(c, darkBar ? "action/back_dark" : "action/back_light", ib))
             drawIcon(c, Icon::Back, Rect(up.x + 22, up.cy() - 17, 34, 34), actionIcon, 3.2f);
         if (tap(id("actionbar.up"), up) && onUp) onUp();
         titleX = 70;
     }
     const float actionW = 84;
-    Font* f = medium(36);
-    if (f) {
-        f->drawLeftCenter(c, f->ellipsize(title, bar.w - titleX - 24 - actions.size() * actionW),
-                          titleX, bar, theme.actionBarText);
+    const float titleW = bar.w - titleX - 24 - actions.size() * actionW;
+    if (!subtitle.empty()) {
+        // ActionBar title (18sp) + subtitle (14sp) stacked, as in ComposeMessageActivity.
+        Font* tf = medium(36);
+        Font* sf = font(28);
+        if (tf) tf->drawLeftCenter(c, tf->ellipsize(title, titleW), titleX,
+                                   Rect(bar.x, bar.y - 4, bar.w, bar.h), theme.actionBarText);
+        if (sf) sf->drawLeftCenter(c, sf->ellipsize(subtitle, titleW), titleX,
+                                   Rect(bar.x, bar.y + 32, bar.w, bar.h - 4),
+                                   theme.actionBarTextSecondary);
+    } else {
+        Font* f = medium(36);
+        if (f) {
+            f->drawLeftCenter(c, f->ellipsize(title, titleW), titleX, bar, theme.actionBarText);
+        }
     }
     float rx = bar.right() - 8;
     std::function<void()> triggered;
-    for (auto it = actions.rbegin(); it != actions.rend(); ++it) {
+    int actionIdx = 0;
+    for (auto it = actions.rbegin(); it != actions.rend(); ++it, ++actionIdx) {
         Rect box(rx - actionW, bar.y + 10, actionW, bar.h - 20);
         bool hit = false;
-        if (it->icon == Icon::Overflow) {
+        int hitId = id("actionbar.action") + (int)(rx * 31 + 7 + actionIdx * 17);
+        if (!it->asset.empty()) {
+            bool isDown = pointer.down && box.contains(pointer.x, pointer.y) && appInputEnabled;
+            if (isDown) {
+                float rad = std::min(box.w, box.h) * 0.5f;
+                c.fillCircle(box.cx(), box.cy(), rad * 0.92f, theme.accent.withAlpha(38));
+            }
             Rect ib(box.cx() - 32, box.cy() - 32, 64, 64);
-            if (!drawImageAsset(c, theme.dark ? "action/overflow_dark" : "action/overflow_light", ib))
+            if (!drawImageAsset(c, it->asset, ib)) {
+                if (it->icon != Icon::None) drawIcon(c, it->icon, box.inset(17), actionIcon, 2.6f);
+            }
+            hit = tap(hitId, box);
+        } else if (it->icon == Icon::Overflow) {
+            Rect ib(box.cx() - 32, box.cy() - 32, 64, 64);
+            if (!drawImageAsset(c, darkBar ? "action/overflow_dark" : "action/overflow_light", ib))
                 drawIcon(c, Icon::Overflow, box.inset(17), actionIcon, 2.6f);
-            hit = tap(id("actionbar.action") + (int)(rx * 31 + (int)it->icon), box);
+            hit = tap(hitId, box);
         } else if (it->icon != Icon::None) {
             Color col = it->enabled ? actionIcon : actionIcon.withAlpha(55);
             const char* asset = nullptr;
@@ -346,26 +372,25 @@ void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
                 Rect ib(box.cx() - 32, box.cy() - 32, 64, 64);
                 if (!drawImageAssetTinted(c, std::string("action/") + asset, ib,
                                           it->enabled ? assetTint
-                                                      : (theme.dark ? Color(255, 255, 255, 80)
-                                                                    : Color(0, 0, 0, 60)))) {
+                                                      : (darkBar ? Color(255, 255, 255, 80)
+                                                                 : Color(0, 0, 0, 60)))) {
                     drawIcon(c, it->icon, box.inset(17), col, 2.6f);
                 }
-                hit = tap(id("actionbar.action") + (int)(rx * 31 + (int)it->icon), box);
+                hit = tap(hitId, box);
             } else {
-                hit = iconButton(id("actionbar.action") + (int)(rx * 31 + (int)it->icon),
-                                 box, it->icon, col, 2.6f);
+                hit = iconButton(hitId, box, it->icon, col, 2.6f);
             }
         } else if (!it->label.empty()) {
             Rect lab(rx - 170, bar.y, 160, bar.h);
             medium(28)->drawRightCenter(c, it->label, lab.right(), lab,
                                         it->enabled ? theme.actionBarText
                                                     : theme.actionBarTextSecondary);
-            hit = tap(id("actionbar.action") + (int)(rx * 31 + 97), lab);
+            hit = tap(hitId, lab);
         }
         if (hit && it->enabled && it->action) triggered = it->action;
         rx -= actionW;
     }
-    if (theme.dark)
+    if (darkBar)
         c.fillRect(Rect(bar.x, bar.bottom() - 3, bar.w, 3), theme.actionBarBorder);
     if (triggered) triggered();
 }
@@ -664,6 +689,36 @@ bool UI::textField(int idv, const Rect& bounds, std::string& text, const std::st
     return submit;
 }
 
+bool UI::textFieldPlain(int idv, const Rect& bounds, std::string& text, const std::string& hint,
+                        InputType type, Color hintColor, Color textColor) {
+    if (pointer.pressed && bounds.contains(pointer.x, pointer.y) && appInputEnabled &&
+        (!keyboardOpen_ || pointer.y < keyboardTop())) {
+        focusText(idv, &text, type, bounds, true);
+    }
+    bool focused = focusText_ == &text;
+    c.pushClip(bounds);
+    Font* f = font(32);
+    Color hcol = hintColor.a > 0 ? hintColor : theme.inputHint;
+    Color tcol = textColor.a > 0 ? textColor : theme.textPrimary;
+    Color col = text.empty() ? hcol : tcol;
+    std::string shown = text.empty() ? hint : text;
+    float cursorX = bounds.x;
+    float scrollOff = 0;
+    if (focused) {
+        std::string pre = text.substr(0, std::min<size_t>(focusCursor_, text.size()));
+        cursorX = bounds.x + f->measure(pre);
+        if (cursorX > bounds.right() - 4) scrollOff = cursorX - (bounds.right() - 8);
+    }
+    f->draw(c, shown, bounds.x - scrollOff, bounds.cy() + 10, col);
+    if (focused && ((now / 520) % 2 == 0)) {
+        c.fillRect(Rect(cursorX - scrollOff, bounds.cy() - 20, 2, 40), theme.accent);
+    }
+    c.popClip();
+    bool submit = false;
+    if (focused && softSubmitId_ == idv) { softSubmitId_ = -1; submit = true; }
+    return submit;
+}
+
 bool UI::textFieldMultiline(int idv, const Rect& bounds, std::string& text, const std::string& hint) {
     return textField(idv, bounds, text, hint);
 }
@@ -778,14 +833,91 @@ void UI::showDialog(const std::string& title, const std::string& message,
     hideKeyboard();
 }
 
+void UI::showListDialog(const std::string& title, const std::string& iconAsset,
+                        std::vector<ListDialogItem> items, bool cancelable,
+                        std::function<void()> onDismiss) {
+    listDialog_ = {};
+    listDialog_.open = true;
+    listDialog_.title = title;
+    listDialog_.iconAsset = iconAsset;
+    listDialog_.items = std::move(items);
+    listDialog_.cancelable = cancelable;
+    listDialog_.onDismiss = std::move(onDismiss);
+    hideKeyboard();
+}
+
 void UI::closeDialog() {
     dialog_.open = false;
     dialog_.title.clear();
     dialog_.message.clear();
     dialog_.buttons.clear();
+    listDialog_.open = false;
+    listDialog_.title.clear();
+    listDialog_.iconAsset.clear();
+    listDialog_.items.clear();
+}
+
+void UI::drawListDialog() {
+    if (!listDialog_.open) return;
+    // AOSP alert_dialog_holo.xml + icon_list_item.xml: 64dp title row with
+    // optional 32dp icon, 2dp blue titleDivider, 64dp list rows with a 32dp
+    // icon (9dp padding), 22sp textAppearanceLarge label, 1px row dividers.
+    c.dim(Color(0, 0, 0, 160));
+    const float maxW = 656;
+    const float pad = 32;
+    const float titleH = 128;
+    const float dividerH = 4;
+    const float rowH = 128;
+    const int n = (int)listDialog_.items.size();
+    float panelH = titleH + dividerH + n * rowH;
+    if (panelH > screenH - 280.f) panelH = screenH - 280.f;
+    Rect panel((screenW - maxW) * 0.5f, (screenH - panelH) * 0.5f - 20, maxW, panelH);
+    c.shadowAround(panel, 12, 210);
+    c.fillRoundRect(panel, 4, theme.dialogBackground);
+    c.strokeRect(panel, theme.dialogBorder, 1);
+    float tx = panel.x + pad;
+    if (!listDialog_.iconAsset.empty()) {
+        Rect ib(panel.x + pad, panel.y + (titleH - 64) * 0.5f, 64, 64);
+        if (drawImageAsset(c, listDialog_.iconAsset, ib)) tx = ib.right() + 16;
+    }
+    Font* tf = medium(44);
+    if (tf) tf->drawLeftCenter(c, tf->ellipsize(listDialog_.title, panel.right() - pad - tx),
+                               tx, Rect(panel.x, panel.y, panel.w, titleH), theme.accent);
+    c.fillRect(Rect(panel.x, panel.y + titleH, panel.w, dividerH), theme.accent);
+    float y = panel.y + titleH + dividerH;
+    c.pushClip(Rect(panel.x + 1, y, panel.w - 2, panelH - titleH - dividerH));
+    for (int i = 0; i < n; i++) {
+        const auto& it = listDialog_.items[i];
+        Rect row(panel.x, y + i * rowH, panel.w, rowH);
+        bool down = pointer.down && row.contains(pointer.x, pointer.y);
+        if (down) c.fillRect(row, theme.rowPressed);
+        float lx = row.x + 18;
+        if (!it.asset.empty()) {
+            Rect ib(row.x + 18, row.cy() - 32, 64, 64);
+            if (drawImageAsset(c, it.asset, ib)) lx = ib.right() + 18;
+        }
+        Font* lf = font(44);
+        if (lf) lf->drawLeftCenter(c, lf->ellipsize(it.label, row.right() - 18 - lx), lx, row,
+                                   theme.textPrimary);
+        if (i + 1 < n) c.fillRect(Rect(row.x, row.bottom() - 1, row.w, 1), theme.divider);
+        if (overlayTap(id("listdialog.item") + i, row)) {
+            auto action = it.action;
+            closeDialog();
+            c.popClip();
+            if (action) action();
+            return;
+        }
+    }
+    c.popClip();
+    if (listDialog_.cancelable && pointer.pressed && !panel.contains(pointer.x, pointer.y)) {
+        auto dismiss = listDialog_.onDismiss;
+        closeDialog();
+        if (dismiss) dismiss();
+    }
 }
 
 void UI::drawDialog() {
+    if (listDialog_.open) { drawListDialog(); return; }
     if (!dialog_.open) return;
     // AOSP alert_dialog_holo.xml: dialog_full_holo_* panel, 64dp (128px)
     // title area with 22sp holo_blue_light title, 2dp titleDivider, 18sp

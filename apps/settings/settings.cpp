@@ -86,6 +86,7 @@ void SettingsApp::onResume() {
     else if (req == "display") { nav_.clear(); screen_ = Display; }
     else if (req == "sound") { nav_.clear(); screen_ = Sound; }
     else if (req == "apps") { nav_.clear(); screen_ = Apps; }
+    else if (req == "security") { nav_.clear(); screen_ = Security; }
 }
 
 void SettingsApp::actionBar(UI& ui, const std::string& title, bool up) {
