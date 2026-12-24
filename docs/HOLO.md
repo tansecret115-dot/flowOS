@@ -138,8 +138,10 @@ translucent Holo blue selectors in both themes.
 - Dialogs: dim backdrop, `#282828`/`#f5f5f5` panel, 64 dp title area with 22 sp
   Holo-blue title, 2 dp blue divider, 18 sp message and a 48 dp equal-width
   borderless button bar above the theme list divider
-- Popup/overflow menus: 18 sp labels, 48 dp rows, icons, checked state and blue
-  pressed rows, 250 dp panel on both Holo Dark `#303030` and Holo Light `#ffffff`
+- Popup/overflow menus: 18 sp labels, 48 dp rows, AOSP action glyphs for
+  edit/delete/info/call/add/close/refresh/search/history, primary-text labels
+  (no non-AOSP red menu text), checked state and blue pressed rows, 250 dp
+  panel on both Holo Dark `#303030` and Holo Light `#ffffff`
 - Notification shade matching SystemUI's 52 dp header, blue date, sliders and
   clear-X actions, 2 dp blue hr, 65 dp rows and large icons
 - Vertical status-bar battery, triangular signal wedge, muted 18 dp notification
@@ -174,8 +176,9 @@ unmodified AOSP `android-4.0.4_r2.1` xhdpi PNG drawables are bundled under
 - `assets/icons/*.png` — launcher icons from AOSP Phone, Contacts, Mms, Browser,
   Calculator, DeskClock, Gallery, Music, Settings and Camera.
 - `assets/icons/action/` — `ic_ab_back_holo_*`, `ic_menu_moreoverflow_*`,
-  search/add/delete/edit/refresh/history/info/call/close and Launcher2 QSB
-  search/voice icons.
+  search/add/delete/edit/refresh/history/info/call/close, AOSP media transport
+  icons (`ic_media_play/pause/next/previous`) and Launcher2 QSB search/voice
+  icons.
 - `assets/icons/status/` — `stat_sys_signal_*` (0–4, fully/non-fully, flight
   mode, null), `stat_sys_battery_*` frames, `stat_notify_*` / `stat_sys_*`
   notification icons, and notification-shade quick-settings/clear-all icons.
@@ -189,8 +192,21 @@ Licensing and provenance are recorded in `assets/icons/README-AOSP.txt`,
 `assets/licenses/Apache-2.0.txt` and `docs/CREDITS.md`. The flowOS-only apps
 (File Manager, APK Installer, About flowOS) and custom widgets (simulation
 carrier panel, People/Music widgets, media artwork) have no AOSP counterpart and
-remain original Holo-styled artwork. Custom advisory bands were replaced by AOSP
-`PreferenceCategory` headers (`14 sp` bold all-caps Holo blue, left aligned).
+remain original Holo-styled artwork, aligned to Holo metrics:
+
+- File Manager list rows use 17 sp/13 sp text (34/26 px) with 48px rows and
+  standard 26 px properties rows; File Manager icons stay original vectors.
+- APK Installer details use 17 sp title, 12 sp metadata, 12 sp key/value rows
+  (58 px), 11 sp permission rows (32 px) and 11 sp compatibility copy, with the
+  standard 32 px gutter and scrollable Uninstall action.
+- About flowOS uses 24 sp display heading, 13 sp body copy, 13 sp key/value
+  rows (58 px), 11 sp disclosure and standard 84 px Holo buttons.
+- The launcher Music 4x1 widget follows the ICS media widget layout (album art
+  left, 14 sp title / 11 sp subtitle, AOSP previous/play/next icons right).
+  People/carrier widgets use 14 sp/11 sp secondary typography in the standard
+  translucent Holo widget panel.
+- Custom advisory bands were replaced by AOSP `PreferenceCategory` headers
+  (`14 sp` bold all-caps Holo blue, left aligned).
 
 ## App theming
 

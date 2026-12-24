@@ -24,6 +24,8 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![Wired network](docs/screenshots/21-wired-network.png) | ![HTTP browser](docs/screenshots/22-http-browser.png) |
 | ![Mouse cursor](docs/screenshots/23-mouse-cursor.png) | ![480p wired network](docs/screenshots/24-480p-wired-network.png) |
 | ![Holo Light browser](docs/screenshots/25-browser-holo-light.png) | ![Holo theme dialog](docs/screenshots/26-holo-theme-dialog.png) |
+| ![Launcher widgets](docs/screenshots/37-launcher-widgets.png) | ![Factory reset dialog](docs/screenshots/38-factory-reset-dialog.png) |
+| ![Alarm snooze re-fire](docs/screenshots/39-alarm-snooze-rering.png) | ![Automatic incoming call](docs/screenshots/40-auto-incoming-call.png) |
 
 ## Current release status
 
@@ -60,9 +62,11 @@ Validated in QEMU/KVM:
   controls.
 - Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 user agent, with a
   persistent overflow-menu toggle back to `flowOSBrowser/1.0 (Holo)`.
-- Functional path checks on the final build: alarm firing/dismissal, 1-minute
-  timer expiry/reset, File Manager create/rename/delete with confirm dialog,
-  APK uninstall, incoming/active calls, LTE drop/restore and HTTP UA probe.
+- Functional path checks on the final build: alarm firing/dismissal and
+  5-minute Snooze re-fire, 1-minute timer expiry/reset, File Manager
+  create/rename/delete with confirm dialog, APK uninstall, automatic simulated
+  SMS/call timers, factory data reset (full `/data` wipe + reboot),
+  incoming/active calls, LTE drop/restore and HTTP UA probe.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
@@ -150,6 +154,14 @@ screen-by-screen 720p/480p verification matrix. Highlights:
   Holo-styled artwork.
 - AOSP PreferenceCategory styling replaces flowOS tinted notice bands in
   Wired network, Mobile network, Simulation and APK Installer.
+- flowOS-only apps/widgets aligned to Holo metrics: File Manager 17sp/13sp
+  rows and 26px properties; APK Installer 17sp title/12sp metadata/12sp rows;
+  About flowOS 24sp heading/13sp body/rows; launcher Music 4x1 widget with AOSP
+  previous/play/next icons, and People/carrier widget Holo typography; popup
+  menus use AOSP action glyphs and primary-text labels.
+- Long-tail modal subscreens captured at 480p, and the final audit exercises
+  automatic simulation SMS/call timers, alarm Snooze re-fire and factory reset
+  (`docs/VERIFICATION.md`).
 - Holo spinner/dropdown, underlined text fields with end ticks and blue focus.
 - Stock-ICS app theming split: Settings, People, Browser pages, APK Installer,
   File Manager and About follow Holo Dark/Light; Phone, Messaging, Calculator,

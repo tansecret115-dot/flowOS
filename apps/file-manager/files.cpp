@@ -85,6 +85,7 @@ void FilesApp::refresh() {
     struct dirent* de;
     while ((de = readdir(d))) {
         if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
+        if (path_ == "/data" && !strcmp(de->d_name, "lost+found")) continue;
         std::string full = path_ + "/" + de->d_name;
         struct stat st {};
         if (lstat(full.c_str(), &st) != 0) continue;
@@ -162,17 +163,17 @@ void FilesApp::draw(UI& ui) {
                      [this] { screen_ = Screen::Browse; });
         struct stat st {};
         stat(full.c_str(), &st);
-        ui.font(27)->draw(c, baseName(full), 32, 200, ui.theme.textPrimary);
-        ui.font(20)->draw(c, full, 32, 238, ui.theme.textSecondary);
-        ui.font(21)->draw(c, "Size", 32, 320, ui.theme.textSecondary);
-        ui.font(21)->drawRightCenter(c, std::to_string((long long)st.st_size) + " bytes", 688,
-                                     Rect(0, 286, 720, 40), ui.theme.textPrimary);
-        c.fillRect(Rect(32, 340, 656, 1), ui.theme.divider);
-        ui.font(21)->draw(c, "Modified", 32, 380, ui.theme.textSecondary);
-        ui.font(21)->drawRightCenter(c, formatDateTime(st.st_mtime), 688,
-                                     Rect(0, 346, 720, 40), ui.theme.textPrimary);
-        c.fillRect(Rect(32, 400, 656, 1), ui.theme.divider);
-        ui.font(19)->draw(c, "Stored in the VM's persistent /data disk.", 32, 460,
+        ui.font(36)->draw(c, baseName(full), 32, 204, ui.theme.textPrimary);
+        ui.font(24)->draw(c, full, 32, 244, ui.theme.textSecondary);
+        ui.font(26)->draw(c, "Size", 32, 324, ui.theme.textSecondary);
+        ui.font(26)->drawRightCenter(c, std::to_string((long long)st.st_size) + " bytes", 688,
+                                     Rect(0, 286, 720, 44), ui.theme.textPrimary);
+        c.fillRect(Rect(32, 346, 656, 1), ui.theme.divider);
+        ui.font(26)->draw(c, "Modified", 32, 392, ui.theme.textSecondary);
+        ui.font(26)->drawRightCenter(c, formatDateTime(st.st_mtime), 688,
+                                     Rect(0, 354, 720, 44), ui.theme.textPrimary);
+        c.fillRect(Rect(32, 414, 656, 1), ui.theme.divider);
+        ui.font(22)->draw(c, "Stored in the VM's persistent /data disk.", 32, 478,
                           ui.theme.textSecondary);
     }
     (void)sys;
@@ -191,10 +192,10 @@ void FilesApp::drawBrowse(UI& ui) {
     }});
     ui.actionBar(Rect(0, 48, 720, 96), atRoot ? "Internal storage" : baseName(path_), !atRoot,
                  actions, [this] { path_ = parentPath(path_); if (path_.size() < 5) path_ = "/data"; entries_.clear(); });
-    ui.font(18)->draw(c, path_, 32, 172, ui.theme.textSecondary);
+    ui.font(22)->draw(c, path_, 32, 174, ui.theme.textSecondary);
     float top = 200;
     if (entries_.empty()) {
-        ui.font(24)->drawCenter(c, "This folder is empty", Rect(0, 380, 720, 40),
+        ui.font(28)->drawCenter(c, "This folder is empty", Rect(0, 380, 720, 40),
                                 ui.theme.textSecondary);
     }
     float y = ui.beginScroll(UI::id("files.browse") + UI::id(path_), Rect(0, top, 720, 960),
@@ -206,11 +207,11 @@ void FilesApp::drawBrowse(UI& ui) {
         if (down) c.fillRect(row, ui.theme.rowPressed);
         drawIcon(c, iconForEntry(e.dir, e.name), Rect(28, y + 22, 50, 50),
                  e.dir ? ui.theme.accent : ui.theme.textSecondary, 2.2f);
-        ui.font(30)->draw(c, e.name, 96, y + 46, ui.theme.textPrimary);
+        ui.font(34)->draw(c, e.name, 96, y + 48, ui.theme.textPrimary);
         std::string sub = e.dir ? "Folder" :
             (e.size > 1024 ? std::to_string(e.size / 1024) + " KB" : std::to_string(e.size) + " B");
         sub += " · " + formatRelative(e.mtime * 1000, sys.epochMs());
-        ui.font(24)->draw(c, sub, 96, y + 80, ui.theme.textSecondary);
+        ui.font(26)->draw(c, sub, 96, y + 83, ui.theme.textSecondary);
         drawIcon(c, e.dir ? Icon::ChevronRight : Icon::File, Rect(672, y + 38, 24, 24),
                  ui.theme.textSecondary.withAlpha(160), 2);
         c.fillRect(Rect(28, y + 99, 664, 1), ui.theme.divider);
@@ -255,9 +256,9 @@ void FilesApp::drawBrowse(UI& ui) {
     ui.endScroll();
     int64_t total = sys.store.diskTotal();
     int64_t free = sys.store.diskFree();
-    ui.font(16)->drawRightCenter(c, std::to_string((total - free) / (1024 * 1024)) + " MB used · " +
+    ui.font(20)->drawRightCenter(c, std::to_string((total - free) / (1024 * 1024)) + " MB used · " +
                                  std::to_string(free / (1024 * 1024)) + " MB free",
-                                 692, Rect(0, 1140, 720, 24), ui.theme.textSecondary.withAlpha(160));
+                                 692, Rect(0, 1138, 720, 28), ui.theme.textSecondary.withAlpha(170));
 }
 
 void FilesApp::drawViewer(UI& ui) {
@@ -272,10 +273,10 @@ void FilesApp::drawViewer(UI& ui) {
             c.blitScaled(viewerImage_.pixels.data(), viewerImage_.width, viewerImage_.height,
                          Rect((720 - w) / 2, 144 + (1040 - h) / 2, w, h));
         }
-        ui.font(18)->draw(c, viewerPath_, 32, 1150, ui.theme.textSecondary);
+        ui.font(20)->draw(c, viewerPath_, 32, 1150, ui.theme.textSecondary);
         return;
     }
-    ui.font(18)->draw(c, viewerPath_, 32, 168, ui.theme.textSecondary);
+    ui.font(22)->draw(c, viewerPath_, 32, 170, ui.theme.textSecondary);
     Font* f = ui.font(23);
     float contentH = ui.wrappedHeight(f, viewerText_.empty() ? "(empty file)" : viewerText_, 656, 32) + 80;
     float y = ui.beginScroll(UI::id("files.viewer"), Rect(0, 190, 720, 970),
@@ -310,7 +311,7 @@ void FilesApp::drawRename(UI& ui) {
     if (!fieldsLoaded_) fieldsLoaded_ = true;
     ui.textField(UI::id("files.rename.field"), Rect(32, 240, 656, 70), renameTo_,
                  renaming ? "File name" : "Folder name");
-    ui.font(19)->draw(c, "Folder: " + path_, 32, 350, ui.theme.textSecondary);
+    ui.font(24)->draw(c, "Folder: " + path_, 32, 354, ui.theme.textSecondary);
 }
 
 }  // namespace flowos

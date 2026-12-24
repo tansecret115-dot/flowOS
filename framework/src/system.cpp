@@ -243,12 +243,15 @@ void System::tick(int64_t nowMs) {
 }
 
 void System::resetAllData() {
-    store.removeDir("contacts");
-    store.removeDir("messages");
-    store.removeDir("calllog");
-    store.removeDir("apps");
-    store.removeDir("media");
-    store.removeDir("system");
+    // Factory data reset wipes all user data under /data (simulated phone
+    // databases, installed APKs, media, settings and any user-created files or
+    // folders), then recreates the system settings directory for first-run
+    // seeding after reboot.
+    for (const auto& name : store.list("")) {
+        const std::string rel = name;
+        if (store.isDir(rel)) store.removeDir(rel);
+        else store.remove(rel);
+    }
     store.mkdirs("system");
 }
 

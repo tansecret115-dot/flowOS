@@ -1,29 +1,29 @@
 # Screenshot gallery
 
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
-at native 720 × 1280, except 19, 20, 24 and 33–36 which show 480 × 854 captures
-(the same Holo canvas rendered at 2/3 scale). The gallery was refreshed on
-2026-12-24 after the final AOSP drawable / functional-path audit (release
-v1.0.4).
+at native 720 × 1280, except 19, 20, 24, 33–36 and 41 which show 480 × 854
+captures (the same Holo canvas rendered at 2/3 scale). The gallery was refreshed
+on 2026-12-24 after the final custom-panel / modal-subsscreen / timer audit
+(release v1.0.5).
 
 | File | Screen |
 |---|---|
 | `01-lock-screen.png` | AOSP 4.0.4 lock screen: right-aligned clock/date/owner, MultiWave outer ring, real AOSP glowing handle drawable, camera/unlock target drawables, status-bar drawables and phase-beam wallpaper |
-| `02-home.png` | Holo launcher with AOSP 4.0.4 app icons, Launcher2 search/voice icons, thin clock, simulation widget, 5-icon dock and traced ICS nav icons |
+| `02-home.png` | Holo launcher with AOSP 4.0.4 app icons, Launcher2 search/voice icons, thin clock, carrier widget with Holo 14sp/11sp text, dock and traced ICS nav icons |
 | `03-app-drawer.png` | All-apps drawer with APPS/WIDGETS tabs, 96px AOSP launcher icons and 24px labels |
 | `04-settings-holo-dark.png` | Settings in Holo Dark: AOSP Settings preference glyphs, 18sp titles, 14sp summaries, blue categories and Holo slanted switches |
 | `05-settings-holo-light.png` | Settings in Holo Light: `ab_solid_light_holo` `#dddddd` action bar, `#f3f3f3` window, tinted AOSP Settings glyphs |
 | `06-messaging-keyboard.png` | Messaging thread with AOSP action-bar icons, compose bar and Holo keyboard (symbol layers, period key, blue Enter key) |
 | `07-active-call.png` | Simulated LTE call with mute/speaker controls and red end-call control |
 | `08-simulated-lte-loss.png` | Holo notification shade with AOSP app icons, real AOSP quick-settings/clear-all icons and LTE-loss notice |
-| `09-apk-inspector.png` | APK Installer on the demo disk: F-Droid package metadata, manifest rows and permissions with scrollable details |
-| `10-about-flowos.png` | About flowOS in Holo Light with original logo, typography and disclosure |
+| `09-apk-inspector.png` | APK Installer on the demo disk in Holo Light with final 17sp/12sp typography, manifest rows and permissions |
+| `10-about-flowos.png` | About flowOS in Holo Light with original logo, 24sp heading, 13sp body/rows, 11sp disclosure and standard buttons |
 | `11-music.png` | Music player with Holo scrubber seekbar |
 | `12-browser.png` | Browser local `flow://start` page in Holo Dark with AOSP action-bar icons |
 | `13-gallery.png` | Gallery grid in its Holo Dark surface |
 | `14-recents.png` | ICS recent-apps card stack without extra header chrome |
 | `15-simulation.png` | Telephony simulation settings in Holo Light with AOSP PreferenceCategory header |
-| `16-file-manager.png` | File Manager browsing persistent internal storage in Holo Dark |
+| `16-file-manager.png` | File Manager in Holo Light with final 17sp/13sp rows, AOSP action icons and persistent internal storage |
 | `17-network-dropdown.png` | Mobile network page in Holo Light with AOSP-style spinner/dropdown |
 | `18-dropdown-open.png` | Holo dropdown popup open with 18sp/48dp rows and blue check mark |
 | `19-480p-lock-screen.png` | 480p boot: AOSP lock screen on a 480 × 854 panel |
@@ -44,6 +44,11 @@ v1.0.4).
 | `34-alarm-ringing.png` | Simulated alarm ringing screen produced by a scheduled alarm (480p) |
 | `35-apk-uninstall-dialog.png` | APK uninstall confirmation dialog on the demo disk (720p capture; shown at 480p in the functional sheet) |
 | `36-file-delete-dialog.png` | File Manager delete confirmation on a newly created folder (480p) |
+| `37-launcher-widgets.png` | Launcher widgets page: People widget and ICS-style 4x1 Music widget with AOSP previous/play/next icons |
+| `38-factory-reset-dialog.png` | Factory data reset confirmation dialog (720p) |
+| `39-alarm-snooze-rering.png` | Alarm re-firing five minutes after Snooze (720p) |
+| `40-auto-incoming-call.png` | Incoming call produced by the automatic simulation timer (720p) |
+| `41-apk-details-480p.png` | APK Installer details on the demo disk at 480×854 |
 
 ## Full verification matrices
 
@@ -62,6 +67,17 @@ build:
   and lower pages in both themes) and light theme-aware screens.
 - `v104-functional-paths.png` — timer completion/reset, alarm scheduling/ringing/
   dismissal, File Manager create/rename/delete, and APK details/uninstall.
+- `480p-modals-1.png`, `480p-modals-2.png` — long-tail modal subscreens at
+  480×854: launcher widgets/search, File Manager context/new/rename/properties/
+  text viewer/delete, People edit/delete/search, Clock editor/analog/stopwatch,
+  Gallery grid/viewer, Messaging new/menu/details/keyboard, Browser address
+  edit, active call, and demo-disk APK details/uninstall.
+- `v105-functional-paths.png` — automatic SMS + automatic call timers, alarm
+  Snooze 5-minute re-fire and dismissal, factory data reset wiping a user marker
+  folder and rebooting to fresh seeded data.
+- `v105-custom-panels.png` — final-build alignment of flowOS-only apps/widgets/
+  menus: launcher People/Music/carrier widgets, About flowOS, File Manager,
+  APK Installer, Browser overflow menu, and 480p long-tail screens.
 
 Per-screen coverage and observed behaviour are in
 [`VERIFICATION.md`](VERIFICATION.md). The screenshots show real app state; they

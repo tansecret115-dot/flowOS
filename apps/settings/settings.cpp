@@ -1111,11 +1111,17 @@ void SettingsApp::drawSimulation(UI& ui) {
     float y = 150;
     ui.sectionHeader("FlowOS telephony simulation · not a real carrier", 32, 160);
     y = 250;
+    bool autoSmsPrev = sys.settings.getBool("sim_incoming_sms", false);
     toggleRow(ui, y, Icon::Message, "Automatic incoming SMS",
               "Receive a simulated message every few minutes", "sim_incoming_sms", false);
+    if (sys.settings.getBool("sim_incoming_sms", false) != autoSmsPrev)
+        sys.simulation.setAutoSms(!autoSmsPrev);
     y += 100;
+    bool autoCallPrev = sys.settings.getBool("sim_incoming_calls", false);
     toggleRow(ui, y, Icon::Phone, "Automatic incoming calls",
               "Ring with a simulated call periodically", "sim_incoming_calls", false);
+    if (sys.settings.getBool("sim_incoming_calls", false) != autoCallPrev)
+        sys.simulation.setAutoCalls(!autoCallPrev);
     y += 100;
     toggleRow(ui, y, Icon::Signal, "Signal variation", "Vary simulated LTE signal strength",
               "sim_signal", true);

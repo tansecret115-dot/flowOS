@@ -8,7 +8,7 @@ the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.3 MiB (v1.0.4 audit build) |
+| `build/flowd` static system server | built, 4.3 MiB (v1.0.5 audit build) |
 | `build/initramfs.img.gz` | built, 7.1 MiB, executable bits verified inside archive |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
@@ -40,6 +40,8 @@ contact sheets are in `docs/screenshots/verify/`.
 | Holo Dark vs Light audit | All theme-aware screens captured in both themes: every Settings page, People list/detail/edit/search/dialogs, Browser page/menu, File Manager browse/menu/properties, APK Installer, About flowOS; Phone, Messaging, Calculator, Clock, Gallery and Music confirmed to retain Holo Dark |
 | 480p matrix | All app roots plus Settings main/Wi-Fi/Wired/Mobile/Display, dropdown, theme dialog, shade, recents, power menu, OCR-free readable labels verified at 480×854; light and dark theme pages captured |
 | 480p lower Settings | All lower secondary Settings pages captured at 480×854 in dark and light: Apps, App info, Security + dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone; all top Settings pages also captured at 480p light |
+| 480p long-tail modals | 480p captures added for launcher widgets/search, File Manager context menu/new folder/rename/properties/text viewer/delete dialog, People edit/delete/search, Clock editor/analog/stopwatch, Gallery grid/viewer, Messaging new/context/details/keyboard, Browser address edit, active call, and demo-disk APK details/uninstall dialog (`480p-modals-1/2.png`) |
+| Custom flowOS-only panels | Launcher Music 4x1 widget (AOSP media transport icons, 14sp/11sp text), People/carrier widgets, About flowOS (24sp heading, 13sp body/rows, 11sp disclosure), File Manager (17sp/13sp rows, 26px properties), APK Installer (17sp title, 12sp metadata/rows), popup menus (AOSP glyphs, primary-text labels, no red menu text) aligned to Holo metrics (`v105-custom-panels.png`) |
 | Modal overlay tap fix | Menu and dialog items now activate on release via `UI::overlayTap`; fixes confirmation dialogs opened from long-press menus being immediately dismissed by the still-pressed pointer (verified with File Manager Delete) |
 | DPI scaling regression | 480p screenshots are 480×854 with the same logical layout; input coordinates stay logical (virtual-touch) and QMP pointer events were also validated at 480p (ISO drag-unlock + cursor) |
 | Existing regression checks | Direct kernel/initramfs and BIOS ISO boot to the lock screen at 720p and 480p; lock ring unlock; launcher; drawer; shade; recents; power menu; Phone call log/contacts; calculation 7+5=12 and history; Messaging keyboard; Gallery viewer; Music player; File Manager; APK details |
@@ -66,6 +68,9 @@ contact sheets are in `docs/screenshots/verify/`.
 | File Manager create/rename/delete | Created `zztest` via on-screen keyboard, renamed to `zzrenamed`, deleted through long-press menu → confirmation dialog; toast `Deleted zzrenamed` and row removed (720p and 480p) |
 | Clock timer expiry | 1-minute timer started, reached 00:00 with `Timer complete` + `Timer finished` toast, Reset returned to 05:00 |
 | Alarm firing | Alarm scheduled for next UTC minute displayed `SIMULATED ALARM` at 9:41; Dismiss returned to Clock alarm list |
+| Alarm Snooze 5-minute re-fire | Alarm at 10:11 → Snooze 5 min → alarm re-fired at 10:16 → Dismiss returned to Clock alarms |
+| Automatic simulation timers | Settings Simulation switches ON call `setAutoSms/setAutoCalls`; automatic SMS arrived after ~61 s (shade notification from Taylor Brooks); automatic incoming call rang after ~122 s and declined back to Simulation |
+| Factory data reset | On a fresh persistent disk, marker folder `/data/resetme` existed before reset; Reset dialog → reboot (`system server started` count 2) → `/data/resetme` gone, fresh seeded data restored, Holo Dark default restored |
 | APK inspector | Demo disk: F-Droid installed package opens scrollable details; manifest, permissions, DEX metadata and Uninstall button render |
 | APK uninstall | Uninstall from APK details → confirmation dialog → `APK uninstalled` toast; `/data/apps` verified empty in File Manager |
 | Persistent data | Demo disk (installed APK, messages, contacts) booted on final build without data migration issues |
@@ -95,9 +100,11 @@ contact sheets are in `docs/screenshots/verify/`.
 - The 480p mode is a software-scaled 720 × 1280 layout; small text is softer.
 - flowOS-only apps/widgets with no AOSP counterpart (File Manager, APK
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
-  generated media art) remain original Holo-styled interpretations.
-- 480p now covers every Settings page in both themes plus all app roots and
-  core system overlays; long-tail modal sub-screens are verified at 720p.
+  generated media art) remain original Holo-styled artwork aligned to Holo
+  metrics, not pixel copies of nonexistent AOSP screens.
+- 480p now covers every Settings page in both themes, all app roots, and the
+  long-tail modal set listed above; rare shared-dialog subscreens are verified
+  via shared Holo dialog code at 720p.
 
 ## Useful commands
 
@@ -118,8 +125,8 @@ bash tools/run-iso-gui.sh 480p
 
 ## Screenshots
 
-Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`36`
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`41`
 are refreshed from the final build, and `docs/screenshots/verify/` holds
-labelled contact sheets of the complete 720p dark, 720p light, full 480p
-Settings/app and functional-path matrices. See [`SCREENSHOTS.md`](SCREENSHOTS.md)
-and [`VERIFICATION.md`](VERIFICATION.md).
+labelled contact sheets of the 720p dark/light matrices, full 480p Settings and
+app roots, 480p long-tail modals, and functional-path checks. See
+[`SCREENSHOTS.md`](SCREENSHOTS.md) and [`VERIFICATION.md`](VERIFICATION.md).

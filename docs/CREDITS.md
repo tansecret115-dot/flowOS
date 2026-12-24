@@ -21,7 +21,8 @@ Selected unmodified drawables from AOSP `android-4.0.4_r2.1` are bundled under
   (`stat_sys_battery_*`), airplane/null signal, notification icons, quick-settings
   and clear-all icons (`frameworks/base/packages/SystemUI`, `frameworks/base`).
 - Action-bar icons: back/up indicator, overflow, search, add, delete, edit,
-  refresh, history, info, call and close (`frameworks/base/core/res`).
+  refresh, history, info, call, close and media transport controls
+  (`frameworks/base/core/res`).
 - Settings preference glyphs (`packages/apps/Settings/res/drawable-xhdpi`).
 - Lock-screen drawables: handle normal/pressed, unlock/camera normal and
   activated targets (`core/res/res/drawable-xhdpi/ic_lockscreen_*.png`).

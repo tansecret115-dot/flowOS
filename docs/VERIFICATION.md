@@ -1,6 +1,6 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-24. Build: final v1.0.4 audit (`build/flowd`,
+Validation date: 2026-12-24. Build: final v1.0.5 audit (`build/flowd`,
 `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
@@ -18,12 +18,16 @@ Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 | `720p-light-settings-1.png` | Light Settings main + all top-level pages (Wi-Fi through App info) |
 | `720p-light-settings-2.png` | Light Settings secondary pages (Security through About phone) |
 | `720p-light-apps.png` | Light People, Browser, File Manager (browse/menu/properties), APK Installer, About flowOS |
-| `480p-dark-1.png`, `480p-dark-2.png` | 480×854 lock, home, overlays, drawer, all app roots, Call log? / incoming call, recents |
+| `480p-dark-1.png`, `480p-dark-2.png` | 480×854 lock, home, overlays, drawer, all app roots, incoming call, recents |
 | `480p-dark-settings-lower.png` | 480p dark lower Settings pages: Apps, App info, Security + dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone |
 | `480p-light-settings-1.png` | 480p light Settings main, Display, theme dialog, Wi-Fi, Wired, Mobile, dropdown, Operators, APN, Carrier, Data usage, Sound, Storage, Battery, Wallpaper, Security |
 | `480p-light-settings-2.png` | 480p light Security dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone, Apps, App info |
 | `480p-light-apps.png` | 480p light People list/detail, power menu, Browser + menu, File Manager, APK Installer, About flowOS, Messaging keyboard |
 | `v104-functional-paths.png` | Timer running/complete/reset, alarm editor/scheduled/ringing/dismissed, File Manager new folder/rename/delete dialog/deleted, APK details/scrolled/uninstall dialog/uninstalled |
+| `480p-modals-1.png` | 480p long-tail modals: launcher widgets/search, File Manager context/new folder/rename/properties/text viewer/delete dialog, People edit/delete/search, Clock editor/analog/stopwatch, Gallery grid/viewer |
+| `480p-modals-2.png` | 480p long-tail modals: Messaging new/context menu/details dialog/keyboard, Browser address edit, active call, demo-disk APK list/details/scrolled/uninstall dialog/uninstalled |
+| `v105-functional-paths.png` | Automatic SMS timer, automatic incoming-call timer, alarm Snooze 5-minute re-fire/dismissal, factory reset with user marker folder wiped and fresh seeded data after reboot |
+| `v105-custom-panels.png` | Final-build alignment of flowOS-only apps/widgets/menus: Music/People/carrier widgets, About flowOS, File Manager, APK Installer, Browser overflow menu and 480p long-tail panels |
 
 ## Screen checklist
 
@@ -37,18 +41,18 @@ listed above.
 | Lock screen (initial) | ✓ | ✓ | ✓ dark |
 | Lock screen camera target active | ✓ | same | — |
 | Lock screen unlock target active | ✓ | same | — |
-| Home page 1 (widgets) | ✓ | same | — |
+| Home page 1 (widgets) | ✓ | same | ✓ 480p modals |
 | Home page 0 | ✓ | ✓ | ✓ dark |
 | App drawer (Apps) | ✓ | same | ✓ dark |
 | App drawer (Widgets) | ✓ | same | — |
-| Launcher search | ✓ | same | — |
+| Launcher search | ✓ | same | ✓ 480p modals |
 | Notification shade | ✓ | ✓ | ✓ dark |
 | Simulated LTE loss shade | ✓ | same | — |
 | Recents | ✓ | ✓ | ✓ dark |
 | Power menu (device options) | ✓ | ✓ | ✓ dark + light |
 | Holo theme dialog | ✓ | ✓ | ✓ dark + light |
 | Soft keyboard (Messaging thread) | ✓ | HD | ✓ light |
-| Active call screen | ✓ | HD | — |
+| Active call screen | ✓ | HD | ✓ 480p modals |
 | Incoming call screen | ✓ | HD | ✓ dark |
 | Settings main | ✓ | ✓ | ✓ dark + light |
 | Settings → Wi-Fi | ✓ | ✓ | ✓ dark + light |
@@ -78,33 +82,41 @@ listed above.
 | Settings → About phone | ✓ | ✓ | ✓ dark + light |
 | People list | ✓ | ✓ | ✓ dark + light |
 | People detail | ✓ | ✓ | ✓ dark + light |
-| People edit | ✓ | ✓ | — |
+| People edit | ✓ | ✓ | ✓ 480p modals |
+| People edit + delete dialog + search (480p) | ✓ | ✓ | ✓ 480p modals |
 | People search (keyboard) | ✓ | ✓ | — |
 | People delete dialog | ✓ (shared dialog) | ✓ | — |
 | Browser `flow://start` / page | ✓ | ✓ | ✓ dark + light |
 | Browser overflow menu | ✓ | ✓ | ✓ dark + light |
 | Browser real HTTP probe + UA | ✓ (`22-http-browser.png`) | ✓ (`25-browser-holo-light.png`) | — |
+| Browser address edit + keyboard | ✓ | ✓ | ✓ 480p modals |
 | File Manager browse | ✓ | ✓ | ✓ dark + light |
 | File Manager context menu | ✓ | ✓ | — |
 | File Manager folder | ✓ | — | — |
 | File Manager properties | — | ✓ | — |
 | File Manager create/rename/delete | ✓ (480p final run) | ✓ | ✓ light |
+| File Manager context menu / new folder / rename / properties / text viewer (480p) | ✓ | ✓ | ✓ 480p modals |
+| File Manager delete dialog (480p) | ✓ | ✓ | ✓ 480p modals |
 | APK Installer (empty) | ✓ | ✓ | ✓ dark + light |
-| APK Installer package details | ✓ (demo disk) | ✓ (demo disk) | — |
-| APK uninstall | ✓ (demo disk) | ✓ (demo disk) | — |
+| APK Installer package details | ✓ (demo disk) | ✓ (demo disk) | ✓ demo disk 480p |
+| APK uninstall dialog/uninstalled (480p demo disk) | ✓ | ✓ | ✓ 480p modals |
+| APK uninstall | ✓ (demo disk) | ✓ (demo disk) | ✓ demo disk 480p |
 | About flowOS | ✓ | ✓ | ✓ dark + light |
 | Calculator | ✓ | HD | ✓ dark |
 | Calculator result | ✓ | HD | — |
 | Calculator history | ✓ | HD | — |
 | Clock Alarms | ✓ | HD | ✓ dark |
-| Clock analog | ✓ | HD | — |
+| Clock analog | ✓ | HD | ✓ 480p modals |
+| Clock Alarm editor (480p) | ✓ | HD | ✓ 480p modals |
+| Clock stopwatch (480p) | ✓ | HD | ✓ 480p modals |
+| Clock alarm Snooze re-fire | ✓ | — | — |
 | Clock Stopwatch | ✓ | HD | — |
 | Clock Timer | ✓ | HD | ✓ dark + functional light |
 | Clock Alarm editor | ✓ | HD | ✓ dark + functional light |
 | Clock alarm ringing / dismiss | ✓ | — | ✓ functional light |
 | Gallery albums | ✓ | HD | ✓ dark |
-| Gallery grid | ✓ | HD | — |
-| Gallery viewer | ✓ | HD | — |
+| Gallery grid | ✓ | HD | ✓ 480p modals |
+| Gallery viewer | ✓ | HD | ✓ 480p modals |
 | Music library | ✓ | HD | ✓ dark |
 | Music player | ✓ | HD | ✓ dark |
 | Phone keypad | ✓ | HD | ✓ dark |
@@ -112,7 +124,7 @@ listed above.
 | Phone Call log | ✓ | HD | — |
 | Phone Contacts tab | ✓ | HD | — |
 | Messaging list | ✓ | HD | ✓ dark |
-| Messaging new message | ✓ | HD | — |
+| Messaging new message | ✓ | HD | ✓ dark 480p modals |
 | Messaging thread | ✓ | HD | ✓ dark |
 | Messaging thread + keyboard | ✓ | HD | ✓ light |
 
@@ -133,15 +145,22 @@ listed above.
 | BIOS ISO 720p | Final ISO booted GRUB → kernel → lock screen, DHCP `10.0.2.15`; QMP absolute pointer drag unlocked to launcher with cursor visible (`23-mouse-cursor.png`) |
 | BIOS ISO 480p | Final ISO booted at 480×854 (`480p display 480x854, logical 720x1280 (scaled)`), DHCP `10.0.2.15`, QMP drag unlocked to scaled launcher with cursor visible |
 | Demo disk compatibility | v1.0.2 demo disk booted on the final build; F-Droid details and uninstall worked |
+| Automatic simulation timers | Enabling **Automatic incoming SMS** and **Automatic incoming calls** now schedules the service timers (`setAutoSms`/`setAutoCalls`); an automatic SMS arrived after ~61 s (shade + notification) and an automatic incoming call rang after ~122 s; declining returned to Simulation with switches ON (`40-auto-incoming-call.png`, `v105-functional-paths.png`) |
+| Alarm Snooze 5-minute re-fire | Alarm rang at 10:11; tapping **Snooze 5 min** stopped the alarm and removed its notification; the same alarm rang again at 10:16; **Dismiss** cleared it (`39-alarm-snooze-rering.png`, `v105-functional-paths.png`) |
+| Factory data reset | Created user marker folder `/data/resetme`, ran Settings → Backup & reset → Factory data reset → confirmation dialog → Reset; VM rebooted, `/data/resetme` was gone, `/data` contained freshly seeded apps/calllog/contacts/media/messages/system, and Settings returned to default Holo Dark (`38-factory-reset-dialog.png`, `v105-functional-paths.png`) |
+| Final custom-panel alignment | Launcher Music 4x1 widget uses AOSP previous/play/next icons and 14sp/11sp text; People/carrier widgets use Holo 14sp/11sp typography; About flowOS uses 24sp heading/13sp body/13sp rows; File Manager uses 17sp/13sp rows and 26px properties; APK Installer uses 17sp title/12sp metadata/12sp manifest rows; popup menus use AOSP action glyphs and primary-text labels (`v105-custom-panels.png`) |
 
 ## Remaining limits
 
-- Screens not separately captured at 480p are the long-tail modal/secondary
-  screens whose shared logical layout is verified at 720p; all Settings pages
-  (top and lower) are captured at 480p in both themes, plus all app roots.
+- 480p now covers all Settings pages in both themes, all app roots, and the
+  long-tail modal set above; a few rare subscreens (e.g. APK install-source
+  error alert, MMS attachment toast, confirm dialogs for less-common actions)
+  are exercised/validated through shared Holo dialog code at 720p rather than
+  each individually captured at 480p.
 - flowOS-only apps/widgets without AOSP counterparts (File Manager, APK
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
-  generated media art) remain original Holo-styled work.
-- Alarm Snooze (5 min) re-fire, automatic simulation timers, APK install UI,
-  and factory reset were not separately re-exercised after the final build;
-  the core alarm fire/dismiss, timer expiry, uninstall and file workflows were.
+  generated media art) remain original Holo-styled artwork; typography,
+  spacing, icons and controls are aligned to AOSP Holo metrics, but they are
+  not pixel copies of nonexistent AOSP screens.
+- APK installation from File Manager (install dialog flow) was not separately
+  re-exercised in this run; uninstall, details and persistence were.

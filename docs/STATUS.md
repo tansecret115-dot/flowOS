@@ -31,12 +31,21 @@ Last validation: 2026-12-24.
 - Browser defaults to Samsung Galaxy Nexus Android 4.0.4 (IMM76I) user agent,
   with persistent overflow-menu toggle back to flowOS Browser UA; verified with
   a local HTTP probe server on the final build.
-- Functional paths verified on the final build: alarm firing/dismissal, 1-minute
-  timer completion/reset, File Manager create/rename/delete, APK uninstall on
-  the demo disk, incoming/active calls, LTE drop/restore.
+- Functional paths verified on the final build: alarm firing/dismissal and
+  Snooze 5-minute re-fire, 1-minute timer completion/reset, File Manager
+  create/rename/delete, APK uninstall on the demo disk, automatic simulation
+  SMS/call timers, factory data reset with full /data wipe and reboot,
+  incoming/active calls, LTE drop/restore.
 - Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
-  480p (every Settings page in both themes at 480p, all app roots, overlays and
-  functional paths).
+  480p (every Settings page in both themes, all app roots, overlays,
+  long-tail modal subscreens and functional paths).
+- Custom flowOS-only apps/widgets aligned to Holo metrics: Music 4x1 widget
+  with AOSP media icons, People/carrier widget typography, About flowOS
+  24sp/13sp typography, File Manager 17sp/13sp rows, APK Installer 12sp
+  metadata rows and AOSP-icon popup menus without non-AOSP red menu text.
+- Fixed automatic simulation toggles to reschedule timers immediately
+  (`setAutoSms`/`setAutoCalls`), and factory reset now wipes all user entries
+  under `/data` (including File Manager-created folders) before reboot.
 - Holo Light contrast fixed for Settings, People, Browser, APK Installer, File
   Manager and About; Phone, Messaging, Calculator, Clock, Gallery and Music keep
   the Holo Dark palette of their ICS counterparts.
@@ -92,13 +101,16 @@ Last validation: 2026-12-24.
   small text is softer.
 - flowOS-only apps/widgets with no AOSP counterpart (File Manager, APK
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
-  generated media art) remain original Holo-styled interpretations.
+  generated media art) remain original Holo-styled artwork aligned to Holo
+  metrics, not pixel copies of nonexistent AOSP screens.
 - Screen-by-screen verification captures are recorded in
   `docs/VERIFICATION.md` and `docs/screenshots/verify/`: every app/system screen
   in 720p Holo Dark, all theme-aware screens in 720p Holo Light, every Settings
-  page in 480p dark/light, all 480p app roots and functional-path captures.
-- Alarm Snooze re-fire, automatic simulation timers (incoming SMS/call) and
-  factory data reset are not separately exercised in the final matrix.
+  page in 480p dark/light, all 480p app roots, long-tail modal subscreens and
+  functional-path captures including Snooze, automatic timers and factory reset.
+- APK installation from File Manager (source install dialog flow) and snapshot
+  restore are not separately exercised in the final matrix; uninstall, reset,
+  Snooze re-fire and automatic simulation timers are.
 
 ## Release artifacts
 

@@ -265,13 +265,13 @@ void Launcher::drawHomePage(UI& ui, int pageIndex, float ox) {
         ui.c.fillRect(Rect(sx + i * 10, sy - h, 6, h), c);
         (void)c;
     }
-    fonts_.medium(25)->draw(ui.c, net.airplane ? "Airplane mode" : net.operatorName,
-                            carrier.x + 96, carrier.y + 58, Color::hex(0xf0f3f4));
+    fonts_.medium(28)->draw(ui.c, net.airplane ? "Airplane mode" : net.operatorName,
+                            carrier.x + 96, carrier.y + 60, Color::hex(0xf0f3f4));
     std::string sub = net.airplane ? "Radio disabled" :
         (net.registered ? "LTE · Simulated cellular network" : "No service · simulated");
-    fonts_.regular(20)->draw(ui.c, sub, carrier.x + 96, carrier.y + 92, Color(215, 224, 228, 145));
-    fonts_.regular(15)->drawRightCenter(ui.c, "SIMULATED", carrier.right() - 24,
-                                        Rect(carrier.x, carrier.y + 18, carrier.w, 24), themeAccent());
+    fonts_.regular(22)->draw(ui.c, sub, carrier.x + 96, carrier.y + 94, Color(215, 224, 228, 155));
+    fonts_.regular(17)->drawRightCenter(ui.c, "SIMULATED", carrier.right() - 24,
+                                        Rect(carrier.x, carrier.y + 18, carrier.w, 26), themeAccent());
     drawIcon(ui.c, Icon::ChevronRight, Rect(carrier.right() - 48, carrier.cy() - 12, 26, 26),
              Color(255, 255, 255, 110), 2);
     if (interactive && ui.tap(UI::id("launcher.carrier"), carrier)) {
@@ -290,9 +290,9 @@ void Launcher::drawWidgetPage(UI& ui, int pageIndex, float ox) {
     Rect card(32 + ox, 324, 656, 338);
     ui.c.fillRoundRect(card, 4, Color(0, 0, 0, 115));
     ui.c.strokeRoundRect(card, 4, Color(255, 255, 255, 22), 1);
-    fonts_.medium(19)->draw(ui.c, "PEOPLE", card.x + 24, card.y + 38, themeAccent(), 1.8f);
-    fonts_.regular(16)->drawRightCenter(ui.c, "SIMULATED CONTACTS", card.right() - 24,
-                                       Rect(card.x, card.y + 18, card.w, 26), Color(255, 255, 255, 110));
+    fonts_.bold(22)->draw(ui.c, "PEOPLE", card.x + 24, card.y + 40, themeAccent(), 1.4f);
+    fonts_.regular(18)->drawRightCenter(ui.c, "SIMULATED CONTACTS", card.right() - 24,
+                                       Rect(card.x, card.y + 18, card.w, 28), Color(255, 255, 255, 120));
     auto cs = sys.contacts.sorted();
     int shown = 0;
     bool interactive = interactive_ && std::abs(ox) < 0.5f;
@@ -304,10 +304,10 @@ void Launcher::drawWidgetPage(UI& ui, int pageIndex, float ox) {
         char ini[4];
         ini[0] = (char)toupper((unsigned char)c->name.empty() ? '?' : c->name[0]);
         ini[1] = 0;
-        fonts_.medium(25)->drawCenter(ui.c, ini, Rect(card.x + 24, ry + 16, 56, 56), Color(255, 255, 255));
-        fonts_.regular(24)->draw(ui.c, c->name, card.x + 94, ry + 36, Color::hex(0xf2f4f5));
-        fonts_.regular(18)->draw(ui.c, prettyNumber(c->number), card.x + 94, ry + 62,
-                                 Color(230, 236, 238, 120));
+        fonts_.medium(26)->drawCenter(ui.c, ini, Rect(card.x + 24, ry + 16, 56, 56), Color(255, 255, 255));
+        fonts_.regular(28)->draw(ui.c, c->name, card.x + 94, ry + 38, Color::hex(0xf2f4f5));
+        fonts_.regular(22)->draw(ui.c, prettyNumber(c->number), card.x + 94, ry + 68,
+                                 Color(230, 236, 238, 130));
         Rect callBtn(card.right() - 116, ry + 15, 44, 50);
         Rect msgBtn(card.right() - 60, ry + 15, 44, 50);
         drawIcon(ui.c, Icon::Phone, callBtn.inset(7), Color(220, 236, 240, 220), 2);
@@ -324,18 +324,30 @@ void Launcher::drawWidgetPage(UI& ui, int pageIndex, float ox) {
         }
     }
 
-    // Music widget.
+    // Music 4x1 widget in the AOSP Holo media layout: album art on the left,
+    // track text, and previous/play/next transport controls on the right.
     Rect music(32 + ox, 694, 656, 172);
-    ui.c.fillRoundRect(music, 4, Color(0, 0, 0, 115));
-    ui.c.strokeRoundRect(music, 4, Color(255, 255, 255, 22), 1);
+    ui.c.fillRoundRect(music, 4, Color(0, 0, 0, 120));
+    ui.c.strokeRoundRect(music, 4, Color(255, 255, 255, 24), 1);
     Rect art(music.x + 20, music.y + 20, 132, 132);
     ui.c.gradientV(art, Color::hex(0x3c4b52), Color::hex(0x12181c));
     drawIcon(ui.c, Icon::Music, art.inset(32), Color(244, 166, 35, 230), 3.2f);
-    fonts_.medium(25)->draw(ui.c, "MUSIC", music.x + 176, music.y + 52, themeAccent(), 1.8f);
-    fonts_.regular(24)->draw(ui.c, "No song playing", music.x + 176, music.y + 86,
-                             Color(240, 243, 244, 190));
-    fonts_.regular(18)->draw(ui.c, "Tap to open the player", music.x + 176, music.y + 118,
-                             Color(230, 236, 238, 110));
+    fonts_.regular(28)->draw(ui.c, "No song playing", music.x + 176, music.y + 70,
+                             Color(243, 243, 243, 235));
+    fonts_.regular(22)->draw(ui.c, "flowOS Music · tap to open player", music.x + 176, music.y + 104,
+                             Color(190, 190, 190, 210));
+    fonts_.medium(18)->draw(ui.c, "MUSIC", music.x + 176, music.y + 42, themeAccent(), 1.4f);
+    struct WBtn { float x; const char* asset; Icon fallback; Color col; };
+    WBtn wbtns[] = {
+        {music.right() - 148, "media_previous", Icon::Prev, Color(243, 243, 243, 150)},
+        {music.right() - 88, "media_play", Icon::Play, Color(243, 243, 243, 235)},
+        {music.right() - 28, "media_next", Icon::Next, Color(243, 243, 243, 150)},
+    };
+    for (auto& b : wbtns) {
+        Rect br(b.x - 24, music.cy() - 24, 48, 48);
+        if (!drawImageAssetTinted(ui.c, std::string("action/") + b.asset, br, b.col, true))
+            drawIcon(ui.c, b.fallback, br.inset(8), b.col, 2.2f);
+    }
     if (interactive && ui.tap(UI::id("launcher.musicwidget"), music)) {
         shell_.launchApp("music");
     }

@@ -882,11 +882,29 @@ void UI::drawMenu() {
         if (down) c.fillRect(row, theme.rowPressed);
         float tx = row.x + 32;
         if (it.icon != Icon::None) {
-            drawIcon(c, it.icon, Rect(row.x + 24, row.cy() - 22, 44, 44),
-                     it.destructive ? Color::hex(0xff4444) : theme.textSecondary, 2.2f);
+            const char* asset = nullptr;
+            switch (it.icon) {
+                case Icon::Edit: asset = "edit"; break;
+                case Icon::Delete: asset = "delete"; break;
+                case Icon::Info: asset = "info"; break;
+                case Icon::Phone: asset = "call"; break;
+                case Icon::Add: asset = "add"; break;
+                case Icon::Close: asset = "close"; break;
+                case Icon::Refresh: asset = "refresh"; break;
+                case Icon::Search: asset = "search"; break;
+                case Icon::History: asset = "history"; break;
+                default: break;
+            }
+            Rect ib(row.x + 24, row.cy() - 22, 44, 44);
+            if (asset && drawImageAssetTinted(c, std::string("action/") + asset, ib,
+                                              theme.textSecondary, true)) {
+                // AOSP Holo popup drawable
+            } else {
+                drawIcon(c, it.icon, ib, theme.textSecondary, 2.2f);
+            }
             tx = row.x + 88;
         }
-        Color col = it.destructive ? Color::hex(0xff4444) : theme.textPrimary;
+        Color col = theme.textPrimary;
         Font* mf = font(36);
         mf->draw(c, mf->ellipsize(it.label, row.right() - tx - (it.checked ? 72 : 32)),
                  tx, row.cy() + 12, col);
