@@ -4,11 +4,33 @@
 
 - Custom compositor, Holo design system, software renderer, launcher, system UI,
   applications and service code.
-- Original flowOS cloud/flow logo, app icon, wallpapers and bundled abstract
-  gallery art (`assets/`). Created specifically for this project; no Samsung or
-  Google artwork is included.
-- Galaxy Nexus is used only as a design reference for screen proportions and
+- Original flowOS cloud/flow logo, flowOS app tile/launcher icons for custom
+  apps (File Manager, APK Installer, About flowOS), wallpapers and bundled
+  abstract gallery art (`assets/`).
+- Galaxy Nexus is used as a design reference for screen proportions and
   interaction conventions.
+
+## Bundled AOSP Android 4.0.4 artwork
+
+Selected unmodified drawables from AOSP `android-4.0.4_r2.1` are bundled under
+`assets/icons/` to match real Android 4.0 ICS/Holo:
+
+- Launcher icons: Phone, People, Messaging, Browser, Calculator, Clock,
+  Gallery, Music, Settings, Camera (`packages/apps/*`).
+- SystemUI/status icons: signal wedges (`stat_sys_signal_*`), battery frames
+  (`stat_sys_battery_*`), airplane/null signal, notification icons, quick-settings
+  and clear-all icons (`frameworks/base/packages/SystemUI`, `frameworks/base`).
+- Action-bar icons: back/up indicator, overflow, search, add, delete, edit,
+  refresh, history, info, call and close (`frameworks/base/core/res`).
+- Settings preference glyphs (`packages/apps/Settings/res/drawable-xhdpi`).
+- Lock-screen drawables: handle normal/pressed, unlock/camera normal and
+  activated targets (`core/res/res/drawable-xhdpi/ic_lockscreen_*.png`).
+- Launcher Quick Search Bar search/voice icons (`packages/apps/Launcher2`).
+
+These AOSP drawables are **Copyright Google / The Android Open Source Project,
+licensed under Apache License 2.0**. See `assets/icons/README-AOSP.txt` and
+`assets/licenses/Apache-2.0.txt`. flowOS remains an independent reimplementation
+and is not affiliated with or endorsed by Google or Samsung.
 
 ## Third-party software
 

@@ -16,14 +16,27 @@ Last validation: 2026-12-24.
   Holo Dark/Light tokens including the real `ab_solid_light_holo` light action
   bar, 18sp/14sp Settings rows, Holo switch/checkbox/radio/seekbar, 18sp/48dp
   popup menus, 64dp-title/48dp-button-bar AlertDialogs, 48dp action-bar tabs,
-  AOSP MultiWave lock screen (right-aligned clock, camera/unlock drag targets),
-  52dp shade header with sliders and clear-X, 65dp notification rows, vertical
-  battery, triangular signal wedge, blue status clock, nav glyphs traced from
-  SystemUI xhdpi bitmaps and 80dp nav spacing.
-- Action-bar callbacks fixed for overflow, search, add, save, reload and delete.
+  AOSP MultiWave lock screen (right-aligned clock, camera/unlock drag targets
+  with real AOSP drawables), 52dp shade header with sliders and clear-X, 65dp
+  notification rows, AOSP status/battery/signal/notification drawables, nav
+  glyphs traced from SystemUI xhdpi bitmaps and 80dp nav spacing.
+- Bundled AOSP 4.0.4 xhdpi drawables under Apache 2.0: launcher icons for
+  Phone, People, Messaging, Browser, Calculator, Clock, Gallery, Music,
+  Settings, Camera; status/notification icons; action-bar/QSB icons; Settings
+  preference glyphs; lock-screen handle and target drawables. Tinted custom
+  advisory bands replaced with AOSP PreferenceCategory headers.
+- Action-bar callbacks fixed for overflow, search, add, save, reload and delete;
+  modal overlay tap handling (`UI::overlayTap`) fixed confirmation dialogs from
+  long-press menus being dismissed on the opening press.
 - Browser defaults to Samsung Galaxy Nexus Android 4.0.4 (IMM76I) user agent,
   with persistent overflow-menu toggle back to flowOS Browser UA; verified with
-  a local HTTP probe server.
+  a local HTTP probe server on the final build.
+- Functional paths verified on the final build: alarm firing/dismissal, 1-minute
+  timer completion/reset, File Manager create/rename/delete, APK uninstall on
+  the demo disk, incoming/active calls, LTE drop/restore.
+- Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
+  480p (every Settings page in both themes at 480p, all app roots, overlays and
+  functional paths).
 - Holo Light contrast fixed for Settings, People, Browser, APK Installer, File
   Manager and About; Phone, Messaging, Calculator, Clock, Gallery and Music keep
   the Holo Dark palette of their ICS counterparts.
@@ -32,7 +45,7 @@ Last validation: 2026-12-24.
   and inverse pointer mapping into the fixed 720 × 1280 Holo canvas.
 - Virtual touch control channel for automated UI tests.
 - Holo software renderer, Roboto cache, components and themes.
-- Boot splash, AOSP MultiWave lock screen with camera/unlock targets,
+- Boot splash, AOSP MultiWave lock screen with real AOSP handle/targets,
   launcher, widget pages, app drawer,
   status bar, notification shade, recents, power menu, soft keyboard.
 - Holo Dark / Holo Light switching.
@@ -77,15 +90,15 @@ Last validation: 2026-12-24.
   ISO boot, but desktop pointer interaction is only lightly tested.
 - 480p is a software-scaled 720 × 1280 layout, not a separate density bucket;
   small text is softer.
-- Some custom flowOS-only panels/widgets have no AOSP counterpart (simulation
-  panels, media surfaces, launcher widgets, About flowOS) and remain original
-  Holo interpretations.
+- flowOS-only apps/widgets with no AOSP counterpart (File Manager, APK
+  Installer, About flowOS, simulation/carrier panel, People/Music widgets,
+  generated media art) remain original Holo-styled interpretations.
 - Screen-by-screen verification captures are recorded in
   `docs/VERIFICATION.md` and `docs/screenshots/verify/`: every app/system screen
-  in 720p Holo Dark, all theme-aware screens in 720p Holo Light, and all app
-  roots plus core theme-aware/settings/keyboard/overlay screens at 480p.
-- Automatic simulation timers and a few destructive actions (APK uninstall,
-  file rename/delete) are not exercised end-to-end in the matrix run.
+  in 720p Holo Dark, all theme-aware screens in 720p Holo Light, every Settings
+  page in 480p dark/light, all 480p app roots and functional-path captures.
+- Alarm Snooze re-fire, automatic simulation timers (incoming SMS/call) and
+  factory data reset are not separately exercised in the final matrix.
 
 ## Release artifacts
 
@@ -107,5 +120,6 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. Extend pixel-level 480p captures to the remaining secondary Settings pages
-   (all are covered in 720p light/dark and by the shared logical layout).
+7. Extend pixel-level 480p captures to long-tail modal subscreens beyond the
+   complete Settings/app-root coverage; keep custom flowOS-only artwork aligned
+   with the Holo palette as new panels are added.

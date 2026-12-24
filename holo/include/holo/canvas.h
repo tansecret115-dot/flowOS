@@ -42,6 +42,8 @@ public:
     void blit(const uint32_t* src, int sw, int sh, const Rect& dst);
     void blitScaled(const uint32_t* src, int sw, int sh, const Rect& dst, bool smooth = true);
     void blitTinted(const uint32_t* src, int sw, int sh, const Rect& dst, Color tint);
+    void blitScaledTinted(const uint32_t* src, int sw, int sh, const Rect& dst, Color tint,
+                          bool smooth = true);
 
     void pushClip(const Rect& r);
     void popClip();

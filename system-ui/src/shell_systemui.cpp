@@ -223,13 +223,18 @@ void Shell::drawLockScreen(UI& ui) {
     }
 
     // AOSP lockscreen_targets_with_camera: camera on the left, unlock on right.
+    // Draw the actual 216x216 px xhdpi lock drawables (108dp asset box) so the
+    // normal glyphs and glowing activated discs match Android 4.0.4 exactly.
     auto drawTarget = [&](float tx, bool camera) {
         const int id = camera ? 2 : 1;
         const bool active = lockDragging_ && lockActiveTarget_ == id;
+        const char* asset = camera
+            ? (active ? "lock/camera_activated" : "lock/camera_normal")
+            : (active ? "lock/unlock_activated" : "lock/unlock_normal");
+        Rect box(tx - 108.f, cy - 108.f, 216.f, 216.f);
+        if (drawImageAsset(canvas_, asset, box, true)) return;
+        // Vector fallback if the bundled AOSP drawable is unavailable.
         if (active) {
-            for (int i = 6; i >= 1; i--)
-                canvas_.fillCircle(tx, cy, 82.f + i * 6.f,
-                                   Color(255, 255, 255, (uint8_t)(8 + i * 5)));
             canvas_.fillCircle(tx, cy, 86.f, Color(255, 255, 255, 238));
             if (camera)
                 drawIcon(canvas_, Icon::Camera, Rect(tx - 34, cy - 29, 68, 58),
@@ -237,43 +242,47 @@ void Shell::drawLockScreen(UI& ui) {
             else
                 drawIcon(canvas_, Icon::Lock, Rect(tx - 24, cy - 30, 48, 60),
                          Color(18, 22, 26, 238), 3.4f);
+        } else if (camera) {
+            drawIcon(canvas_, Icon::Camera, Rect(tx - 36, cy - 29, 72, 58),
+                     Color(255, 255, 255, 220), 2.6f);
         } else {
-            if (camera)
-                drawIcon(canvas_, Icon::Camera, Rect(tx - 36, cy - 29, 72, 58),
-                         Color(255, 255, 255, 220), 2.6f);
-            else
-                drawIcon(canvas_, Icon::Lock, Rect(tx - 25, cy - 32, 50, 64),
-                         Color(255, 255, 255, 220), 2.8f);
+            drawIcon(canvas_, Icon::Lock, Rect(tx - 25, cy - 32, 50, 64),
+                     Color(255, 255, 255, 220), 2.8f);
         }
     };
     drawTarget(cx - outerR, true);
     drawTarget(cx + outerR, false);
 
-    // handleDrawable = ic_lockscreen_handle_normal (glowing 108dp ring + lock).
+    // handleDrawable = ic_lockscreen_handle_normal/pressed (216x216 px).
     if (!(lockDragging_ && lockActiveTarget_ != 0)) {
         const float hx = cx + (lockDragging_ ? lockDragX_ : 0.f);
         const float hy = cy + (lockDragging_ ? lockDragY_ : 0.f);
-        for (int i = 5; i >= 1; i--)
-            canvas_.strokeCircle(hx, hy, 82.f + i * 4.f,
-                                 Color(255, 255, 255, (uint8_t)(4 + (5 - i) * 4)), 3.0f);
-        canvas_.fillCircle(hx, hy, 82.f, Color(0, 0, 0, 70));
-        canvas_.strokeCircle(hx, hy, 84.f, Color(255, 255, 255, 235), 5.0f);
-        drawIcon(canvas_, Icon::Lock, Rect(hx - 25, hy - 27, 50, 54),
-                 Color(255, 255, 255, 238), 3.4f);
+        const char* handleAsset = lockDragging_ ? "lock/handle_pressed" : "lock/handle_normal";
+        Rect hbox(hx - 108.f, hy - 108.f, 216.f, 216.f);
+        if (!drawImageAsset(canvas_, handleAsset, hbox, true)) {
+            canvas_.fillCircle(hx, hy, 82.f, Color(0, 0, 0, 70));
+            canvas_.strokeCircle(hx, hy, 84.f, Color(255, 255, 255, 235), 5.0f);
+            drawIcon(canvas_, Icon::Lock, Rect(hx - 25, hy - 27, 50, 54),
+                     Color(255, 255, 255, 238), 3.4f);
+        }
     }
 }
 
 void Shell::drawNotificationIcon(UI& ui, const Notification& n, const Rect& box) {
     Icon icon = Icon::Info;
+    const char* asset = nullptr;
     switch (n.kind) {
-        case NotificationKind::Sms: icon = Icon::Message; break;
-        case NotificationKind::MissedCall: icon = Icon::PhoneMissed; break;
-        case NotificationKind::Alarm: icon = Icon::Alarm; break;
+        case NotificationKind::Sms: icon = Icon::Message; asset = "status/notify_chat"; break;
+        case NotificationKind::MissedCall:
+            icon = Icon::PhoneMissed; asset = "status/notify_missed_call"; break;
+        case NotificationKind::Alarm: icon = Icon::Alarm; asset = "status/notify_alarm"; break;
         case NotificationKind::Music: icon = Icon::Music; break;
-        case NotificationKind::Update: icon = Icon::Download; break;
+        case NotificationKind::Update: icon = Icon::Download; asset = "status/notify_download"; break;
         default: icon = Icon::Info; break;
     }
     // AOSP draws status-bar notification icons at 18dp (36px) and 55% opacity.
+    if (asset && drawImageAssetTinted(canvas_, asset, box, Color(255, 255, 255, 170), true))
+        return;
     drawIcon(canvas_, icon, box, Color(243, 243, 243, 170), 2.2f);
 }
 
@@ -292,7 +301,9 @@ void Shell::drawStatusBar(UI& ui) {
         shown++;
     }
     if (sys_.telephony.state() != TelephonyService::State::Idle) {
-        drawIcon(canvas_, Icon::Phone, Rect(ix, 6, 36, 36), Color(243, 243, 243, 180), 2.4f);
+        if (!drawImageAssetTinted(canvas_, "status/notify_call", Rect(ix, 6, 36, 36),
+                                  Color(255, 255, 255, 185), true))
+            drawIcon(canvas_, Icon::Phone, Rect(ix, 6, 36, 36), Color(243, 243, 243, 180), 2.4f);
     }
 
     // Clock: SystemUI TextAppearance.StatusBar.Clock = 16dp, holo_blue_light.
@@ -302,18 +313,29 @@ void Shell::drawStatusBar(UI& ui) {
     const float clockW = cf->measure(clock);
     cf->drawRightCenter(canvas_, clock, right, Rect(0, 0, 720, 48), theme_.accent);
 
-    // Battery: vertical 24x36px stat_sys_battery (404040 outline, 3792b4 fill).
+    // Battery: exact AOSP xhdpi stat_sys_battery_* frame (24x36 px).
     const float bw = 24, bh = 36, by = 6;
     float batteryRight = right - clockW - 12;
     Rect batt(batteryRight - bw, by, bw, bh);
-    canvas_.fillRect(Rect(batt.x + 7, batt.y, 10, 4), Color::hex(0x404040));
-    canvas_.fillRoundRect(Rect(batt.x, batt.y + 4, bw, bh - 4), 2, Color::hex(0x161616));
-    canvas_.strokeRoundRect(Rect(batt.x, batt.y + 4, bw, bh - 4), 2, Color::hex(0x404040), 2);
-    float level = std::clamp((float)sys_.battery.state.level / 100.f, 0.f, 1.f);
-    Color fillCol = level <= 0.15f ? Color::hex(0xff4444) : Color::hex(0x3792b4);
-    float fillH = (bh - 10) * level;
-    if (fillH > 0.5f)
-        canvas_.fillRect(Rect(batt.x + 4, batt.bottom() - 3 - fillH, bw - 8, fillH), fillCol);
+    const int frames[] = {0, 15, 28, 43, 57, 71, 85, 100};
+    int levelPct = std::clamp(sys_.battery.state.level, 0, 100);
+    int frame = 0, bestDiff = 1000;
+    for (int f : frames) {
+        int d = std::abs(levelPct - f);
+        if (d < bestDiff) { bestDiff = d; frame = f; }
+    }
+    char battName[40];
+    std::snprintf(battName, sizeof(battName), "status/battery_%d", frame);
+    if (!drawImageAsset(canvas_, battName, batt, true)) {
+        canvas_.fillRect(Rect(batt.x + 7, batt.y, 10, 4), Color::hex(0x404040));
+        canvas_.fillRoundRect(Rect(batt.x, batt.y + 4, bw, bh - 4), 2, Color::hex(0x161616));
+        canvas_.strokeRoundRect(Rect(batt.x, batt.y + 4, bw, bh - 4), 2, Color::hex(0x404040), 2);
+        float level = std::clamp((float)levelPct / 100.f, 0.f, 1.f);
+        Color fillCol = level <= 0.15f ? Color::hex(0xff4444) : Color::hex(0x3792b4);
+        float fillH = (bh - 10) * level;
+        if (fillH > 0.5f)
+            canvas_.fillRect(Rect(batt.x + 4, batt.bottom() - 3 - fillH, bw - 8, fillH), fillCol);
+    }
 
     const auto& net = sys_.network.state();
     bool showLte = net.registered && !net.airplane;
@@ -332,16 +354,21 @@ void Shell::drawStatusBar(UI& ui) {
         lteRight -= w + 8;
     }
     const float sigRight = lteRight;
+    Rect sig(sigRight - 39, 6, 39, 36);
     if (net.airplane) {
-        drawIcon(canvas_, Icon::Airplane, Rect(sigRight - 34, 7, 32, 32),
-                 Color(243, 243, 243, 220), 2.2f);
+        if (!drawImageAsset(canvas_, "status/stat_sys_signal_flightmode", sig, true))
+            drawIcon(canvas_, Icon::Airplane, Rect(sigRight - 34, 7, 32, 32),
+                     Color(243, 243, 243, 220), 2.2f);
+    } else if (!net.registered) {
+        if (!drawImageAsset(canvas_, "status/stat_sys_signal_null", sig, true))
+            drawSignalWedge(canvas_, sig.inset(2), 0, false, net.dataEnabled, false);
     } else {
-        Rect sig(sigRight - 36, 8, 36, 34);
-        drawSignalWedge(canvas_, sig, net.signalBars, net.registered, net.dataEnabled, net.airplane);
-        if (!net.registered) {
-            canvas_.line(sig.x + 4, sig.y + 4, sig.right() - 4, sig.bottom() - 4,
-                         Color(0xff, 0x44, 0x44, 230), 2.5f);
-        }
+        int bars = std::clamp(net.signalBars, 0, 4);
+        char sigName[48];
+        std::snprintf(sigName, sizeof(sigName), "status/stat_sys_signal_%d%s", bars,
+                      net.dataEnabled ? "_fully" : "");
+        if (!drawImageAsset(canvas_, sigName, sig, true))
+            drawSignalWedge(canvas_, sig.inset(2), bars, true, net.dataEnabled, false);
     }
     canvas_.fillRect(Rect(0, 47, 720, 1), Color(255, 255, 255, 22));
 }
@@ -386,8 +413,9 @@ void Shell::drawShade(UI& ui) {
     dateFont->drawLeftCenter(canvas_, date, 32, Rect(0, 48, 720, 104), theme_.accent);
     // Quick settings sliders button follows the date (layout_toRightOf=date).
     Rect quick(32 + dateW + 10, 72, 56, 56);
-    drawQuickSettingsIcon(canvas_, Rect(quick.x + 8, quick.y + 8, 40, 40),
-                          theme_.accent.withAlpha(235), 3.0f);
+    if (!drawImageAsset(canvas_, "status/notify_quicksettings", quick, true))
+        drawQuickSettingsIcon(canvas_, Rect(quick.x + 8, quick.y + 8, 40, 40),
+                              theme_.accent.withAlpha(235), 3.0f);
     const bool full = open > 0.93f;
     if (ui.pointer.pressed && full && quick.inset(-10).contains(ui.pointer.x, ui.pointer.y)) {
         shadeOpen_ = false;
@@ -397,8 +425,14 @@ void Shell::drawShade(UI& ui) {
     // Clear all X at the right edge of the header.
     const int totalShown = (int)sys_.notifications.count();
     Rect clearBtn(648, 72, 56, 56);
-    Color clearCol = theme_.accent.withAlpha(totalShown > 0 ? 235 : 70);
-    drawIcon(canvas_, Icon::Close, Rect(clearBtn.x + 10, clearBtn.y + 10, 36, 36), clearCol, 5.0f);
+    if (totalShown > 0) {
+        if (!drawImageAsset(canvas_, "status/notify_clear", clearBtn, true))
+            drawIcon(canvas_, Icon::Close, Rect(clearBtn.x + 10, clearBtn.y + 10, 36, 36),
+                     theme_.accent.withAlpha(235), 5.0f);
+    } else {
+        drawIcon(canvas_, Icon::Close, Rect(clearBtn.x + 10, clearBtn.y + 10, 36, 36),
+                 theme_.accent.withAlpha(70), 5.0f);
+    }
     if (ui.pointer.pressed && full && totalShown > 0 &&
         clearBtn.inset(-6).contains(ui.pointer.x, ui.pointer.y)) {
         sys_.clearNotifications();

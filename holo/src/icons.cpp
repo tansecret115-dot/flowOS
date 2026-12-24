@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
+#include "holo/image.h"
 #include "holo/theme.h"
 
 namespace holo {
@@ -40,6 +42,20 @@ struct G {
         c.fillTriangle(X(x1), Y(y1), X(x2), Y(y2), X(x3), Y(y3), col);
     }
 };
+
+std::string gIconAssetDir;
+std::map<std::string, Image> gIconAssetCache;
+
+const Image* cachedIconAsset(const std::string& name) {
+    auto it = gIconAssetCache.find(name);
+    if (it != gIconAssetCache.end())
+        return it->second.ok() ? &it->second : nullptr;
+    Image im;
+    if (gIconAssetDir.empty() || !loadImage(gIconAssetDir + "/" + name + ".png", im))
+        im = Image{};
+    auto res = gIconAssetCache.emplace(name, std::move(im));
+    return res.first->second.ok() ? &res.first->second : nullptr;
+}
 
 Color mix(Color a, Color b, float t) { return Color::lerp(a, b, t); }
 
@@ -504,7 +520,31 @@ void drawIcon(Canvas& c, Icon icon, const Rect& box, Color color, float stroke) 
     }
 }
 
+void setIconAssetDirectory(const std::string& dir) {
+    gIconAssetDir = dir;
+    gIconAssetCache.clear();
+}
+
+bool drawImageAsset(Canvas& c, const std::string& name, const Rect& box, bool smooth) {
+    const Image* im = cachedIconAsset(name);
+    if (!im) return false;
+    c.blitScaled(im->pixels.data(), im->width, im->height, box, smooth);
+    return true;
+}
+
+bool drawImageAssetTinted(Canvas& c, const std::string& name, const Rect& box, Color tint,
+                          bool smooth) {
+    const Image* im = cachedIconAsset(name);
+    if (!im) return false;
+    c.blitScaledTinted(im->pixels.data(), im->width, im->height, box, tint, smooth);
+    return true;
+}
+
 void drawAppIcon(Canvas& c, const std::string& appId, const Rect& box) {
+    // Use the bundled AOSP Android 4.0.4 launcher drawable when available
+    // (phone, messaging, contacts, browser, calculator, clock, gallery, music,
+    // settings, camera); custom flowOS-only apps fall through to vector art.
+    if (drawImageAsset(c, appId, box)) return;
     G g(c, box, Color::hex(0xffffff), std::max(1.4f, box.w * 0.025f));
     if (appId == "phone") {
         appTile(g, Color::hex(0x7dc242), Color::hex(0x3f8f19));

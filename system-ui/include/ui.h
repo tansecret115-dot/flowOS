@@ -94,6 +94,9 @@ public:
 
     // Core immediate-mode interaction.
     bool tap(int id, const Rect& r);
+    // Tap handling for modal overlays (menus/dialogs) that must work even
+    // though appInputEnabled is false while an overlay is open.
+    bool overlayTap(int id, const Rect& r);
     bool longPress(int id, const Rect& r);
     bool pressedIn(const Rect& r) const;
     bool releasedIn(const Rect& r) const;

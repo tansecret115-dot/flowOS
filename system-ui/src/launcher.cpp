@@ -213,12 +213,18 @@ void Launcher::drawHomePage(UI& ui, int pageIndex, float ox) {
     ui.c.fillRoundRect(search, 4, Color(0, 0, 0, 110));
     ui.c.strokeRoundRect(search, 4, Color(255, 255, 255, 34), 1);
     ui.c.fillRect(Rect(search.x + 2, search.y + 2, search.w - 4, 1), Color(255, 255, 255, 18));
-    drawIcon(ui.c, Icon::Search, Rect(search.x + 20, search.y + 23, 34, 34),
-             Color(235, 240, 242, 220), 2.2f);
+    if (!drawImageAssetTinted(ui.c, "action/qsb_search",
+                              Rect(search.x + 20, search.y + 22, 36, 36),
+                              Color(255, 255, 255, 225)))
+        drawIcon(ui.c, Icon::Search, Rect(search.x + 20, search.y + 23, 34, 34),
+                 Color(235, 240, 242, 220), 2.2f);
     fonts_.regular(26)->draw(ui.c, "Search flowOS", search.x + 68, search.y + 51,
                              Color(255, 255, 255, 120));
-    drawIcon(ui.c, Icon::Mic, Rect(search.right() - 58, search.y + 22, 36, 36),
-             Color(235, 240, 242, 190), 2.0f);
+    if (!drawImageAssetTinted(ui.c, "action/qsb_voice",
+                              Rect(search.right() - 59, search.y + 22, 25, 36),
+                              Color(255, 255, 255, 205)))
+        drawIcon(ui.c, Icon::Mic, Rect(search.right() - 58, search.y + 22, 36, 36),
+                 Color(235, 240, 242, 190), 2.0f);
     if (interactive && ui.tap(UI::id("launcher.searchbar"), search)) {
         openSearch();
     }
@@ -356,7 +362,9 @@ void Launcher::drawDrawer(UI& ui) {
         if (canTap && ui.tap(UI::id("launcher.drawertab.") + i, r)) drawerTab_ = i;
     }
     Rect searchBtn(628, 56, 52, 52);
-    drawIcon(ui.c, Icon::Search, searchBtn.inset(8), Color(235, 240, 242, 210), 2.2f);
+    if (!drawImageAssetTinted(ui.c, "action/qsb_search", searchBtn.inset(9),
+                              Color(255, 255, 255, 215)))
+        drawIcon(ui.c, Icon::Search, searchBtn.inset(8), Color(235, 240, 242, 210), 2.2f);
     if (canTap && ui.tap(UI::id("launcher.drawersearch"), searchBtn)) {
         openSearch();
         return;

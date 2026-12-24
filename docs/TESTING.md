@@ -8,9 +8,9 @@ the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.3 MiB (Holo fidelity audit build) |
-| `build/initramfs.img.gz` | built, 6.9 MiB, executable bits verified inside archive |
-| `dist/flowOS-1.0-x86_64.iso` | rebuilt, 21 MiB, ISO-9660 bootable |
+| `build/flowd` static system server | built, 4.3 MiB (v1.0.4 audit build) |
+| `build/initramfs.img.gz` | built, 7.1 MiB, executable bits verified inside archive |
+| `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
 | `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` | 21 MiB gzip; tested demo snapshot |
 
@@ -31,14 +31,17 @@ contact sheets are in `docs/screenshots/verify/`.
 | SeekBar | Holo scrubber thumb: 60% `#33b5e5` halo with solid cyan centre; pressed rim style; verified in Settings Display/Sound and Music player |
 | Action-bar tabs | 48dp (96px) stacked row, `#111111` surface, full-width blue selected indicator, vertical dividers; verified Phone (3 tabs) and Clock (4 tabs) |
 | Navigation glyphs | Traced from SystemUI 160×96 xhdpi bitmaps: U-turn Back arrow, closed pentagon Home (no eaves), overlapping-sheet Recents; verified at 720p and 480p |
-| Lock screen layout | AOSP right-aligned thin clock/date/owner; MultiWave outer ring radius 270px at (360, 1098); camera target left, unlock target right; 108dp glowing handle; carrier bottom; verified initial, camera-active and unlock-active states |
+| AOSP drawables | Bundled unmodified AOSP 4.0.4 xhdpi PNGs: app launcher icons, `stat_sys_signal_*`, `stat_sys_battery_*`, notification icons, quick-settings/clear, action-bar, QSB, Settings preference glyphs and `ic_lockscreen_*` handle/targets; used on final build and visible in refreshed captures |
+| Lock screen layout | AOSP right-aligned thin clock/date/owner; MultiWave outer ring radius 270px at (360, 1098); real 216×216 AOSP handle and camera/unlock normal/activated target drawables; carrier bottom; verified initial, camera-active and unlock-active states |
 | Lock screen gestures | Drag handle right to unlock target → launcher; drag handle left to camera target → unlocks and opens Gallery; target snaps and glows while dragged; verified 720p and 480p |
 | Gallery albums scroll | Third ("Screenshots") album scrolls into view instead of being clipped under the nav bar; verified |
 | Clock alarm editor | AM/PM toggle, HOUR/MINUTE labels and steppers no longer overlap; selected AM/PM shows blue underline; verified 720p and 480p |
 | APK details layout | Details screen scrolls; Uninstall moved to end of scroll content so it no longer overlaps the permissions list; verified on the F-Droid demo disk |
 | Holo Dark vs Light audit | All theme-aware screens captured in both themes: every Settings page, People list/detail/edit/search/dialogs, Browser page/menu, File Manager browse/menu/properties, APK Installer, About flowOS; Phone, Messaging, Calculator, Clock, Gallery and Music confirmed to retain Holo Dark |
 | 480p matrix | All app roots plus Settings main/Wi-Fi/Wired/Mobile/Display, dropdown, theme dialog, shade, recents, power menu, OCR-free readable labels verified at 480×854; light and dark theme pages captured |
-| DPI scaling regression | 480p screenshots are 480×854 with the same logical layout; input coordinates stay logical (virtual-touch) and QMP pointer events were also validated at 480p |
+| 480p lower Settings | All lower secondary Settings pages captured at 480×854 in dark and light: Apps, App info, Security + dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone; all top Settings pages also captured at 480p light |
+| Modal overlay tap fix | Menu and dialog items now activate on release via `UI::overlayTap`; fixes confirmation dialogs opened from long-press menus being immediately dismissed by the still-pressed pointer (verified with File Manager Delete) |
+| DPI scaling regression | 480p screenshots are 480×854 with the same logical layout; input coordinates stay logical (virtual-touch) and QMP pointer events were also validated at 480p (ISO drag-unlock + cursor) |
 | Existing regression checks | Direct kernel/initramfs and BIOS ISO boot to the lock screen at 720p and 480p; lock ring unlock; launcher; drawer; shade; recents; power menu; Phone call log/contacts; calculation 7+5=12 and history; Messaging keyboard; Gallery viewer; Music player; File Manager; APK details |
 
 ## Functional verification (carried forward and rechecked)
@@ -60,7 +63,11 @@ contact sheets are in `docs/screenshots/verify/`.
 | Incoming call | Triggered via Settings → Simulation in the 720p test session; incoming call UI rendered with decline/answer controls |
 | Messaging keyboard | Thread compose field opened on-screen keyboard; period/colon/symbol layers used to type the HTTP probe URL and submit |
 | Calculator | 7 + 5 = 12; history screen listed `7+5` and `12` |
+| File Manager create/rename/delete | Created `zztest` via on-screen keyboard, renamed to `zzrenamed`, deleted through long-press menu → confirmation dialog; toast `Deleted zzrenamed` and row removed (720p and 480p) |
+| Clock timer expiry | 1-minute timer started, reached 00:00 with `Timer complete` + `Timer finished` toast, Reset returned to 05:00 |
+| Alarm firing | Alarm scheduled for next UTC minute displayed `SIMULATED ALARM` at 9:41; Dismiss returned to Clock alarm list |
 | APK inspector | Demo disk: F-Droid installed package opens scrollable details; manifest, permissions, DEX metadata and Uninstall button render |
+| APK uninstall | Uninstall from APK details → confirmation dialog → `APK uninstalled` toast; `/data/apps` verified empty in File Manager |
 | Persistent data | Demo disk (installed APK, messages, contacts) booted on final build without data migration issues |
 | Browser local pages | `flow://start` and links render, scroll and navigate |
 | Theme persistence | Holo Light selection persists in `/data/system/settings.txt`; lock/unlock retains it |
@@ -72,13 +79,13 @@ contact sheets are in `docs/screenshots/verify/`.
   and ringtone PCM output is not wired in 1.0. Host backend is `none`.
 - Android application execution. APKs are parsed and installed only; no
   Activity, View or Dalvik runtime. See `docs/APK_COMPAT.md`.
-- APK uninstall, file rename/delete and factory reset are implemented but were
-  not exercised end-to-end in this matrix run.
+- Factory data reset and APK install-from-file UI were not re-exercised after
+  the final build; uninstall, file create/rename/delete were.
 - HTTPS/TLS and JavaScript are not implemented in Browser; the HTTP probe is
   plain HTTP.
-- Alarm firing, timer expiry, automatic incoming SMS/call timers and snapshot
-  restore were not separately screenshot-tested; manual incoming call, LTE
-  drop/restore and active call were.
+- Alarm firing/dismissal and timer expiry were tested; alarm Snooze 5-minute
+  re-fire, automatic simulation timers (incoming SMS/call), and snapshot
+  restore were not separately screenshot-tested.
 - UEFI boot is not supported by the ISO. It is BIOS El Torito only because
   `mtools` is absent.
 - Headless VNC pointer events were unreliable for deterministic taps; the
@@ -86,10 +93,11 @@ contact sheets are in `docs/screenshots/verify/`.
   pointer events do route and produce the compositor cursor at both 720p and
   480p; the ISO tests used them for drag-unlock.
 - The 480p mode is a software-scaled 720 × 1280 layout; small text is softer.
-- Custom flowOS-only panels with no AOSP counterpart (simulation panels, media
-  album art, launcher widgets, About flowOS) remain original Holo
-  interpretations. Lower secondary Settings pages are captured in 720p dark
-  and light; 480p captures cover app roots and the core Settings/overlay set.
+- flowOS-only apps/widgets with no AOSP counterpart (File Manager, APK
+  Installer, About flowOS, simulation/carrier panel, People/Music widgets,
+  generated media art) remain original Holo-styled interpretations.
+- 480p now covers every Settings page in both themes plus all app roots and
+  core system overlays; long-tail modal sub-screens are verified at 720p.
 
 ## Useful commands
 
@@ -110,9 +118,8 @@ bash tools/run-iso-gui.sh 480p
 
 ## Screenshots
 
-Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`26`
-are refreshed from the final build, `27`–`31` document the new lock-target
-states, alarm editor and light dialogs, and `docs/screenshots/verify/` holds
-labelled contact sheets of the complete 720p dark, 720p light and 480p audit
-matrices. See [`SCREENSHOTS.md`](SCREENSHOTS.md) and
-[`VERIFICATION.md`](VERIFICATION.md).
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`36`
+are refreshed from the final build, and `docs/screenshots/verify/` holds
+labelled contact sheets of the complete 720p dark, 720p light, full 480p
+Settings/app and functional-path matrices. See [`SCREENSHOTS.md`](SCREENSHOTS.md)
+and [`VERIFICATION.md`](VERIFICATION.md).

@@ -49,6 +49,7 @@ std::string Shell::assetPath(const std::string& rel) const {
 }
 
 void Shell::init() {
+    holo::setIconAssetDirectory(assetPath("icons"));
     startMs_ = steadyNow();
     nowMs_ = startMs_;
     theme_ = Theme::get(sys_.settings.themeId());

@@ -179,9 +179,7 @@ void ApkInstallerApp::draw(UI& ui) {
         drawDetails(ui, current_, !current_.installed);
     } else {
         float y = 170;
-        c.fillRect(Rect(0, 144, 720, 84), Color(51, 181, 229, 20));
-        ui.font(22)->draw(c, "ANDROID 4.0 APK COMPATIBILITY · PARTIAL",
-                          184, 192, ui.theme.accent, 1.3f);
+        ui.sectionHeader("Android 4.0 APK compatibility · partial", 32, 160);
         y = 260;
         drawIcon(c, Icon::Download, Rect(324, y, 72, 72), ui.theme.accent, 2.4f);
         ui.font(27)->drawCenter(c, "Inspect an Android package", Rect(0, y + 92, 720, 40),

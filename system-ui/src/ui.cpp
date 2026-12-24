@@ -236,6 +236,28 @@ bool UI::tap(int id, const Rect& r) {
     return false;
 }
 
+bool UI::overlayTap(int id, const Rect& r) {
+    if (tapSuppressed_ || tapConsumed_) return false;
+    bool inside = r.contains(pointer.x, pointer.y);
+    if (pointer.pressed) {
+        if (inside) {
+            activeId_ = id;
+            tapConsumed_ = true;
+            if (pointer.released && !pointer.dragging) return true;
+        }
+        return false;
+    }
+    if (pointer.released) {
+        if (activeId_ == id && inside && !pointer.dragging && !tapSuppressed_) {
+            activeId_ = 0;
+            tapConsumed_ = true;
+            return true;
+        }
+        if (activeId_ == id) activeId_ = 0;
+    }
+    return false;
+}
+
 bool UI::longPress(int id, const Rect& r) {
     if (!appInputEnabled) return false;
     if (keyboardOpen_ && pointer.y >= keyboardTop()) return false;
@@ -258,6 +280,10 @@ void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
     // uses ab_solid_light_holo #dddddd -> #d2d2d2 with a soft drop shadow.
     // Action icons use the AOSP 50%-white / 40%-black asset alpha.
     const Color actionIcon = theme.dark ? Color(255, 255, 255, 128) : Color(0, 0, 0, 96);
+    // AOSP xhdpi action icons are pre-authored white at ~60% alpha (or grey/black
+    // for light bars); tinted reproductions use the same effective alpha.
+    const Color assetTint = theme.dark ? Color(255, 255, 255, 255)
+                                       : Color(0, 0, 0, 170);
     if (theme.dark) {
         c.fillRect(bar, theme.actionBar);
         c.fillRect(Rect(bar.x, bar.y, bar.w, 2), Color::hex(0x2d2d2d));
@@ -274,7 +300,9 @@ void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
     float titleX = 28;
     if (showUp) {
         Rect up(8, bar.y + 12, 76, bar.h - 24);
-        drawIcon(c, Icon::Back, Rect(up.x + 22, up.cy() - 17, 34, 34), actionIcon, 3.2f);
+        Rect ib(up.x + 22, up.cy() - 16, 32, 32);
+        if (!drawImageAsset(c, theme.dark ? "action/back_dark" : "action/back_light", ib))
+            drawIcon(c, Icon::Back, Rect(up.x + 22, up.cy() - 17, 34, 34), actionIcon, 3.2f);
         if (tap(id("actionbar.up"), up) && onUp) onUp();
         titleX = 70;
     }
@@ -289,10 +317,44 @@ void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
     for (auto it = actions.rbegin(); it != actions.rend(); ++it) {
         Rect box(rx - actionW, bar.y + 10, actionW, bar.h - 20);
         bool hit = false;
-        if (it->icon != Icon::None) {
+        if (it->icon == Icon::Overflow) {
+            Rect ib(box.cx() - 32, box.cy() - 32, 64, 64);
+            if (!drawImageAsset(c, theme.dark ? "action/overflow_dark" : "action/overflow_light", ib))
+                drawIcon(c, Icon::Overflow, box.inset(17), actionIcon, 2.6f);
+            hit = tap(id("actionbar.action") + (int)(rx * 31 + (int)it->icon), box);
+        } else if (it->icon != Icon::None) {
             Color col = it->enabled ? actionIcon : actionIcon.withAlpha(55);
-            hit = iconButton(id("actionbar.action") + (int)(rx * 31 + (int)it->icon),
-                             box, it->icon, col, 2.6f);
+            const char* asset = nullptr;
+            switch (it->icon) {
+                case Icon::Search: asset = "search"; break;
+                case Icon::Add: asset = "add"; break;
+                case Icon::Delete: asset = "delete"; break;
+                case Icon::Edit: asset = "edit"; break;
+                case Icon::Refresh: asset = "refresh"; break;
+                case Icon::History: asset = "history"; break;
+                case Icon::Info: asset = "info"; break;
+                case Icon::Phone: asset = "call"; break;
+                case Icon::Close: asset = "close"; break;
+                default: break;
+            }
+            if (asset) {
+                bool isDown = pointer.down && box.contains(pointer.x, pointer.y) && appInputEnabled;
+                if (isDown) {
+                    float rad = std::min(box.w, box.h) * 0.5f;
+                    c.fillCircle(box.cx(), box.cy(), rad * 0.92f, theme.accent.withAlpha(38));
+                }
+                Rect ib(box.cx() - 32, box.cy() - 32, 64, 64);
+                if (!drawImageAssetTinted(c, std::string("action/") + asset, ib,
+                                          it->enabled ? assetTint
+                                                      : (theme.dark ? Color(255, 255, 255, 80)
+                                                                    : Color(0, 0, 0, 60)))) {
+                    drawIcon(c, it->icon, box.inset(17), col, 2.6f);
+                }
+                hit = tap(id("actionbar.action") + (int)(rx * 31 + (int)it->icon), box);
+            } else {
+                hit = iconButton(id("actionbar.action") + (int)(rx * 31 + (int)it->icon),
+                                 box, it->icon, col, 2.6f);
+            }
         } else if (!it->label.empty()) {
             Rect lab(rx - 170, bar.y, 160, bar.h);
             medium(28)->drawRightCenter(c, it->label, lab.right(), lab,
@@ -769,7 +831,7 @@ void UI::drawDialog() {
         if (down) c.fillRect(br, theme.rowPressed);
         Color col = dialog_.buttons[i].enabled ? theme.textPrimary : theme.textDisabled;
         font(28)->drawCenter(c, dialog_.buttons[i].label, br, col);
-        if (pointer.pressed && br.contains(pointer.x, pointer.y) && dialog_.buttons[i].enabled) {
+        if (dialog_.buttons[i].enabled && overlayTap(id("dialog.button") + i, br)) {
             auto action = dialog_.buttons[i].action;
             closeDialog();
             if (action) action();
@@ -830,7 +892,7 @@ void UI::drawMenu() {
                  tx, row.cy() + 12, col);
         if (it.checked) drawIcon(c, Icon::Check, Rect(row.right() - 64, row.cy() - 18, 36, 36),
                                  theme.accent, 3.4f);
-        if (pointer.pressed && row.contains(pointer.x, pointer.y)) {
+        if (overlayTap(id("menu.item") + (int)i, row)) {
             auto action = it.action;
             closeMenu();
             if (action) action();

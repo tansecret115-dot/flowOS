@@ -336,6 +336,39 @@ void Canvas::blitTinted(const uint32_t* src, int sw, int sh, const Rect& dst, Co
     }
 }
 
+void Canvas::blitScaledTinted(const uint32_t* src, int sw, int sh, const Rect& dst, Color tint,
+                              bool smooth) {
+    Rect q = dst.intersect(clip_);
+    int dx0 = std::max(0, (int)std::floor(q.x));
+    int dy0 = std::max(0, (int)std::floor(q.y));
+    int dx1 = std::min(width_, (int)std::ceil(q.right()));
+    int dy1 = std::min(height_, (int)std::ceil(q.bottom()));
+    for (int y = dy0; y < dy1; y++) {
+        float fy = (y + 0.5f - dst.y) * sh / std::max(1.f, dst.h) - 0.5f;
+        for (int x = dx0; x < dx1; x++) {
+            float fx = (x + 0.5f - dst.x) * sw / std::max(1.f, dst.w) - 0.5f;
+            int aa = 0;
+            if (smooth) {
+                int x0 = (int)std::floor(fx), y0 = (int)std::floor(fy);
+                float tx = fx - x0, ty = fy - y0;
+                auto alphaAt = [&](int xx, int yy) -> float {
+                    xx = std::clamp(xx, 0, sw - 1); yy = std::clamp(yy, 0, sh - 1);
+                    return (float)((src[(size_t)yy * sw + xx] >> 24) & 255);
+                };
+                float a = alphaAt(x0, y0), b = alphaAt(x0 + 1, y0),
+                      c2 = alphaAt(x0, y0 + 1), d = alphaAt(x0 + 1, y0 + 1);
+                aa = (int)std::clamp(a * (1 - tx) * (1 - ty) + b * tx * (1 - ty) +
+                                     c2 * (1 - tx) * ty + d * tx * ty, 0.f, 255.f);
+            } else {
+                int sx = std::clamp((int)fx, 0, sw - 1), sy = std::clamp((int)fy, 0, sh - 1);
+                aa = (int)((src[(size_t)sy * sw + sx] >> 24) & 255);
+            }
+            int a = aa * tint.a / 255;
+            if (a) blendPixelRaw(pixels_[(size_t)y * width_ + x], tint.r, tint.g, tint.b, a);
+        }
+    }
+}
+
 void Canvas::pushClip(const Rect& r) {
     Rect n = r.intersect(clip_);
     clips_.push_back(clip_);

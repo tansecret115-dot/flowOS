@@ -113,8 +113,9 @@ translucent Holo blue selectors in both themes.
   vertical offset → wave centre (360, 1098) on 720×1280; 270 dp (540 px)
   diameter outer ring with 2 dp `#1affffff` stroke; target placement radius
   135 dp (270 px), hit radius 60 dp (120 px); camera target on the left,
-  unlock target on the right; glowing 108 dp handle ring with lock glyph;
-  activated targets become glowing white discs; carrier name at the bottom
+  unlock target on the right; real AOSP 216×216 px `ic_lockscreen_handle_*`
+  and `ic_lockscreen_{unlock,camera}_{normal,activated}` drawables; carrier
+  name at the bottom
 - Standard gutter: 32 px
 - Roboto weights: Regular, Medium, Bold, Light, Thin; all rasterized internally
 
@@ -147,14 +148,49 @@ translucent Holo blue selectors in both themes.
   blue category headers; Holo Light uses the real `ab_solid_light_holo` action
   bar with black title/actions and drop shadow
 - Holo keyboard with dark keys, blue Enter action key (white label), period key
-- Handset silhouette phone icon, incoming/outgoing/missed call glyphs and
-  end-call handset
+- AOSP Android 4.0.4 launcher icons for Phone, People, Messaging, Browser,
+  Calculator, Clock, Gallery, Music, Settings and Camera (bundled unmodified
+  AOSP xhdpi drawables, Apache 2.0); original Holo-styled tiles remain for
+  flowOS-only File Manager, APK Installer and About flowOS
+- AOSP status-bar/notification drawables (`stat_sys_signal_*`,
+  `stat_sys_battery_*`, `stat_sys_signal_flightmode/null`, `stat_notify_*`),
+  AOSP quick-settings/clear-all icons, action-bar and QSB icons, and AOSP
+  Settings preference glyphs for the matching rows
+- AOSP lock-screen handle and unlock/camera target drawables (normal and
+  activated), with vector fallbacks
 - Distinctive ICS navigation icons traced from SystemUI xhdpi bitmaps and
   AOSP 80 dp button spacing
 - AOSP ICS lock screen: right-aligned clock/date/owner, MultiWave outer ring,
   centre lock handle, camera and unlock targets with drag-snap activation
   (swipe right to unlock, swipe left for Camera)
 - Recents card stack, Holo device-options power menu, toasts
+
+## Bundled AOSP drawables
+
+To make the system surfaces match real Android 4.0.4 rather than approximations,
+unmodified AOSP `android-4.0.4_r2.1` xhdpi PNG drawables are bundled under
+`assets/icons/`:
+
+- `assets/icons/*.png` — launcher icons from AOSP Phone, Contacts, Mms, Browser,
+  Calculator, DeskClock, Gallery, Music, Settings and Camera.
+- `assets/icons/action/` — `ic_ab_back_holo_*`, `ic_menu_moreoverflow_*`,
+  search/add/delete/edit/refresh/history/info/call/close and Launcher2 QSB
+  search/voice icons.
+- `assets/icons/status/` — `stat_sys_signal_*` (0–4, fully/non-fully, flight
+  mode, null), `stat_sys_battery_*` frames, `stat_notify_*` / `stat_sys_*`
+  notification icons, and notification-shade quick-settings/clear-all icons.
+- `assets/icons/settings/` — monochrome AOSP `ic_settings_*` preference glyphs
+  (tinted to the active theme's secondary text colour).
+- `assets/icons/lock/` — `ic_lockscreen_handle_{normal,pressed}`,
+  `ic_lockscreen_{unlock,camera}_{normal,activated}`, kept at their native
+  216×216 px (108 dp) size.
+
+Licensing and provenance are recorded in `assets/icons/README-AOSP.txt`,
+`assets/licenses/Apache-2.0.txt` and `docs/CREDITS.md`. The flowOS-only apps
+(File Manager, APK Installer, About flowOS) and custom widgets (simulation
+carrier panel, People/Music widgets, media artwork) have no AOSP counterpart and
+remain original Holo-styled artwork. Custom advisory bands were replaced by AOSP
+`PreferenceCategory` headers (`14 sp` bold all-caps Holo blue, left aligned).
 
 ## App theming
 

@@ -1,33 +1,36 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-24. Build: final Holo fidelity audit (`build/flowd`,
+Validation date: 2026-12-24. Build: final v1.0.4 audit (`build/flowd`,
 `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
-`docs/screenshots/`; labelled contact sheets of every capture are in
+`docs/screenshots/`; labelled contact sheets of the final-build captures are in
 `docs/screenshots/verify/`:
 
 | Sheet | Contents |
 |---|---|
-| `720p-dark-system.png` | Lock screen (initial, camera target, unlock target), home, widgets page, app drawer, search, shade, power menu, theme dialog, recents |
-| `720p-dark-settings-1.png` | Settings main, Wi-Fi, Wired, Mobile, dropdown, Operators, APN, Carrier, Data usage, Sound, Display, Wallpaper, Storage, Battery, Apps, App info |
+| `720p-dark-system.png` | Lock screen initial / camera target / unlock target, home, widgets page, app drawer Apps/Widgets, search, shade, device-options power menu, theme dialog, recents |
+| `720p-dark-settings-1.png` | Settings main, Wi-Fi, Wired, Mobile, dropdown, Operators, APN, Carrier name, Data usage, Sound, Display, Wallpaper, Storage, Battery, Apps, App info |
 | `720p-dark-settings-2.png` | Security, Screen-lock dialog, Owner info, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone |
 | `720p-dark-apps-1.png` | People list/detail/edit/search, Browser + menu, File Manager browse/context/folder, APK Installer, About flowOS, Calculator main/result/history, Clock alarm editor, Gallery albums |
-| `720p-dark-apps-2.png` | Clock alarms/clock/stopwatch/timer, Gallery grid/viewer, Music library/player, Phone keypad/dialed/call log/contacts, Messaging list/new/thread |
-| `720p-system-themes.png` | Light lock/home/power/shade/recents/theme dialog/display/security dialog/delete dialog, Messaging keyboard, active and incoming calls, simulated LTE-loss shade |
-| `720p-light-settings-1.png` | Light Settings main + all top-level Settings pages (Wi-Fi through App info) |
+| `720p-dark-apps-2.png` | Clock alarms/clock/stopwatch/timer, Gallery grid/viewer, Music library/player, Phone keypad/dialed/active call/log/contacts, Messaging list/new/thread |
+| `720p-system-themes.png` | Light lock/home/power/shade/recents/theme dialog/display/security dialog/delete dialog and forced-dark Phone/Messaging/Calculator/Clock/Gallery/Music checks |
+| `720p-light-settings-1.png` | Light Settings main + all top-level pages (Wi-Fi through App info) |
 | `720p-light-settings-2.png` | Light Settings secondary pages (Security through About phone) |
 | `720p-light-apps.png` | Light People, Browser, File Manager (browse/menu/properties), APK Installer, About flowOS |
-| `720p-light-forced-dark.png` | Phone, Messaging, Calculator, Clock, Gallery and Music retaining Holo Dark while Holo Light is active |
-| `480p-dark-1.png`, `480p-dark-2.png` | 480×854 lock, home, overlays, Settings, and every app root (dark) |
-| `480p-light.png` | 480×854 light Display/theme dialog/Settings/Wi-Fi/Wired/Mobile/People/Browser/File Manager/APK/About/power menu/Messaging keyboard |
+| `480p-dark-1.png`, `480p-dark-2.png` | 480×854 lock, home, overlays, drawer, all app roots, Call log? / incoming call, recents |
+| `480p-dark-settings-lower.png` | 480p dark lower Settings pages: Apps, App info, Security + dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone |
+| `480p-light-settings-1.png` | 480p light Settings main, Display, theme dialog, Wi-Fi, Wired, Mobile, dropdown, Operators, APN, Carrier, Data usage, Sound, Storage, Battery, Wallpaper, Security |
+| `480p-light-settings-2.png` | 480p light Security dialog, Owner, Language, Backup, Date & time, Simulation, Test numbers, Power, About phone, Apps, App info |
+| `480p-light-apps.png` | 480p light People list/detail, power menu, Browser + menu, File Manager, APK Installer, About flowOS, Messaging keyboard |
+| `v104-functional-paths.png` | Timer running/complete/reset, alarm editor/scheduled/ringing/dismissed, File Manager new folder/rename/delete dialog/deleted, APK details/scrolled/uninstall dialog/uninstalled |
 
 ## Screen checklist
 
 Legend: ✓ = captured on the final build; `HD` = intentionally Holo Dark;
 `same` = system surface unaffected by app theme; `—` = not separately captured
-because the logical layout is identical at 2/3 scale (all such screens are
-captured at 720p dark and light).
+because the shared logical layout is verified at 720p and in the 480p captures
+listed above.
 
 | Screen | 720p Dark | 720p Light | 480p |
 |---|---|---|---|
@@ -46,33 +49,33 @@ captured at 720p dark and light).
 | Holo theme dialog | ✓ | ✓ | ✓ dark + light |
 | Soft keyboard (Messaging thread) | ✓ | HD | ✓ light |
 | Active call screen | ✓ | HD | — |
-| Incoming call screen | ✓ | HD | — |
+| Incoming call screen | ✓ | HD | ✓ dark |
 | Settings main | ✓ | ✓ | ✓ dark + light |
 | Settings → Wi-Fi | ✓ | ✓ | ✓ dark + light |
 | Settings → Wired network | ✓ | ✓ | ✓ dark + light |
 | Settings → Mobile network | ✓ | ✓ | ✓ dark + light |
 | Settings → Mobile preferred-network dropdown | ✓ | ✓ | ✓ light |
-| Settings → Network operators | ✓ | ✓ | — |
-| Settings → Access Point Names | ✓ | ✓ | — |
-| Settings → Carrier name | ✓ | ✓ | — |
-| Settings → Data usage | ✓ | ✓ | — |
-| Settings → Sound | ✓ | ✓ | — |
+| Settings → Network operators | ✓ | ✓ | ✓ light |
+| Settings → Access Point Names | ✓ | ✓ | ✓ light |
+| Settings → Carrier name | ✓ | ✓ | ✓ light |
+| Settings → Data usage | ✓ | ✓ | ✓ dark + light |
+| Settings → Sound | ✓ | ✓ | ✓ dark + light |
 | Settings → Display | ✓ | ✓ | ✓ dark + light |
-| Settings → Wallpaper picker | ✓ | ✓ | — |
-| Settings → Storage | ✓ | ✓ | — |
-| Settings → Battery | ✓ | ✓ | — |
-| Settings → Apps | ✓ | ✓ | — |
-| Settings → App info | ✓ | ✓ | — |
-| Settings → Security | ✓ | ✓ | — |
-| Settings → Screen-lock dialog | ✓ | ✓ | — |
-| Settings → Owner info | ✓ | ✓ | — |
-| Settings → Language & input | ✓ | ✓ | — |
-| Settings → Backup & reset | ✓ | ✓ | — |
-| Settings → Date & time | ✓ | ✓ | — |
-| Settings → Simulation | ✓ | ✓ | — |
-| Settings → Test numbers | ✓ | ✓ | — |
-| Settings → Power | ✓ | ✓ | — |
-| Settings → About phone | ✓ | ✓ | — |
+| Settings → Wallpaper picker | ✓ | ✓ | ✓ light |
+| Settings → Storage | ✓ | ✓ | ✓ dark + light |
+| Settings → Battery | ✓ | ✓ | ✓ dark + light |
+| Settings → Apps | ✓ | ✓ | ✓ dark + light |
+| Settings → App info | ✓ | ✓ | ✓ dark + light |
+| Settings → Security | ✓ | ✓ | ✓ dark + light |
+| Settings → Screen-lock dialog | ✓ | ✓ | ✓ dark + light |
+| Settings → Owner info | ✓ | ✓ | ✓ dark + light |
+| Settings → Language & input | ✓ | ✓ | ✓ dark + light |
+| Settings → Backup & reset | ✓ | ✓ | ✓ dark + light |
+| Settings → Date & time | ✓ | ✓ | ✓ dark + light |
+| Settings → Simulation | ✓ | ✓ | ✓ dark + light |
+| Settings → Test numbers | ✓ | ✓ | ✓ dark + light |
+| Settings → Power | ✓ | ✓ | ✓ dark + light |
+| Settings → About phone | ✓ | ✓ | ✓ dark + light |
 | People list | ✓ | ✓ | ✓ dark + light |
 | People detail | ✓ | ✓ | ✓ dark + light |
 | People edit | ✓ | ✓ | — |
@@ -85,8 +88,10 @@ captured at 720p dark and light).
 | File Manager context menu | ✓ | ✓ | — |
 | File Manager folder | ✓ | — | — |
 | File Manager properties | — | ✓ | — |
+| File Manager create/rename/delete | ✓ (480p final run) | ✓ | ✓ light |
 | APK Installer (empty) | ✓ | ✓ | ✓ dark + light |
 | APK Installer package details | ✓ (demo disk) | ✓ (demo disk) | — |
+| APK uninstall | ✓ (demo disk) | ✓ (demo disk) | — |
 | About flowOS | ✓ | ✓ | ✓ dark + light |
 | Calculator | ✓ | HD | ✓ dark |
 | Calculator result | ✓ | HD | — |
@@ -94,10 +99,10 @@ captured at 720p dark and light).
 | Clock Alarms | ✓ | HD | ✓ dark |
 | Clock analog | ✓ | HD | — |
 | Clock Stopwatch | ✓ | HD | — |
-| Clock Timer | ✓ | HD | — |
-| Clock Alarm editor | ✓ | HD | — |
+| Clock Timer | ✓ | HD | ✓ dark + functional light |
+| Clock Alarm editor | ✓ | HD | ✓ dark + functional light |
+| Clock alarm ringing / dismiss | ✓ | — | ✓ functional light |
 | Gallery albums | ✓ | HD | ✓ dark |
-| Gallery albums scrolled | ✓ (interactive scroll check) | HD | — |
 | Gallery grid | ✓ | HD | — |
 | Gallery viewer | ✓ | HD | — |
 | Music library | ✓ | HD | ✓ dark |
@@ -111,24 +116,32 @@ captured at 720p dark and light).
 | Messaging thread | ✓ | HD | ✓ dark |
 | Messaging thread + keyboard | ✓ | HD | ✓ light |
 
-## Behaviour checks on the final build
+## Final-build behaviour checks
 
-- AOSP source references were fetched from `android-4.0.4_r2.1` while auditing:
-  `themes.xml`, `styles.xml`, `colors.xml`, `dimens.xml`, `arrays.xml`,
-  `alert_dialog_holo.xml`, `popup_menu_item_layout.xml`,
-  `screen_action_bar.xml`, `keyguard_screen_tab_unlock.xml`,
-  `MultiWaveView.java`, `LockScreen.java`, and the xhdpi nav/lock/overflow/
-  switch/seekbar bitmaps.
-- Navigation glyphs were traced from `ic_sysbar_back/home/recent.png` (160×96
-  xhdpi) and rendered at the same 160×96 button size on the 96px nav bar.
-- Lock drag right unlocks; lock drag left activates the camera target, unlocks
-  and opens Gallery. The handle hides and the target turns into a glowing white
-  disc while snapped.
-- Browser HTTP probe (`http://10.0.2.2:8000/` via QEMU NAT) logged the Galaxy
-  Nexus 4.0.4 UA by default and `flowOSBrowser/1.0 (Holo)` after toggling
-  **Galaxy Nexus UA** off and tapping Reload.
-- BIOS ISO booted at 720×1280 and 480×854; both reached the lock screen, serial
-  reported DHCP `10.0.2.15`, and QMP pointer drag unlocked each resolution with
-  the compositor cursor visible.
-- Demo disk from v1.0.2 booted on the final build and opened the installed
-  F-Droid package in the new scrollable APK details view.
+| Check | Observed evidence |
+|---|---|
+| AOSP drawables | Launcher, status bar, notification shade, action bar, Settings glyphs and lock-screen handle/targets use unmodified AOSP 4.0.4 xhdpi PNGs (bundled under `assets/icons/`, Apache 2.0); verified in all final captures |
+| Lock screen drawables | Normal handle ring/glowing lock, camera and open-padlock targets, plus activated white discs via real `ic_lockscreen_*` assets; drag right unlocks, drag left opens Gallery |
+| Menu/dialog interaction fix | Modals now activate items via `UI::overlayTap` on release instead of press; this fixes confirmation dialogs opened from long-press popup menus (previously the dialog was immediately dismissed by the still-pressed pointer). Verified with File Manager Delete from context menu |
+| Timer | 1-minute timer set with `- 1 min`, started, expired at 00:00 with `Timer complete` and `Timer finished` toast, reset to 05:00 (`33-timer-complete.png`, `v104-functional-paths.png`) |
+| Alarm | Alarm created for the next UTC minute; fired at 9:41 with full-screen `SIMULATED ALARM`; Dismiss returned to Clock alarms (`34-alarm-ringing.png`, `v104-functional-paths.png`) |
+| File Manager | Created `zztest` via AOSP Holo soft keyboard, renamed to `zzrenamed`, deleted with confirmation dialog, verified `Deleted zzrenamed` toast and removed row (`36-file-delete-dialog.png`, `v104-functional-paths.png`) |
+| APK uninstall | Demo disk F-Droid package uninstalled from scrollable details; confirmation dialog accepted; toast `APK uninstalled`; `/data/apps` empty in File Manager (`35-apk-uninstall-dialog.png`, `v104-functional-paths.png`) |
+| Incoming call | Simulated call triggered from Settings → Simulation; incoming call screen with Decline/Answer rendered at 720p and 480p (`32-incoming-call.png`) |
+| LTE loss / restore | Drop signal produced no-service status icons and `No service · simulated LTE` notification/shade; restore returned LTE (`08-simulated-lte-loss.png`) |
+| HTTP + UA spoof | Browser loaded `http://10.0.2.2:8000/` through QEMU NAT; probe logged the Android 4.0.4 Galaxy Nexus UA by default and `flowOSBrowser/1.0 (Holo)` after toggling **Galaxy Nexus UA** off and reloading (`22-http-browser.png`) |
+| BIOS ISO 720p | Final ISO booted GRUB → kernel → lock screen, DHCP `10.0.2.15`; QMP absolute pointer drag unlocked to launcher with cursor visible (`23-mouse-cursor.png`) |
+| BIOS ISO 480p | Final ISO booted at 480×854 (`480p display 480x854, logical 720x1280 (scaled)`), DHCP `10.0.2.15`, QMP drag unlocked to scaled launcher with cursor visible |
+| Demo disk compatibility | v1.0.2 demo disk booted on the final build; F-Droid details and uninstall worked |
+
+## Remaining limits
+
+- Screens not separately captured at 480p are the long-tail modal/secondary
+  screens whose shared logical layout is verified at 720p; all Settings pages
+  (top and lower) are captured at 480p in both themes, plus all app roots.
+- flowOS-only apps/widgets without AOSP counterparts (File Manager, APK
+  Installer, About flowOS, simulation/carrier panel, People/Music widgets,
+  generated media art) remain original Holo-styled work.
+- Alarm Snooze (5 min) re-fire, automatic simulation timers, APK install UI,
+  and factory reset were not separately re-exercised after the final build;
+  the core alarm fire/dismiss, timer expiry, uninstall and file workflows were.

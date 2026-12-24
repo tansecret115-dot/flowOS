@@ -19,6 +19,10 @@ enum class Icon {
     Grid, List, Sort, Favorite, Account, ArrowUp, ArrowDown, FlowLogo
 };
 
+void setIconAssetDirectory(const std::string& dir);
+bool drawImageAsset(Canvas& c, const std::string& name, const Rect& box, bool smooth = true);
+bool drawImageAssetTinted(Canvas& c, const std::string& name, const Rect& box, Color tint,
+                          bool smooth = true);
 void drawIcon(Canvas& c, Icon icon, const Rect& box, Color color, float stroke = 0);
 // Richer launcher icon. appId matches the flowOS application id.
 void drawAppIcon(Canvas& c, const std::string& appId, const Rect& box);

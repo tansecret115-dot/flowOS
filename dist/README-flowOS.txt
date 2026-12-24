@@ -1,34 +1,34 @@
-flowOS 1.0.3 - release assets
+flowOS 1.0.4 - release assets
 =============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.3
+What's new in 1.0.4
 -------------------
 
-- AOSP Android 4.0.4 lock screen: right-aligned thin clock/date/owner,
-  MultiWave outer ring and centre lock handle, camera (left) and unlock (right)
-  drag targets with snap/glow states. Swipe right to unlock; swipe left to
-  unlock and open Gallery.
-- Navigation glyphs traced from the SystemUI 160x96 xhdpi bitmaps (U-turn Back,
-  closed pentagon Home, overlapping-sheet Recents) at AOSP 80dp spacing.
-- Holo Light now uses the real Theme.Holo.Light solid action bar
-  (ab_solid_light_holo #dddddd, black title/icons, drop shadow).
-- AlertDialogs match AOSP metrics: 64dp title area, 22sp Holo-blue title, 2dp
-  divider, 18sp message, 48dp full-width equal-weight borderless buttons.
-- Popup/overflow menus: 18sp labels, 48dp rows, 250dp panels (#303030/#ffffff).
-- 48dp stacked action-bar tabs with full-width blue selected indicator and
-  vertical dividers; Holo scrubber-halo SeekBars; 50%-white/40%-black action
-  bar icon alpha.
-- Fixed Clock alarm-editor overlap, Gallery albums clipping (now scrollable),
-  and APK details/Uninstall overlap (details now scroll).
-- Refreshed 720p/480p screenshots and added full screen verification sheets in
-  docs/screenshots/verify/ plus docs/VERIFICATION.md (720p dark, 720p light,
-  480p matrix).
-- Real QEMU NAT networking, HTTP+Galaxy Nexus UA verification, 720p/480p boot
-  modes, mouse cursor at 720p/480p, and soft-keyboard symbol layers remain
-  included.
+- Bundled unmodified AOSP Android 4.0.4 xhdpi drawables (Apache 2.0):
+  launcher icons for Phone, People, Messaging, Browser, Calculator, Clock,
+  Gallery, Music, Settings and Camera; status-bar signal/battery frames;
+  notification icons; quick-settings/clear-all icons; action-bar and launcher
+  search/voice icons; Settings preference glyphs; and real lock-screen handle,
+  unlock and camera target drawables.
+- Custom tinted notice bands in Wired network, Mobile network, Simulation and
+  APK Installer replaced with AOSP PreferenceCategory headers.
+- Fixed modal overlay activation: popup-menu items and dialog buttons act on
+  release via UI::overlayTap, so confirmation dialogs opened from long-press
+  menus (e.g. File Manager Delete) stay open and work.
+- Captured every Settings page at 480p in both Holo Dark and Holo Light, plus
+  all 480p app roots and core overlays; refreshed the full 720p dark/light
+  screenshot matrices and docs/VERIFICATION.md.
+- Exercised remaining paths on the final build: alarm firing/dismissal,
+  1-minute timer expiry/reset, File Manager create/rename/delete, APK uninstall
+  on the demo disk, incoming call, LTE drop/restore and HTTP Galaxy Nexus UA
+  probe + toggle.
+- All 1.0.3 fidelity features remain: AOSP MultiWave lock screen, traced nav
+  glyphs, real Holo Light action bar, AOSP-proportioned AlertDialogs, 18sp/48dp
+  menus, 48dp tabs, scrubber seekbars, Gallery/APK scrolling, 720p/480p boot
+  modes, real QEMU NAT networking and Galaxy Nexus Android 4.0.4 user agent.
 
 Assets
 ------
@@ -53,7 +53,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0, 1.0.1 and 1.0.2 data disks are compatible.
+Existing 1.0, 1.0.1, 1.0.2 and 1.0.3 data disks are compatible.
 
 Display modes
 -------------

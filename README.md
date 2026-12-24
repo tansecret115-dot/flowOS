@@ -52,13 +52,17 @@ Validated in QEMU/KVM:
   Setting rows, AOSP-proportioned AlertDialogs (64dp title area, 22sp blue
   title, 2dp divider, 48dp equal-width button bar), 18sp/48dp popup menus,
   48dp AOSP action-bar tabs, 52dp shade header with sliders/clear-X icons,
-  vertical battery, triangular signal wedge, blue status-bar clock, nav glyphs
-  traced from SystemUI xhdpi bitmaps, and an AOSP MultiWave lock screen with
-  right-aligned clock and camera/unlock drag targets.
+  real AOSP xhdpi app/status/action/Settings/lock drawables (Apache 2.0),
+  blue status-bar clock, nav glyphs traced from SystemUI bitmaps, and an AOSP
+  MultiWave lock screen with right-aligned clock and camera/unlock drag
+  targets.
 - Action-bar callbacks work for overflow, search, add, save, reload and delete
   controls.
 - Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 user agent, with a
   persistent overflow-menu toggle back to `flowOSBrowser/1.0 (Holo)`.
+- Functional path checks on the final build: alarm firing/dismissal, 1-minute
+  timer expiry/reset, File Manager create/rename/delete with confirm dialog,
+  APK uninstall, incoming/active calls, LTE drop/restore and HTTP UA probe.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
@@ -112,10 +116,11 @@ than generic dark-blue styling. See [`docs/HOLO.md`](docs/HOLO.md) for the token
 table and source files, and [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the
 screen-by-screen 720p/480p verification matrix. Highlights:
 
-- Dark `#222222` action bars with top highlight, 3px `#33b5e5` divider and 50%
-  white action icons; Holo Light uses the real `#dddddd` `ab_solid_light_holo`
-  action bar with black title/icons and drop shadow; 18sp Roboto Medium titles,
-  chevron up affordance and three-square overflow icon.
+- Dark `#222222` action bars with top highlight, 3px `#33b5e5` divider and AOSP
+  action-bar drawables; Holo Light uses the real `#dddddd`
+  `ab_solid_light_holo` action bar with black title/icons and drop shadow;
+  18sp Roboto Medium titles, AOSP chevron up indicator and three-square
+  overflow icon.
 - AOSP `#f3f3f3`/`#bebebe` dark-theme text and `#000000`/`#323232` light-theme
   text; `#33b5e5`/`#0099cc` blue accents; translucent blue list press/selection.
 - Holo 2dp-radius switch tracks with slanted parallelogram thumbs
@@ -128,14 +133,23 @@ screen-by-screen 720p/480p verification matrix. Highlights:
   indicator and vertical dividers; 52dp notification-shade header with blue
   date, quick-settings sliders and clear-all X, 2dp blue rule and 65dp
   notification rows with large icons.
-- AOSP SystemUI status/nav bar conventions: vertical battery, triangular signal
-  wedge, muted 18dp notification icons, 16dp blue clock; 80dp nav buttons at
-  centers 160/360/560 with glyphs traced from the AOSP xhdpi bitmaps (curved
-  back arrow, closed pentagon house, overlapping sheets).
+- AOSP SystemUI status/nav bar conventions: real AOSP `stat_sys_signal_*`,
+  `stat_sys_battery_*` and notification drawables, muted 18dp notification
+  icons, 16dp blue clock; 80dp nav buttons at centers 160/360/560 with glyphs
+  traced from the AOSP xhdpi bitmaps (curved back arrow, closed pentagon
+  house, overlapping sheets).
 - AOSP ICS lock screen: right-aligned thin clock/date/owner, MultiWave outer
-  ring and glowing lock handle, camera (left) and unlock (right) targets that
-  snap and light up while dragging; swipe right to unlock, swipe left to open
-  Gallery.
+  ring, real AOSP `ic_lockscreen_handle_*` and unlock/camera target drawables
+  (normal and glowing activated discs); swipe right to unlock, swipe left to
+  open Gallery.
+- Bundled AOSP Android 4.0.4 drawables: launcher icons for Phone, People,
+  Messaging, Browser, Calculator, Clock, Gallery, Music, Settings and Camera;
+  Settings preference glyphs; action-bar and Quick Search Bar icons; status,
+  notification, lock-screen and power/clear icons. All under Apache 2.0
+  (`assets/icons/README-AOSP.txt`); flowOS-only apps/widgets retain original
+  Holo-styled artwork.
+- AOSP PreferenceCategory styling replaces flowOS tinted notice bands in
+  Wired network, Mobile network, Simulation and APK Installer.
 - Holo spinner/dropdown, underlined text fields with end ticks and blue focus.
 - Stock-ICS app theming split: Settings, People, Browser pages, APK Installer,
   File Manager and About follow Holo Dark/Light; Phone, Messaging, Calculator,
@@ -274,8 +288,8 @@ Major pieces:
   Gallery, Music, File Manager, APK Installer, About.
 - `compatibility/apk/` – ZIP/APK, AXML manifest and DEX metadata parser plus
   persistent installation.
-- `assets/` – original flowOS logo/wallpapers/gallery art, Roboto, offline
-  browser pages.
+- `assets/` – original flowOS logo/wallpapers/gallery art, bundled Apache-2.0
+  AOSP 4.0.4 icons, Roboto, offline browser pages.
 - `vm/` – QEMU configuration, data disk, demo snapshot, logs.
 - `docs/` – architecture, Holo, telephony, APK support, VM, tests, status.
 
@@ -336,14 +350,18 @@ directory is used.
 - [`docs/STATUS.md`](docs/STATUS.md)
 - [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
+- [`docs/VERIFICATION.md`](docs/VERIFICATION.md)
 - [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md)
 - [`docs/CREDITS.md`](docs/CREDITS.md)
 
 ## Credits and licenses
 
 flowOS source, logo and original artwork were developed for this project.
-Roboto is licensed under Apache 2.0 (`assets/licenses/Roboto-LICENSE.txt`).
-stb image/truetype headers are public domain. miniz is public-domain/MIT
+Bundled AOSP Android 4.0.4 launcher/status/action/Settings/lock drawables are
+Copyright Google / The Android Open Source Project under Apache 2.0
+(`assets/icons/README-AOSP.txt`, `assets/licenses/Apache-2.0.txt`). Roboto is
+licensed under Apache 2.0 (`assets/licenses/Roboto-LICENSE.txt`). stb
+image/truetype headers are public domain. miniz is public-domain/MIT
 (`third_party/miniz/LICENSE`). The F-Droid APK under `tests/apks/` is a GPLv3
 test fixture and is not included in the OS image. Android, Galaxy Nexus and Holo
 are referenced as design history; no Google or Samsung proprietary binaries are

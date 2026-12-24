@@ -29,6 +29,30 @@ std::string fmtBytes(int64_t b) {
     return buf;
 }
 Color rowAccent(UI& ui) { return ui.theme.accent; }
+
+// AOSP Settings xhdpi preference icons (white glyphs tinted to the theme's
+// secondary text colour); custom flowOS-only entries fall back to vectors.
+void settingsGlyph(UI& ui, Icon icon, const Rect& box, Color col) {
+    const char* name = nullptr;
+    switch (icon) {
+        case Icon::Wifi: name = "settings/wireless"; break;
+        case Icon::Data: name = "settings/data_usage"; break;
+        case Icon::Volume: name = "settings/sound"; break;
+        case Icon::Brightness: name = "settings/display"; break;
+        case Icon::Storage: name = "settings/storage"; break;
+        case Icon::Battery: name = "settings/battery"; break;
+        case Icon::Apps: name = "settings/applications"; break;
+        case Icon::Shield: name = "settings/security"; break;
+        case Icon::Language: name = "settings/language"; break;
+        case Icon::Backup: name = "settings/backup"; break;
+        case Icon::Clock: name = "settings/date_time"; break;
+        case Icon::About: name = "settings/about"; break;
+        case Icon::Power: name = "settings/phone_idle"; break;
+        default: break;
+    }
+    if (name && drawImageAssetTinted(ui.c, name, box.inset(2), col, true)) return;
+    drawIcon(ui.c, icon, box, col);
+}
 }  // namespace
 
 void SettingsApp::go(Screen s) {
@@ -81,7 +105,7 @@ bool SettingsApp::row(UI& ui, float y, Icon icon, const std::string& title,
     bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y);
     if (selected) ui.c.fillRect(r, ui.theme.rowSelected);
     else if (down) ui.c.fillRect(r, ui.theme.rowPressed);
-    drawIcon(ui.c, icon, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
+    settingsGlyph(ui, icon, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
     ui.font(36)->draw(ui.c, title, 100, y + 46, ui.theme.textPrimary);
     if (!summary.empty())
         ui.font(28)->draw(ui.c, ui.font(28)->ellipsize(summary, 472), 100, y + 80,
@@ -98,7 +122,7 @@ void SettingsApp::toggleRow(UI& ui, float y, Icon icon, const std::string& title
     bool val = shell().system().settings.getBool(setting, def);
     bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y);
     if (down) ui.c.fillRect(r, ui.theme.rowPressed);
-    drawIcon(ui.c, icon, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
+    settingsGlyph(ui, icon, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
     ui.font(36)->draw(ui.c, title, 100, y + 46, ui.theme.textPrimary);
     if (!summary.empty())
         ui.font(28)->draw(ui.c, ui.font(28)->ellipsize(summary, 388), 100, y + 80,
@@ -274,9 +298,7 @@ void SettingsApp::drawWiredNetwork(UI& ui) {
     auto& sys = shell().system();
     const auto link = sys.hostNetwork.state();
     actionBar(ui, "Wired network", true);
-    c.fillRect(Rect(0, 144, 720, 76), Color(51, 181, 229, 20));
-    ui.font(22)->drawCenter(c, "REAL QEMU NAT LINK · NOT SIMULATED LTE",
-                            Rect(0, 144, 720, 76), ui.theme.accent);
+    ui.sectionHeader("Real QEMU NAT link · not simulated LTE", 32, 160);
     float y = ui.beginScroll(UI::id("settings.wired.scroll"), Rect(0, 228, 720, 956), 1320, 0);
     ui.sectionHeader("WIRED CONNECTION", 32, y);
     y += 46;
@@ -357,9 +379,7 @@ void SettingsApp::drawMobileNetwork(UI& ui) {
     Canvas& c = ui.c;
     auto& sys = shell().system();
     actionBar(ui, "Mobile network", true);
-    c.fillRect(Rect(0, 144, 720, 76), Color(51, 181, 229, 20));
-    ui.font(22)->drawCenter(c, "SIMULATED LTE NETWORK · NO REAL CARRIER SERVICE",
-                            Rect(0, 144, 720, 76), ui.theme.accent);
+    ui.sectionHeader("Simulated LTE network · no real carrier service", 32, 160);
     float y = ui.beginScroll(UI::id("settings.mobile.scroll"), Rect(0, 228, 720, 956), 1240, 0);
     auto& net = sys.network.state();
     ui.sectionHeader("Preferred network", 32, y);
@@ -565,7 +585,9 @@ void SettingsApp::drawDataUsage(UI& ui) {
     auto& net = sys.network.state();
     bool on = net.dataEnabled;
     Rect sw(500, 180, 192, 58);
-    drawIcon(c, Icon::Data, Rect(32, 158, 52, 52), ui.theme.accent, 2.2f);
+    if (!drawImageAssetTinted(c, "settings/data_usage", Rect(30, 156, 56, 56),
+                              ui.theme.accent, true))
+        drawIcon(c, Icon::Data, Rect(32, 158, 52, 52), ui.theme.accent, 2.2f);
     ui.font(34)->draw(c, "Mobile data", 104, 192, ui.theme.textPrimary);
     ui.font(27)->draw(c, "Simulated LTE data", 104, 224, ui.theme.textSecondary);
     bool nv = on;
@@ -687,7 +709,7 @@ void SettingsApp::drawDisplay(UI& ui) {
     y += 100;
     int timeout = sys.settings.getInt("screen_timeout", 60);
     ui.font(34)->draw(c, "Sleep", 100, y + 45, ui.theme.textPrimary);
-    drawIcon(c, Icon::Clock, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
+    settingsGlyph(ui, Icon::Clock, Rect(28, y + 25, 48, 48), ui.theme.textSecondary);
     ui.font(27)->drawRightCenter(c, timeout >= 120 ? "2 minutes" : std::to_string(timeout) + " seconds",
                                  648, Rect(0, y + 28, 720, 40), ui.theme.textSecondary);
     drawIcon(c, Icon::ChevronRight, Rect(672, y + 37, 26, 26), ui.theme.textSecondary, 2);
@@ -1087,9 +1109,7 @@ void SettingsApp::drawSimulation(UI& ui) {
     auto& sys = shell().system();
     actionBar(ui, "Simulation", true);
     float y = 150;
-    ui.c.fillRect(Rect(0, 144, 720, 80), Color(51, 181, 229, 20));
-    ui.font(22)->drawCenter(ui.c, "FLOWOS TELEPHONY SIMULATION · NOT A REAL CARRIER",
-                            Rect(0, 144, 720, 80), ui.theme.accent);
+    ui.sectionHeader("FlowOS telephony simulation · not a real carrier", 32, 160);
     y = 250;
     toggleRow(ui, y, Icon::Message, "Automatic incoming SMS",
               "Receive a simulated message every few minutes", "sim_incoming_sms", false);
