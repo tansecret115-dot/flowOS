@@ -52,6 +52,8 @@ bool ClockApp::onBack() {
 }
 
 void ClockApp::draw(UI& ui) {
+    // Holo Clock (desk clock/alarms) uses dark surfaces with blue accents.
+    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
     Canvas& c = ui.c;
     c.clear(ui.theme.window);
     if (editing_) { drawAlarmEditor(ui); return; }
@@ -118,11 +120,11 @@ void ClockApp::drawAlarms(UI& ui) {
         ui.font(21)->draw(c, a.label, 32, y + 94,
                           a.enabled ? ui.theme.textSecondary : ui.theme.textDisabled);
         bool val = a.enabled;
-        Rect sw(578, y + 32, 100, 42);
+        Rect sw(496, y + 27, 192, 58);
         if (ui.switchControl(UI::id("clock.alarm.sw.") + a.id, sw, val)) {
             alarms.setEnabled(a.id, val);
         }
-        if (ui.tap(UI::id("clock.alarm.row.") + a.id, Rect(0, y, 550, 112))) {
+        if (ui.tap(UI::id("clock.alarm.row.") + a.id, Rect(0, y, 488, 112))) {
             edit_ = a;
             editLabel_ = a.label;
             editing_ = true;
@@ -316,7 +318,7 @@ void ClockApp::drawAlarmEditor(UI& ui) {
     ui.textField(UI::id("clock.edit.label"), Rect(70, 676, 580, 64), editLabel_, "Alarm label");
     bool en = edit_.enabled;
     ui.font(24)->draw(c, "Enabled", 70, 818, ui.theme.textPrimary);
-    if (ui.switchControl(UI::id("clock.edit.enabled"), Rect(556, 786, 100, 42), en))
+    if (ui.switchControl(UI::id("clock.edit.enabled"), Rect(488, 786, 192, 58), en))
         edit_.enabled = en;
     ui.font(19)->draw(c, "Alarms are simulated and use the flowOS clock.", 70, 900,
                       ui.theme.textSecondary);

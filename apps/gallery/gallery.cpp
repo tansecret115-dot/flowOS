@@ -53,6 +53,8 @@ bool GalleryApp::onBack() {
 }
 
 void GalleryApp::draw(UI& ui) {
+    // Stock ICS Gallery is a dark Holo surface for image viewing.
+    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
     Canvas& c = ui.c;
     auto& sys = shell().system();
     c.clear(ui.theme.window);

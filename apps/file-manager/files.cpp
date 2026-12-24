@@ -173,7 +173,7 @@ void FilesApp::draw(UI& ui) {
                                      Rect(0, 346, 720, 40), ui.theme.textPrimary);
         c.fillRect(Rect(32, 400, 656, 1), ui.theme.divider);
         ui.font(19)->draw(c, "Stored in the VM's persistent /data disk.", 32, 460,
-                          Color(255, 255, 255, 90));
+                          ui.theme.textSecondary);
     }
     (void)sys;
 }
@@ -212,7 +212,7 @@ void FilesApp::drawBrowse(UI& ui) {
         sub += " · " + formatRelative(e.mtime * 1000, sys.epochMs());
         ui.font(18)->draw(c, sub, 96, y + 76, ui.theme.textSecondary);
         drawIcon(c, e.dir ? Icon::ChevronRight : Icon::File, Rect(672, y + 38, 24, 24),
-                 Color(255, 255, 255, 70), 2);
+                 ui.theme.textSecondary.withAlpha(160), 2);
         c.fillRect(Rect(28, y + 99, 664, 1), ui.theme.divider);
         std::string full = path_ + "/" + e.name;
         if (ui.tap(UI::id("files.entry.") + i * 61 + UI::id(path_), row)) {
@@ -257,7 +257,7 @@ void FilesApp::drawBrowse(UI& ui) {
     int64_t free = sys.store.diskFree();
     ui.font(16)->drawRightCenter(c, std::to_string((total - free) / (1024 * 1024)) + " MB used · " +
                                  std::to_string(free / (1024 * 1024)) + " MB free",
-                                 692, Rect(0, 1140, 720, 24), Color(255, 255, 255, 70));
+                                 692, Rect(0, 1140, 720, 24), ui.theme.textSecondary.withAlpha(160));
 }
 
 void FilesApp::drawViewer(UI& ui) {
@@ -272,7 +272,7 @@ void FilesApp::drawViewer(UI& ui) {
             c.blitScaled(viewerImage_.pixels.data(), viewerImage_.width, viewerImage_.height,
                          Rect((720 - w) / 2, 144 + (1040 - h) / 2, w, h));
         }
-        ui.font(18)->draw(c, viewerPath_, 32, 1150, Color(255, 255, 255, 90));
+        ui.font(18)->draw(c, viewerPath_, 32, 1150, ui.theme.textSecondary);
         return;
     }
     ui.font(18)->draw(c, viewerPath_, 32, 168, ui.theme.textSecondary);

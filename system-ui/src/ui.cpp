@@ -253,43 +253,57 @@ bool UI::longPress(int id, const Rect& r) {
 
 void UI::actionBar(const Rect& bar, const std::string& title, bool showUp,
                    const std::vector<ActionItem>& actions, std::function<void()> onUp) {
-    c.gradientV(bar, theme.actionBarTop, theme.actionBarBottom);
+    // AOSP ab_solid_dark_holo: flat #222222, 1dp top highlight #2d2d2d.
+    // ab_transparent_dark_holo adds the 1.5dp holo_blue_light divider.
+    c.fillRect(bar, theme.actionBar);
+    c.fillRect(Rect(bar.x, bar.y, bar.w, 2), Color::hex(0x2d2d2d));
     float titleX = 28;
     if (showUp) {
-        Rect up(12, bar.y + 12, 72, bar.h - 24);
-        drawIcon(c, Icon::Back, Rect(up.x + 18, up.cy() - 19, 40, 38), theme.actionBarText, 2.8f);
+        Rect up(8, bar.y + 12, 76, bar.h - 24);
+        drawIcon(c, Icon::Back, Rect(up.x + 22, up.cy() - 17, 34, 34), theme.actionBarText, 3.2f);
         if (tap(id("actionbar.up"), up) && onUp) onUp();
-        titleX = 78;
+        titleX = 70;
     }
-    Font* f = font(32);
-    if (f) f->draw(c, f->ellipsize(title, bar.w - titleX - 24 - actions.size() * 76),
-                   titleX, bar.y + bar.h * 0.5f + 11, theme.actionBarText);
-    float rx = bar.right() - 16;
+    const float actionW = 84;
+    Font* f = medium(36);
+    if (f) {
+        f->drawLeftCenter(c, f->ellipsize(title, bar.w - titleX - 24 - actions.size() * actionW),
+                          titleX, bar, theme.actionBarText);
+    }
+    float rx = bar.right() - 8;
+    std::function<void()> triggered;
     for (auto it = actions.rbegin(); it != actions.rend(); ++it) {
-        Rect box(rx - 64, bar.y + 12, 64, bar.h - 24);
+        Rect box(rx - actionW, bar.y + 10, actionW, bar.h - 20);
+        bool hit = false;
         if (it->icon != Icon::None) {
             Color col = it->enabled ? theme.actionBarText : theme.actionBarTextSecondary;
-            iconButton(id("actionbar.action") + (int)(rx * 31 + (int)it->icon), box, it->icon, col, 2.2f);
+            hit = iconButton(id("actionbar.action") + (int)(rx * 31 + (int)it->icon),
+                             box, it->icon, col, 2.6f);
         } else if (!it->label.empty()) {
-            Rect lab(rx - 160, bar.y, 150, bar.h);
-            font(26)->drawRightCenter(c, it->label, lab.right(), lab, theme.actionBarText);
+            Rect lab(rx - 170, bar.y, 160, bar.h);
+            medium(28)->drawRightCenter(c, it->label, lab.right(), lab, theme.actionBarText);
+            hit = tap(id("actionbar.action") + (int)(rx * 31 + 97), lab);
         }
-        rx -= 76;
+        if (hit && it->enabled && it->action) triggered = it->action;
+        rx -= actionW;
     }
-    c.fillRect(Rect(bar.x, bar.bottom() - 2, bar.w, 2), theme.actionBarBorder);
-    c.shadowDown(Rect(bar.x, bar.bottom(), bar.w, 1), 6, 100);
+    c.fillRect(Rect(bar.x, bar.bottom() - 3, bar.w, 3), theme.actionBarBorder);
+    if (triggered) triggered();
 }
 
 bool UI::tabBar(const Rect& bar, const std::vector<std::string>& labels, int& selected) {
+    // AOSP Widget.Holo.ActionBar.TabText: 12sp bold all-caps; tab_indicator_text
+    // is #ffffff selected / #808080 unselected with a holo_blue_light indicator.
     c.fillRect(bar, Color::hex(0x111111));
     bool changed = false;
     float slot = bar.w / std::max<size_t>(1, labels.size());
     for (size_t i = 0; i < labels.size(); i++) {
         Rect r(bar.x + i * slot, bar.y, slot, bar.h);
         bool sel = (int)i == selected;
-        font(22)->drawCenter(c, upperAscii(labels[i]), r, sel ? theme.accent : Color::hex(0x8d8d8d));
+        bold(24)->drawCenter(c, upperAscii(labels[i]), r,
+                             sel ? Color::hex(0xffffff) : Color::hex(0x808080));
         if (tap(id("tab.") + (int)i * 977, r) && selected != (int)i) { selected = (int)i; changed = true; }
-        if (sel) c.fillRect(Rect(r.cx() - 98, bar.bottom() - 4, 196, 4), theme.accent);
+        if (sel) c.fillRect(Rect(r.cx() - 98, bar.bottom() - 3, 196, 3), theme.accent);
     }
     c.fillRect(Rect(bar.x, bar.y, bar.w, 1), Color::hex(0x262626));
     return changed;
@@ -308,32 +322,34 @@ bool UI::iconButton(int idv, const Rect& box, Icon icon, Color color, float stro
 }
 
 bool UI::button(int idv, const Rect& box, const std::string& label, ButtonStyle style, bool enabled) {
+    // AOSP Widget.Holo.Button: 2dp rounded grey gradient normally, Holo blue
+    // fill while pressed (btn_default_pressed_holo_dark/light). Primary and
+    // Normal share the Holo default appearance; Flat is a borderless text button.
     bool down = enabled && pointer.down && box.contains(pointer.x, pointer.y) && appInputEnabled;
     Color top = theme.buttonTop, bottom = theme.buttonBottom, border = theme.buttonBorder;
     Color text = theme.buttonText;
-    if (style == ButtonStyle::Primary) {
-        top = Color::hex(0x42c4ee); bottom = Color::hex(0x0c93bd); border = Color::hex(0x9fe4fa);
-        text = Color::hex(0x062937);
-    } else if (style == ButtonStyle::Danger) {
-        top = Color::hex(0xe06055); bottom = Color::hex(0xa83128); border = Color::hex(0xf2a39c);
+    if (style == ButtonStyle::Danger) {
+        top = Color::hex(0xff5a5a); bottom = Color::hex(0xcc0000); border = Color::hex(0xff9a9a);
         text = Color::hex(0xffffff);
     } else if (style == ButtonStyle::Flat) {
         top = bottom = Color(0, 0, 0, 0); border = Color(0, 0, 0, 0);
         text = enabled ? theme.accent : theme.textDisabled;
     }
     if (down) {
-        top = Color::lerp(top, theme.accent, 0.25f);
-        bottom = Color::lerp(bottom, theme.accent, 0.20f);
+        top = theme.buttonPressedTop;
+        bottom = theme.buttonPressedBottom;
+        border = theme.buttonPressedBorder;
     }
-    if (!enabled) { top = theme.buttonDisabled; bottom = theme.buttonDisabled; text = theme.textDisabled; }
-    if (style != ButtonStyle::Flat) {
+    if (!enabled) { top = theme.buttonDisabled; bottom = theme.buttonDisabled; border = theme.divider; text = theme.textDisabled; }
+    if (style == ButtonStyle::Flat) {
+        if (down) c.fillRect(box, theme.rowPressed);
+    } else {
         c.gradientV(box, top, bottom);
         c.strokeRoundRect(box, 4, border, 2);
-        c.fillRect(Rect(box.x + 2, box.y + 2, box.w - 4, 1), Color(255, 255, 255, 26));
-    } else if (down) {
-        c.fillRect(box, theme.rowPressed);
+        c.fillRect(Rect(box.x + 3, box.y + 2, box.w - 6, 1),
+                   Color(255, 255, 255, theme.dark ? 38 : 95));
     }
-    Font* f = medium(26);
+    Font* f = medium(28);
     if (f) f->drawCenter(c, label, box, text);
     return enabled && tap(idv, box);
 }
@@ -350,13 +366,13 @@ bool UI::listItem(int idv, const Rect& row, Icon icon, const std::string& title,
     }
     float rightSpace = chevron ? 74 : 24;
     if (subtitle.empty()) {
-        font(29)->draw(c, font(29)->ellipsize(title, row.w - tx - rightSpace),
-                       tx, row.cy() + 10, theme.textPrimary);
+        font(34)->draw(c, font(34)->ellipsize(title, row.w - tx - rightSpace),
+                       tx, row.cy() + 11, theme.textPrimary);
     } else {
-        font(28)->draw(c, font(28)->ellipsize(title, row.w - tx - rightSpace),
-                       tx, row.y + 48, theme.textPrimary);
-        font(23)->draw(c, font(23)->ellipsize(subtitle, row.w - tx - rightSpace),
-                       tx, row.y + 80, theme.textSecondary);
+        font(34)->draw(c, font(34)->ellipsize(title, row.w - tx - rightSpace),
+                       tx, row.y + 46, theme.textPrimary);
+        font(27)->draw(c, font(27)->ellipsize(subtitle, row.w - tx - rightSpace),
+                       tx, row.y + 79, theme.textSecondary);
     }
     if (chevron)
         drawIcon(c, Icon::ChevronRight, Rect(row.right() - 58, row.cy() - 16, 32, 32),
@@ -367,39 +383,71 @@ bool UI::listItem(int idv, const Rect& row, Icon icon, const std::string& title,
 }
 
 bool UI::switchControl(int idv, const Rect& box, bool& value, bool enabled) {
-    Color track = value ? theme.accent : Color::hex(0x4a4a4a);
-    if (!enabled) track = Color::hex(0x333333);
-    c.fillRoundRect(box, box.h * 0.5f, track);
-    c.strokeRoundRect(box, box.h * 0.5f, value ? theme.accentDark : Color::hex(0x696969), 1);
-    Font* f = bold(17);
+    // AOSP 4.0 Holo switch_holo_dark/light: a 2dp-radius track with the
+    // slanted parallelogram thumb (switch_thumb_holo, 0099cc when activated).
+    Color track = theme.dark ? Color(0x33, 0x33, 0x33, enabled ? 153 : 80)
+                             : Color(0x99, 0x99, 0x99, enabled ? 77 : 45);
+    Rect tr(box.x, box.y + 5, box.w, box.h - 10);
+    c.fillRoundRect(tr, 3, track);
+    c.strokeRoundRect(tr, 3, Color(0, 0, 0, theme.dark ? 150 : 55), 1);
+    Font* f = bold(18);
     if (f) {
-        if (value) f->draw(c, "ON", box.x + 15, box.cy() + 6, Color(255, 255, 255, 210));
-        else f->draw(c, "OFF", box.right() - 15 - f->measure("OFF"), box.cy() + 6, Color(255, 255, 255, 130));
+        const Color textCol = theme.textSecondary;
+        if (value) f->draw(c, "ON", box.x + 18, box.cy() + 6, textCol);
+        else f->draw(c, "OFF", box.right() - 18 - f->measure("OFF"), box.cy() + 6, textCol);
     }
-    float knobX = value ? box.right() - box.h * 0.5f : box.x + box.h * 0.5f;
-    c.fillCircle(knobX, box.cy(), box.h * 0.42f, enabled ? Color(245, 245, 245) : Color(150, 150, 150));
-    c.strokeCircle(knobX, box.cy(), box.h * 0.42f, Color(0, 0, 0, 50), 1);
+    const float thumbW = box.w * 0.56f;
+    const float skew = (box.h - 6) * 0.27f;
+    const float x = value ? box.right() - thumbW : box.x;
+    const float top = box.y + 5, bot = box.bottom() - 1;
+    const Color thumb = !enabled ? Color(0x55, 0x55, 0x55, 90)
+                       : value ? Color(0x00, 0x99, 0xcc, 204)
+                               : (theme.dark ? Color(0x55, 0x55, 0x55, 179)
+                                             : Color(0x55, 0x55, 0x55, 77));
+    auto quad = [&](float ax, float ay, float bx, float by, float cx, float cy,
+                    float dx, float dy, Color col) {
+        c.fillTriangle(ax, ay, bx, by, cx, cy, col);
+        c.fillTriangle(ax, ay, cx, cy, dx, dy, col);
+    };
+    const float bottomW = thumbW - skew;
+    quad(x + skew - 1, top, x + thumbW + 1, top, x + bottomW + 1, bot, x - 1, bot,
+         Color(0, 0, 0, 130));
+    quad(x + skew, top + 1, x + thumbW, top + 1, x + bottomW, bot - 1, x, bot - 1, thumb);
+    c.fillRect(Rect(x + skew + 3, top + 2, bottomW - 4, 2),
+               Color(255, 255, 255, theme.dark ? 22 : 65));
     if (enabled && tap(idv, box)) { value = !value; return true; }
     return false;
 }
 
 bool UI::checkbox(int idv, const Rect& boxv, bool& value, bool enabled) {
-    Rect box = Rect(boxv.x, boxv.y, std::min(boxv.w, boxv.h), std::min(boxv.w, boxv.h));
-    c.fillRect(box, Color::hex(0x171717));
-    c.strokeRect(box, value ? theme.accent : Color::hex(0x8a8a8a), 2);
-    if (value) drawIcon(c, Icon::Check, box.inset(5), enabled ? theme.accent : theme.textDisabled, 3.4f);
+    // btn_check_holo_dark/light: grey square outline off, Holo blue tick on.
+    const float side = std::min(boxv.w, boxv.h);
+    Rect box(boxv.x + (boxv.w - side) * 0.5f, boxv.y + (boxv.h - side) * 0.5f, side, side);
+    Rect frame = box.inset(side * 0.14f);
+    if (value) {
+        c.strokeRect(frame, theme.accent.withAlpha(enabled ? 34 : 18), 2);
+        drawIcon(c, Icon::Check, box.inset(side * 0.04f),
+                 enabled ? theme.accent : theme.textDisabled, side * 0.12f);
+    } else {
+        Color outline = theme.dark ? Color(0xcc, 0xcc, 0xcc, enabled ? 150 : 60)
+                                   : Color(0x33, 0x33, 0x33, enabled ? 140 : 55);
+        c.strokeRect(frame, outline, std::max(2.f, side * 0.065f));
+    }
     if (enabled && tap(idv, box)) { value = !value; return true; }
     return false;
 }
 
 bool UI::radio(int idv, const Rect& boxv, bool& value, bool enabled) {
-    Rect box = Rect(boxv.x, boxv.y, std::min(boxv.w, boxv.h), std::min(boxv.w, boxv.h));
-    float r = box.w * 0.5f;
-    c.strokeCircle(box.cx(), box.cy(), r - 2, Color::hex(0x8a8a8a), 2);
-    if (value) {
-        c.strokeCircle(box.cx(), box.cy(), r - 2, theme.accent, 2);
-        c.fillCircle(box.cx(), box.cy(), r * 0.48f, theme.accent);
-    }
+    // btn_radio_holo_dark/light: 32dp ring; selected ring and centre in accent.
+    const float side = std::min(boxv.w, boxv.h);
+    Rect box(boxv.x + (boxv.w - side) * 0.5f, boxv.y + (boxv.h - side) * 0.5f, side, side);
+    const float r = side * 0.42f;
+    const Color ring = value ? (enabled ? theme.accent : theme.textDisabled)
+                             : (theme.dark ? Color(0xcc, 0xcc, 0xcc, enabled ? 160 : 60)
+                                           : Color(0x33, 0x33, 0x33, enabled ? 150 : 55));
+    c.strokeCircle(box.cx(), box.cy(), r, ring, std::max(2.f, side * 0.065f));
+    if (value) c.fillCircle(box.cx(), box.cy(), side * 0.22f,
+                            enabled ? theme.accent : theme.textDisabled);
     if (enabled && tap(idv, box)) { value = true; return true; }
     return false;
 }
@@ -415,7 +463,8 @@ bool UI::slider(int idv, const Rect& box, int& value, int min, int max) {
     }
     if (pointer.released && activeId_ == idv) activeId_ = 0;
     float t = (max == min) ? 0.f : (value - min) / (float)(max - min);
-    c.fillRect(Rect(box.x, box.cy() - 3, box.w, 6), Color::hex(0x3d3d3d));
+    c.fillRect(Rect(box.x, box.cy() - 3, box.w, 6),
+               theme.dark ? Color::hex(0x3d3d3d) : Color::hex(0xb8b8b8));
     c.fillRect(Rect(box.x, box.cy() - 3, box.w * t, 6), theme.accent);
     float knob = box.x + box.w * t;
     c.fillCircle(knob, box.cy(), 17, theme.accent);
@@ -426,12 +475,18 @@ bool UI::slider(int idv, const Rect& box, int& value, int min, int max) {
 
 void UI::dropdown(int idv, const Rect& box, const std::vector<std::string>& options, int selected,
                   std::function<void(int)> onSelect) {
-    c.gradientV(box, theme.buttonTop, theme.buttonBottom);
-    c.strokeRoundRect(box, 4, theme.buttonBorder, 2);
+    // AOSP Holo spinner (spinner_ab_default/focused/pressed): label + wedge
+    // indicator with a bottom rule; no bordered button chrome.
+    const bool down = appInputEnabled && pointer.down && box.contains(pointer.x, pointer.y);
+    if (down) c.fillRoundRect(box, 2, theme.accent.withAlpha(150));
     std::string label = (selected >= 0 && selected < (int)options.size()) ? options[selected] : "";
-    font(26)->drawLeftCenter(c, label, box.x + 20, box, theme.textPrimary);
-    drawIcon(c, Icon::ChevronDown, Rect(box.right() - 44, box.cy() - 12, 24, 24),
-             theme.textPrimary, 2);
+    font(30)->drawLeftCenter(c, label, box.x + 8, box, down ? Color::hex(0xffffff) : theme.textPrimary);
+    // Lower-right wedge indicator (as in the ICS spinner_ab asset).
+    float tx1 = box.right() - 16, ty = box.bottom() - 18;
+    c.fillTriangle(tx1 - 30, ty, tx1, ty, tx1, ty - 24,
+                   down ? Color::hex(0xf3f3f3) : theme.textSecondary);
+    c.fillRect(Rect(box.x, box.bottom() - 2, box.w, 2),
+               down ? theme.accent : theme.inputLine);
     if (tap(idv, box)) {
         std::vector<MenuItem> items;
         for (int i = 0; i < (int)options.size(); i++) {
@@ -443,7 +498,7 @@ void UI::dropdown(int idv, const Rect& box, const std::vector<std::string>& opti
 }
 
 void UI::progressBar(const Rect& box, float fraction, bool indeterminate) {
-    c.fillRect(box, Color::hex(0x3c3c3c));
+    c.fillRect(box, theme.dark ? Color::hex(0x3c3c3c) : Color::hex(0xb8b8b8));
     if (indeterminate) {
         float t = fmodf((float)(now % 1600) / 1600.f, 1.f);
         float w = box.w * 0.28f;
@@ -473,8 +528,9 @@ void UI::spinner(const Rect& box, Color color) {
 void UI::divider(float x, float y, float w) { c.fillRect(Rect(x, y, w, 1), theme.divider); }
 
 void UI::sectionHeader(const std::string& text, float x, float y) {
-    Font* f = font(21);
-    if (f) f->draw(c, upperAscii(text), x, y + 30, theme.accent, 1.3f);
+    // AOSP list section title: 14sp bold, all caps, holo_blue_light.
+    Font* f = bold(24);
+    if (f) f->draw(c, upperAscii(text), x, y + 30, theme.accent, 1.0f);
 }
 
 bool UI::textField(int idv, const Rect& bounds, std::string& text, const std::string& hint,
@@ -489,11 +545,13 @@ bool UI::textField(int idv, const Rect& bounds, std::string& text, const std::st
     }
     bool focused = focusText_ == &text;
     c.pushClip(bounds);
-    float underline = bounds.bottom() - 2;
-    if (focused && keyboardOpen_) c.fillRect(Rect(bounds.x, underline, bounds.w, 2), theme.inputLineFocused);
-    else if (focused) c.fillRect(Rect(bounds.x, underline, bounds.w, 2), theme.accentDark);
-    else c.fillRect(Rect(bounds.x, underline, bounds.w, 2), theme.inputLine);
-    Font* f = font(29);
+    // AOSP textfield_default/activated_holo: bottom rule with short end ticks.
+    const Color ruleColor = focused ? theme.inputLineFocused : theme.inputLine;
+    const float underline = bounds.bottom() - 3;
+    c.fillRect(Rect(bounds.x, underline, bounds.w, 3), ruleColor);
+    c.fillRect(Rect(bounds.x, underline - 12, 3, 12), ruleColor);
+    c.fillRect(Rect(bounds.right() - 3, underline - 12, 3, 12), ruleColor);
+    Font* f = font(32);
     Color col = text.empty() ? theme.inputHint : theme.textPrimary;
     std::string shown = text.empty() ? hint : text;
     float cursorX = bounds.x;
@@ -636,42 +694,53 @@ void UI::closeDialog() {
 
 void UI::drawDialog() {
     if (!dialog_.open) return;
-    c.dim(Color(0, 0, 0, 168));
-    float maxW = 620;
-    float pad = 30;
-    Font* tf = medium(32);
-    Font* mf = font(26);
-    float innerW = maxW - pad * 2;
+    // AOSP Holo AlertDialog: dialog_full_holo_dark (#282828) / light (#f5f5f5),
+    // 22sp holo_blue_light title, 2dp titleDivider, 18sp message, 14sp borderless
+    // buttons in a 48dp button bar.
+    c.dim(Color(0, 0, 0, 160));
+    const float maxW = 624;
+    const float pad = 32;
+    Font* tf = medium(42);
+    Font* mf = font(32);
+    const float innerW = maxW - pad * 2;
     auto lines = wrapText(mf, dialog_.message, innerW, nullptr);
-    float titleH = 52;
-    float msgH = std::max(1, (int)lines.size()) * 38;
-    float buttonsH = 92;
-    float panelH = pad + titleH + 14 + msgH + 24 + buttonsH + 12;
+    const float lineH = 42;
+    float msgH = std::max(1, (int)lines.size()) * lineH;
+    const float titleBlockH = 62;
+    const float dividerH = 4;
+    const float buttonsH = 88;
+    float panelH = pad + titleBlockH + msgH + 28 + dividerH + buttonsH + 8;
     panelH = std::min(panelH, screenH - 300.f);
     Rect panel((screenW - maxW) * 0.5f, (screenH - panelH) * 0.5f - 20, maxW, panelH);
     c.shadowAround(panel, 12, 210);
     c.fillRoundRect(panel, 4, theme.dialogBackground);
     c.strokeRect(panel, theme.dialogBorder, 1);
-    c.fillRect(Rect(panel.x, panel.y, panel.w, 4), theme.accent);
     float y = panel.y + pad;
-    tf->draw(c, tf->ellipsize(dialog_.title, innerW), panel.x + pad, y + 38, theme.textPrimary);
-    y += titleH + 8;
-    for (auto& line : lines) {
-        mf->draw(c, line, panel.x + pad, y + mf->ascent(), theme.textSecondary);
-        y += 38;
+    tf->draw(c, tf->ellipsize(dialog_.title, innerW), panel.x + pad, y + 42, theme.accent);
+    y += titleBlockH;
+    // The Holo blue title divider spans the panel width (AlertController only
+    // shows it when both title and content exist).
+    if (!dialog_.message.empty()) {
+        c.fillRect(Rect(panel.x, y - 4, panel.w, dividerH), theme.accent);
     }
-    // Buttons at the bottom.
+    y += 14;
+    for (auto& line : lines) {
+        mf->draw(c, line, panel.x + pad, y + mf->ascent(), theme.textPrimary);
+        y += lineH;
+    }
+    // Button bar: borderless 14sp text buttons, pressed with the blue list selector.
     int n = std::max<size_t>(1, dialog_.buttons.size());
-    float bw = std::min(220.f, (innerW - (n - 1) * 18) / n);
-    float totalW = bw * n + (n - 1) * 18;
+    float bw = std::min(230.f, (innerW - (n - 1) * 8) / n);
+    float totalW = bw * n + (n - 1) * 8;
     float bx = panel.right() - pad - totalW;
-    float by = panel.bottom() - 92;
+    float by = panel.bottom() - 12 - buttonsH;
+    c.fillRect(Rect(panel.x, by, panel.w, 1), theme.divider);
     for (int i = 0; i < (int)dialog_.buttons.size(); i++) {
-        Rect br(bx + i * (bw + 18), by, bw, 66);
+        Rect br(bx + i * (bw + 8), by + 6, bw, buttonsH - 12);
         bool down = pointer.down && br.contains(pointer.x, pointer.y);
-        if (down) c.fillRect(br, theme.accent.withAlpha(30));
-        Color col = dialog_.buttons[i].enabled ? theme.accent : theme.textDisabled;
-        Font* bf = dialog_.buttons[i].primary ? medium(26) : font(26);
+        if (down) c.fillRect(br, theme.rowPressed);
+        Color col = dialog_.buttons[i].enabled ? theme.textPrimary : theme.textDisabled;
+        Font* bf = dialog_.buttons[i].primary ? medium(28) : font(28);
         bf->drawCenter(c, dialog_.buttons[i].label, br, col);
         if (pointer.pressed && br.contains(pointer.x, pointer.y) && dialog_.buttons[i].enabled) {
             auto action = dialog_.buttons[i].action;
@@ -690,13 +759,15 @@ void UI::drawDialog() {
 void UI::showMenu(float x, float y, std::vector<MenuItem> items) {
     menu_.open = true;
     menu_.items = std::move(items);
-    float width = 360;
+    // AOSP Holo overflow menu: menu_dropdown_panel_holo_dark #303030, 14sp
+    // popup items, 48dp-class rows.
+    float width = 400;
     for (auto& it : menu_.items) {
-        float w = font(25)->measure(it.label) + 130;
+        float w = font(28)->measure(it.label) + 130;
         width = std::max(width, w);
     }
-    width = std::min(width, 430.f);
-    float height = menu_.items.size() * 78 + 12;
+    width = std::min(width, 480.f);
+    float height = menu_.items.size() * 84 + 10;
     menu_.x = std::clamp(x, 12.f, screenW - width - 12.f);
     menu_.y = std::clamp(y, (float)Metrics::statusBar + 4, screenH - Metrics::navBar - height - 8);
     menu_.open = true;
@@ -706,36 +777,37 @@ void UI::closeMenu() { menu_.open = false; menu_.items.clear(); }
 
 void UI::drawMenu() {
     if (!menu_.open) return;
-    float width = 360;
-    for (auto& it : menu_.items) width = std::max(width, font(25)->measure(it.label) + 130);
-    width = std::min(width, 430.f);
-    float height = menu_.items.size() * 78 + 12;
+    float width = 400;
+    for (auto& it : menu_.items) width = std::max(width, font(28)->measure(it.label) + 130);
+    width = std::min(width, 480.f);
+    float height = menu_.items.size() * 84 + 10;
     Rect panel(menu_.x, menu_.y, width, height);
     c.shadowAround(panel, 8, 200);
     c.fillRoundRect(panel, 3, theme.windowElevated);
     c.strokeRect(panel, theme.dialogBorder, 1);
-    float y = panel.y + 6;
+    float y = panel.y + 5;
     for (size_t i = 0; i < menu_.items.size(); i++) {
         auto& it = menu_.items[i];
-        Rect row(panel.x, y, panel.w, 78);
+        Rect row(panel.x, y, panel.w, 84);
         bool down = pointer.down && row.contains(pointer.x, pointer.y);
         if (down) c.fillRect(row, theme.rowPressed);
         float tx = row.x + 22;
         if (it.icon != Icon::None) {
             drawIcon(c, it.icon, Rect(row.x + 20, row.cy() - 20, 40, 40),
-                     it.destructive ? Color::hex(0xff6b6b) : theme.textSecondary, 2);
+                     it.destructive ? Color::hex(0xff4444) : theme.textSecondary, 2);
             tx = row.x + 78;
         }
-        Color col = it.destructive ? Color::hex(0xff6b6b) : theme.textPrimary;
-        font(26)->draw(c, it.label, tx, row.cy() + 9, col);
-        if (it.checked) drawIcon(c, Icon::Check, Rect(row.right() - 54, row.cy() - 16, 32, 32), theme.accent, 3);
+        Color col = it.destructive ? Color::hex(0xff4444) : theme.textPrimary;
+        font(28)->draw(c, it.label, tx, row.cy() + 10, col);
+        if (it.checked) drawIcon(c, Icon::Check, Rect(row.right() - 54, row.cy() - 16, 32, 32),
+                                 theme.accent, 3.2f);
         if (pointer.pressed && row.contains(pointer.x, pointer.y)) {
             auto action = it.action;
             closeMenu();
             if (action) action();
             return;
         }
-        y += 78;
+        y += 84;
     }
     if (pointer.pressed && !panel.contains(pointer.x, pointer.y)) closeMenu();
 }
@@ -769,16 +841,16 @@ void UI::drawKey(float x, float y, float w, float h, const std::string& label, i
                  bool special, bool accent, Icon icon) {
     Rect r(x, y, w, h);
     bool down = pointer.down && r.contains(pointer.x, pointer.y);
-    Color top = accent ? Color::hex(0x43bde7) : (special ? Color::hex(0x333333) : Color::hex(0x3a3a3a));
-    Color bot = accent ? Color::hex(0x0e8eb6) : (special ? Color::hex(0x222222) : Color::hex(0x292929));
+    Color top = accent ? Color::hex(0x33b5e5) : (special ? Color::hex(0x333333) : Color::hex(0x3a3a3a));
+    Color bot = accent ? Color::hex(0x0099cc) : (special ? Color::hex(0x222222) : Color::hex(0x292929));
     if (down) { top = Color::lerp(top, Color(255, 255, 255), 0.22f); bot = Color::lerp(bot, theme.accent, 0.3f); }
     c.gradientV(r, top, bot);
-    c.strokeRoundRect(r, 5, accent ? Color::hex(0xa5e6f8) : Color::hex(0x161616), 1.4f);
+    c.strokeRoundRect(r, 5, accent ? Color::hex(0x6bd0f0) : Color::hex(0x161616), 1.4f);
     if (icon != Icon::None) {
         drawIcon(c, icon, Rect(r.cx() - 17, r.cy() - 17, 34, 34),
-                 accent ? Color::hex(0x06222c) : theme.textPrimary, 2.2f);
+                 accent ? Color::hex(0xf3f3f3) : theme.textPrimary, 2.2f);
     } else {
-        Color txt = accent ? Color::hex(0x06222c) : theme.textPrimary;
+        Color txt = accent ? Color::hex(0xf3f3f3) : theme.textPrimary;
         Font* f = special ? bold(20) : medium(29);
         f->drawCenter(c, label, r, txt);
     }

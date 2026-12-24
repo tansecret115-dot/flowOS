@@ -1,18 +1,27 @@
-flowOS 1.0.1 - release assets
+flowOS 1.0.2 - release assets
 =============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.1
+What's new in 1.0.2
 -------------------
 
-- Real QEMU NAT networking now works reliably: DHCP lease script + static
-  fallback, live eth0/IP/gateway/DNS status under Settings > Wired network,
-  an internet probe, and real http:// browsing.
-- Detected mouse/tablet devices get a compositor-drawn cursor.
-- The soft keyboard has its missing period key.
-- Both 720p and 480p boot modes remain available.
+- Holo / Android 4.0.4 fidelity pass aligned with AOSP android-4.0.4_r2.1
+  resources: exact Holo Dark/Light palettes, 18sp Settings rows, Holo switches
+  with slanted thumbs, Holo buttons/checkboxes/radios, blue list press states,
+  Holo dialogs/spinners/text fields/menus/tabs, 52dp notification-shade header
+  with sliders and clear-X, 65dp notification rows, vertical battery,
+  triangular signal wedge, blue status clock, curved ICS nav icons and AOSP
+  navigation button spacing.
+- Action-bar callbacks fixed for overflow, search, add, save, reload and delete.
+- Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 (IMM76I) user agent;
+  overflow menu toggles back to the flowOS Browser user agent.
+- Holo Light contrast fixed for Settings, People, Browser, APK Installer, File
+  Manager and About; Phone, Messaging, Calculator, Clock, Gallery and Music keep
+  the Holo Dark surfaces of their ICS counterparts.
+- Real QEMU NAT networking, 720p/480p boot modes, mouse cursor and soft-keyboard
+  period key remain included.
 
 Assets
 ------
@@ -37,19 +46,17 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 data disks are compatible; the new ISO can use the same images.
+Existing 1.0 and 1.0.1 data disks are compatible.
 
 Display modes
 -------------
 
-flowOS 1.0 can boot at either of two portrait panel sizes:
-
   720p   720 x 1280   native Holo layout (recommended)
   480p   480 x 854    same layout rendered at 2/3 scale
 
-The source tree launchers show a ten-second 720p/480p boot menu. Standalone
-QEMU commands must choose the VGA panel before the guest starts; a guest
-kernel video= argument cannot resize QEMU's std VGA device.
+The source launchers show a 720p/480p boot menu. Standalone QEMU commands must
+choose the VGA panel before the guest starts; a guest kernel video= argument
+cannot resize QEMU's std VGA device.
 
 Boot the ISO
 ------------
@@ -67,15 +74,14 @@ snapshot. Use -device VGA,xres=720,yres=1280 for native 720p or
     -netdev user,id=net0 -device e1000,netdev=net0 \
     -display gtk,show-cursor=off
 
-The -netdev/-device pair is required for real networking; the ISO also boots
-without it, but Settings > Wired network will show no IPv4 address.
-
 Real networking vs simulated LTE
 --------------------------------
 
 QEMU user-mode networking provides a real NAT link (normally 10.0.2.15 with
 gateway 10.0.2.2 and DNS 10.0.2.3). Settings > Wired network shows this link
-and can test DNS + HTTP to example.com. The Browser loads http:// pages.
+and can test DNS + HTTP to example.com. Browser loads HTTP pages and sends a
+Galaxy Nexus Android 4.0.4 user agent by default (toggleable in its overflow
+menu).
 
 The status-bar LTE, calls, SMS, Wi-Fi scan and mobile-data counters remain
 simulations. HTTPS/TLS is not implemented.

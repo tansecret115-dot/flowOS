@@ -34,6 +34,9 @@ struct Theme {
     Color buttonTop;
     Color buttonBottom;
     Color buttonBorder;
+    Color buttonPressedTop;
+    Color buttonPressedBottom;
+    Color buttonPressedBorder;
     Color buttonText;
     Color buttonDisabled;
     Color inputLine;

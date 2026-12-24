@@ -23,6 +23,7 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![480p lock screen](docs/screenshots/19-480p-lock-screen.png) | ![480p home](docs/screenshots/20-480p-home.png) |
 | ![Wired network](docs/screenshots/21-wired-network.png) | ![HTTP browser](docs/screenshots/22-http-browser.png) |
 | ![Mouse cursor](docs/screenshots/23-mouse-cursor.png) | ![480p wired network](docs/screenshots/24-480p-wired-network.png) |
+| ![Holo Light browser](docs/screenshots/25-browser-holo-light.png) | ![Holo theme dialog](docs/screenshots/26-holo-theme-dialog.png) |
 
 ## Current release status
 
@@ -44,6 +45,16 @@ Validated in QEMU/KVM:
   loading in the Browser (`http://example.com` tested).
 - Detected mouse/tablet devices get a compositor-drawn pointer; touch and
   virtual-touch input remain cursor-free.
+- **Holo / Android 4.0.4 fidelity pass** aligned with AOSP Holo resources:
+  exact Holo Dark/Light color tokens, Holo switches with slanted thumbs, Holo
+  buttons/checkboxes/radios, blue list press/selection states, 18sp Setting
+  rows, 22sp blue dialog titles with the Holo divider, 52dp shade header with
+  sliders/clear-X icons, vertical battery, triangular signal wedge, blue
+  status-bar clock, curved ICS back icon and spaced navigation buttons.
+- Action-bar callbacks work for overflow, search, add, save, reload and delete
+  controls.
+- Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 user agent, with a
+  persistent overflow-menu toggle back to `flowOSBrowser/1.0 (Holo)`.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
@@ -89,6 +100,34 @@ FLOWOS_MODE=480p python3 tools/vmctl.py start
 `480p` is still a 720 × 1280 logical UI rendered into a 480 × 854 framebuffer;
 pointer input is mapped back to logical coordinates. It is not a second
 hand-tuned layout, so small text is softer than at native 720p.
+
+## Holo / Android 4.0 fidelity
+
+The Holo implementation is grounded in AOSP `android-4.0.4_r2.1` resources rather
+than generic dark-blue styling. See [`docs/HOLO.md`](docs/HOLO.md) for the token
+table and source files. Highlights:
+
+- Flat `#222222` action bars with top highlight, 3px `#33b5e5` divider, 18sp
+  Roboto Medium titles, chevron up affordance and square-dot overflow icon.
+- AOSP `#f3f3f3`/`#bebebe` dark-theme text and `#000000`/`#323232` light-theme
+  text; `#33b5e5`/`#0099cc` blue accents; translucent blue list press/selection.
+- Holo 2dp-radius switch tracks with slanted parallelogram thumbs
+  (`#0099cc` when on), grey-outline/blue-tick checkboxes and Holo radios.
+- Holo AlertDialogs (`#282828`/`#f5f5f5` panels, blue 22sp title, 2dp blue title
+  divider, 14sp borderless buttons) and `#303030` overflow menus.
+- 52dp notification-shade header with blue date, quick-settings sliders and
+  clear-all X, 2dp blue rule and 65dp notification rows with large icons.
+- AOSP SystemUI status/nav bar conventions: vertical battery, triangular signal
+  wedge, muted 18dp notification icons, 16dp blue clock; 80dp nav buttons at
+  centers 160/360/560 with curved back arrow, house outline and overlapping
+  rectangles.
+- Holo spinner/dropdown, underlined text fields with end ticks and blue focus.
+- Stock-ICS app theming split: Settings, People, Browser pages, APK Installer,
+  File Manager and About follow Holo Dark/Light; Phone, Messaging, Calculator,
+  Clock, Gallery and Music retain Holo Dark as their ICS counterparts did.
+- Browser HTTP requests identify as a Samsung Galaxy Nexus on Android 4.0.4
+  (`Build/IMM76I`) by default; the overflow menu's checked **Galaxy Nexus UA**
+  item restores the flowOS Browser UA.
 
 ## Real and simulated networking
 
@@ -232,14 +271,16 @@ Major pieces:
 - Music and notification audio are not wired to PCM output. The guest has the
   HDA/ALSA stack and QEMU virtual card, but audible application playback is a
   1.x task.
-- Holo Light is fully validated in system UI/Settings; some media-oriented apps
-  intentionally retain dark surfaces.
+- Holo Light is applied to system UI, Settings, People, Browser pages, APK
+  Installer, File Manager and About. Phone, Messaging, Calculator, Clock,
+  Gallery and Music intentionally keep Holo Dark surfaces as stock ICS apps did.
 - Screen timeout is stored but automatic sleep is not enforced. Lock methods are
   slide/none only.
 - The notification shade displays up to six notifications and has no per-item
   swipe dismissal.
 - Browser supports local `flow://` pages, a small HTML subset, and basic HTTP
-  over the QEMU NAT link; there is no TLS or JavaScript.
+  over the QEMU NAT link; it sends a Galaxy Nexus Android 4.0.4 user agent by
+  default (toggleable in the overflow menu). There is no TLS or JavaScript.
 - Real networking is limited to QEMU user-mode NAT. There is no physical Wi-Fi
   or cellular passthrough; those UI surfaces remain simulations.
 - The mouse cursor appears after real mouse/tablet motion. Touchscreen and the

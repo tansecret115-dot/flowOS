@@ -26,6 +26,79 @@ std::string durationText(int sec) {
     std::snprintf(b, sizeof(b), "%02d:%02d", sec / 60, sec % 60);
     return b;
 }
+
+// AOSP SystemUI ic_sysbar_back: curved back arrow (not a plain chevron).
+void drawNavBack(Canvas& c, const Rect& b, Color col, float stroke) {
+    const float s = b.w / 24.f;
+    auto X = [&](float v) { return b.x + v * s; };
+    auto Y = [&](float v) { return b.y + v * s; };
+    c.line(X(5.2f), Y(7.6f), X(16.6f), Y(7.6f), col, stroke);
+    c.arc(X(16.6f), Y(12.6f), 5.0f * s, -1.5708f, 1.5708f, col, stroke);
+    c.line(X(16.6f), Y(17.6f), X(11.2f), Y(17.6f), col, stroke);
+    c.fillCircle(X(11.2f), Y(17.6f), stroke * 0.5f, col);
+    c.line(X(5.2f), Y(7.6f), X(8.7f), Y(4.3f), col, stroke);
+    c.line(X(5.2f), Y(7.6f), X(8.7f), Y(10.9f), col, stroke);
+    c.fillCircle(X(5.2f), Y(7.6f), stroke * 0.5f, col);
+}
+
+// AOSP ic_sysbar_home: outlined house without a door.
+void drawNavHome(Canvas& c, const Rect& b, Color col, float stroke) {
+    const float s = b.w / 24.f;
+    auto X = [&](float v) { return b.x + v * s; };
+    auto Y = [&](float v) { return b.y + v * s; };
+    c.line(X(3.6f), Y(10.8f), X(12.0f), Y(3.6f), col, stroke);
+    c.line(X(12.0f), Y(3.6f), X(20.4f), Y(10.8f), col, stroke);
+    c.line(X(5.6f), Y(9.2f), X(5.6f), Y(20.4f), col, stroke);
+    c.line(X(18.4f), Y(9.2f), X(18.4f), Y(20.4f), col, stroke);
+    c.line(X(5.6f), Y(20.4f), X(18.4f), Y(20.4f), col, stroke);
+}
+
+// AOSP ic_sysbar_recent: two overlapping outlined rectangles.
+void drawNavRecents(Canvas& c, const Rect& b, Color col, float stroke) {
+    const float s = b.w / 24.f;
+    auto R = [&](float x, float y, float w, float h) {
+        return Rect(b.x + x * s, b.y + y * s, w * s, h * s);
+    };
+    c.strokeRect(R(8.6f, 3.4f, 11.8f, 12.4f), col, stroke);
+    Rect front = R(3.6f, 8.4f, 11.8f, 12.4f);
+    c.fillRect(front.inset(stroke * 0.5f), Color(0, 0, 0));
+    c.strokeRect(front, col, stroke);
+}
+
+// AOSP ic_notify_quicksettings: three slider lines with rounded knobs.
+void drawQuickSettingsIcon(Canvas& c, const Rect& b, Color col, float stroke) {
+    const float s = b.w / 24.f;
+    auto X = [&](float v) { return b.x + v * s; };
+    auto Y = [&](float v) { return b.y + v * s; };
+    const float ys[3] = {6.0f, 12.0f, 18.0f};
+    const float knobs[3] = {8.8f, 16.0f, 10.6f};
+    for (int i = 0; i < 3; i++) {
+        c.line(X(3.0f), Y(ys[i]), X(21.0f), Y(ys[i]), col, stroke);
+        c.fillRoundRect(Rect(X(knobs[i]) - 2.4f * s, Y(ys[i]) - 5.4f * s, 4.8f * s, 10.8f * s),
+                        2.2f * s, col);
+    }
+}
+
+void drawSignalWedge(Canvas& c, const Rect& b, int bars, bool registered, bool dataActive,
+                     bool airplane) {
+    Color active = (registered && !airplane && dataActive) ? Color::hex(0x2789af)
+                                                           : Color::hex(0x999999);
+    Color inactive = Color::hex(0x404040);
+    const float gap = 3.0f;
+    const float bw = (b.w - gap * 3.0f) / 4.0f;
+    const float bottom = b.bottom() - 2.0f;
+    for (int i = 0; i < 4; i++) {
+        float x0 = b.x + i * (bw + gap);
+        float x1 = x0 + bw;
+        auto top = [&](float x) {
+            return bottom - 6.0f - (x - b.x) / std::max(1.f, b.w) * (b.h - 10.0f);
+        };
+        bool on = registered && !airplane && i < std::clamp(bars, 0, 4);
+        Color col = on ? active : inactive;
+        c.fillTriangle(x0, bottom, x1, bottom, x1, top(x1), col);
+        c.fillTriangle(x0, bottom, x1, top(x1), x0, top(x0), col);
+    }
+}
 }  // namespace
 
 void Shell::drawBoot() {
@@ -74,9 +147,9 @@ void Shell::drawLockScreen(UI& ui) {
     localtime_r(&tv, &tm);
     std::string clock = ui.clockText(false);
     fonts_.thin(118)->drawCenter(canvas_, clock, Rect(0, 170, 720, 140), Color::hex(0xf7f7f7));
-    fonts_.regular(27)->drawCenter(canvas_, ui.dateText(), Rect(0, 315, 720, 42), Color::hex(0xd5dde1));
-    fonts_.regular(21)->drawCenter(canvas_, sys_.settings.get("owner_name", "flowOS User") + " · flowOS 1.0",
-                                  Rect(0, 360, 720, 32), Color(255, 255, 255, 140));
+    fonts_.regular(28)->drawCenter(canvas_, ui.dateText(), Rect(0, 315, 720, 42), Color::hex(0xd5dde1));
+    fonts_.regular(22)->drawCenter(canvas_, sys_.settings.get("owner_name", "flowOS User"),
+                                   Rect(0, 360, 720, 32), Color::hex(0x9a9a9a));
     if (auto* next = sys_.alarms.nextAlarm(epochMs_ / 1000)) {
         char b[40];
         std::snprintf(b, sizeof(b), "%d:%02d %s", next->hour % 12 == 0 ? 12 : next->hour % 12,
@@ -86,24 +159,20 @@ void Shell::drawLockScreen(UI& ui) {
         fonts_.regular(20)->draw(canvas_, b, a.x, a.y + 24, Color(255, 255, 255, 160));
     }
 
-    // Unlock ring.
+    // Unlock ring (AOSP Keyguard ring: soft Holo glow, white ring, lock glyph).
     float cx = 360, cy = 842 + (float)lockRingDrag_;
     float fade = 1.f - std::min(1.f, std::fabs((float)lockRingDrag_) / 230.f);
-    for (int i = 0; i < 4; i++) {
-        canvas_.strokeCircle(cx, cy, 94 + i * 6, theme_.accent.withAlpha((uint8_t)(10 * fade)), 2);
+    for (int i = 5; i >= 1; i--) {
+        canvas_.strokeCircle(cx, cy, 94 + i * 5, theme_.accent.withAlpha((uint8_t)(12 * fade)), 3);
     }
-    canvas_.strokeCircle(cx, cy, 94, Color(235, 245, 250, (uint8_t)(210 * fade)), 3);
-    canvas_.fillCircle(cx, cy, 68, Color(0, 0, 0, (uint8_t)(70 * fade)));
-    drawIcon(canvas_, Icon::Lock, Rect(cx - 35, cy - 35, 70, 70),
-             Color(245, 250, 252, (uint8_t)(235 * fade)), 3);
-    drawIcon(canvas_, Icon::ChevronUp, Rect(cx - 22, cy - 160, 44, 42),
-             Color(255, 255, 255, (uint8_t)(110 * fade)), 2.4f);
-    fonts_.regular(18)->drawCenter(canvas_, "Slide up to unlock",
-                                  Rect(0, 1020, 720, 28), Color(255, 255, 255, (uint8_t)(130 * fade)));
+    canvas_.fillCircle(cx, cy, 94, Color(0, 0, 0, (uint8_t)(55 * fade)));
+    canvas_.strokeCircle(cx, cy, 94, Color(235, 245, 250, (uint8_t)(220 * fade)), 4);
+    drawIcon(canvas_, Icon::Lock, Rect(cx - 36, cy - 36, 72, 72),
+             Color(245, 250, 252, (uint8_t)(240 * fade)), 3);
 
-    // Lock screen shortcuts.
+    // Lock screen shortcuts: Phone and Camera, as on the Galaxy Nexus ICS keyguard.
     struct Shortcut { float x; Icon icon; const char* label; const char* app; };
-    Shortcut shortcuts[] = {{160, Icon::Phone, "Phone", "phone"}, {560, Icon::Camera, "Gallery", "gallery"}};
+    Shortcut shortcuts[] = {{160, Icon::Phone, "Phone", "phone"}, {560, Icon::Camera, "Camera", "gallery"}};
     for (auto& s : shortcuts) {
         bool down = ui.pointer.down && Rect(s.x - 62, 1060, 124, 124).contains(ui.pointer.x, ui.pointer.y);
         canvas_.fillCircle(s.x, 1120, 54, Color(0, 0, 0, down ? 120 : 70));
@@ -150,167 +219,180 @@ void Shell::drawNotificationIcon(UI& ui, const Notification& n, const Rect& box)
         case NotificationKind::Update: icon = Icon::Download; break;
         default: icon = Icon::Info; break;
     }
-    drawIcon(canvas_, icon, box, Color(232, 236, 238, 235), 2.f);
+    // AOSP draws status-bar notification icons at 18dp (36px) and 55% opacity.
+    drawIcon(canvas_, icon, box, Color(243, 243, 243, 170), 2.2f);
 }
 
 void Shell::drawStatusBar(UI& ui) {
     (void)ui;
+    // AOSP ICS StatusBar: black 25dp bar; notification icons left (18dp,
+    // 55% alpha); right cluster = signal wedge, tech, vertical battery, blue clock.
     canvas_.fillRect(Rect(0, 0, 720, 48), Color::hex(0x000000));
-    canvas_.gradientV(Rect(0, 0, 720, 20), Color(255, 255, 255, 9), Color(255, 255, 255, 0));
-    int ix = 18;
+    canvas_.gradientV(Rect(0, 0, 720, 20), Color(255, 255, 255, 10), Color(255, 255, 255, 0));
+    int ix = 12;
     int shown = 0;
     for (auto& n : sys_.notifications.all()) {
         if (shown >= 4) break;
-        drawNotificationIcon(ui, n, Rect(ix, 11, 26, 26));
-        ix += 34;
+        drawNotificationIcon(ui, n, Rect(ix, 6, 36, 36));
+        ix += 42;
         shown++;
     }
     if (sys_.telephony.state() != TelephonyService::State::Idle) {
-        drawIcon(canvas_, Icon::Phone, Rect(ix, 11, 26, 26), Color(220, 226, 230, 220), 2.f);
+        drawIcon(canvas_, Icon::Phone, Rect(ix, 6, 36, 36), Color(243, 243, 243, 180), 2.4f);
     }
-    // Right-side cluster: clock, battery, LTE, signal.
+
+    // Clock: SystemUI TextAppearance.StatusBar.Clock = 16dp, holo_blue_light.
     std::string clock = ui.clockText(false);
-    Font* cf = fonts_.regular(22);
-    float right = 702;
-    float clockW = cf->measure(clock);
-    cf->drawRightCenter(canvas_, clock, right, Rect(0, 0, 720, 48), Color::hex(0xdedede));
+    Font* cf = fonts_.regular(28);
+    const float right = 702;
+    const float clockW = cf->measure(clock);
+    cf->drawRightCenter(canvas_, clock, right, Rect(0, 0, 720, 48), theme_.accent);
+
+    // Battery: vertical 24x36px stat_sys_battery (404040 outline, 3792b4 fill).
+    const float bw = 24, bh = 36, by = 6;
     float batteryRight = right - clockW - 12;
-    float bw = 30, bh = 15, by = 17;
     Rect batt(batteryRight - bw, by, bw, bh);
-    canvas_.strokeRect(batt, Color(222, 226, 228, 220), 2);
-    canvas_.fillRect(Rect(batt.right(), by + 5, 3, 5), Color(222, 226, 228, 220));
+    canvas_.fillRect(Rect(batt.x + 7, batt.y, 10, 4), Color::hex(0x404040));
+    canvas_.fillRoundRect(Rect(batt.x, batt.y + 4, bw, bh - 4), 2, Color::hex(0x161616));
+    canvas_.strokeRoundRect(Rect(batt.x, batt.y + 4, bw, bh - 4), 2, Color::hex(0x404040), 2);
     float level = std::clamp((float)sys_.battery.state.level / 100.f, 0.f, 1.f);
-    Color fill = sys_.battery.state.level <= 15 ? Color::hex(0xef5350) : Color::hex(0xdde3e6);
-    canvas_.fillRect(Rect(batt.x + 3, batt.y + 3, (batt.w - 6) * level, batt.h - 6), fill);
+    Color fillCol = level <= 0.15f ? Color::hex(0xff4444) : Color::hex(0x3792b4);
+    float fillH = (bh - 10) * level;
+    if (fillH > 0.5f)
+        canvas_.fillRect(Rect(batt.x + 4, batt.bottom() - 3 - fillH, bw - 8, fillH), fillCol);
 
     const auto& net = sys_.network.state();
-    float batteryLeft = batt.x;
     bool showLte = net.registered && !net.airplane;
-    float lteRight = batteryLeft - 14;
+    float lteRight = batt.x - 10;
     if (net.roaming) {
-        fonts_.medium(17)->drawRightCenter(canvas_, "R", lteRight - 4,
+        fonts_.medium(17)->drawRightCenter(canvas_, "R", lteRight - 2,
                                            Rect(0, 0, 720, 48), Color::hex(0xffbb33));
-        lteRight -= 24;
+        lteRight -= 22;
     }
     if (showLte) {
         Font* lf = fonts_.medium(16);
         std::string tech = net.tech.empty() ? "LTE" : net.tech;
         float w = lf->measure(tech);
         lf->drawRightCenter(canvas_, tech, lteRight, Rect(0, 0, 720, 48),
-                            net.dataEnabled ? Color(220, 226, 230, 230) : Color(140, 148, 152, 200));
-        lteRight -= w + 9;
+                            net.dataEnabled ? Color(243, 243, 243, 220) : Color(153, 153, 153, 200));
+        lteRight -= w + 8;
     }
-    float sigRight = lteRight;
+    const float sigRight = lteRight;
     if (net.airplane) {
-        drawIcon(canvas_, Icon::Airplane, Rect(sigRight - 30, 11, 26, 26), Color(220, 226, 230, 230), 2);
+        drawIcon(canvas_, Icon::Airplane, Rect(sigRight - 34, 7, 32, 32),
+                 Color(243, 243, 243, 220), 2.2f);
     } else {
-        for (int i = 0; i < 4; i++) {
-            int h = 5 + i * 4;
-            int bx = (int)sigRight - 30 + i * 8;
-            Color col = (i < net.signalBars && net.registered) ? Color(222, 226, 228, 235) : Color(116, 124, 128, 180);
-            canvas_.fillRect(Rect(bx, 36 - h, 5, h), col);
-        }
+        Rect sig(sigRight - 36, 8, 36, 34);
+        drawSignalWedge(canvas_, sig, net.signalBars, net.registered, net.dataEnabled, net.airplane);
         if (!net.registered) {
-            canvas_.line(sigRight - 28, 15, sigRight - 2, 36, Color(235, 90, 80, 220), 2);
+            canvas_.line(sig.x + 4, sig.y + 4, sig.right() - 4, sig.bottom() - 4,
+                         Color(0xff, 0x44, 0x44, 230), 2.5f);
         }
     }
-    canvas_.fillRect(Rect(0, 47, 720, 1), Color(255, 255, 255, 20));
+    canvas_.fillRect(Rect(0, 47, 720, 1), Color(255, 255, 255, 22));
 }
 
 void Shell::drawNavigationBar(UI& ui) {
     (void)ui;
     if (sys_.alarms.ringing()) return;
+    // AOSP navigation_bar.xml: black 48dp bar, 80dp buttons at x = 160/360/560
+    // with 40dp margins, using ic_sysbar_back/home/recent glyphs.
     canvas_.fillRect(Rect(0, 1184, 720, 96), Color::hex(0x000000));
-    canvas_.gradientV(Rect(0, 1184, 720, 18), Color(255, 255, 255, 8), Color(255, 255, 255, 0));
-    canvas_.fillRect(Rect(0, 1184, 720, 1), Color(255, 255, 255, 18));
-    struct Btn { int id; float cx; Icon icon; };
-    Btn buttons[] = {{1, 254, Icon::Back}, {2, 360, Icon::Home}, {3, 466, Icon::Recents}};
+    struct Btn { int id; float cx; };
+    Btn buttons[] = {{1, 160}, {2, 360}, {3, 560}};
     for (auto& b : buttons) {
         bool pressed = (navDownButton_ == b.id) ||
-                       (ui_.pointer.down && std::abs(ui_.pointer.x - b.cx) < 56 &&
+                       (ui_.pointer.down && std::abs(ui_.pointer.x - b.cx) < 80 &&
                         ui_.pointer.y >= 1184);
-        if (pressed) canvas_.fillCircle(b.cx, 1232, 38, theme_.accent.withAlpha(28));
-        Color col = b.id == 2 ? Color(242, 246, 248) : Color(196, 202, 205);
-        if (navDownButton_ == b.id) col = theme_.accent;
-        drawIcon(canvas_, b.icon, Rect(b.cx - 27, 1205, 54, 54), col, 2.8f);
+        if (pressed) canvas_.fillCircle(b.cx, 1232, 46, theme_.accent.withAlpha(40));
+        Color col = navDownButton_ == b.id ? theme_.accent : Color(0xd9, 0xdd, 0xdf, 235);
+        Rect box(b.cx - 28, 1204, 56, 56);
+        if (b.id == 1) drawNavBack(canvas_, box, col, 4.6f);
+        else if (b.id == 2) drawNavHome(canvas_, box, col, 4.6f);
+        else drawNavRecents(canvas_, box, col, 4.6f);
     }
 }
 
 void Shell::drawShade(UI& ui) {
     float open = std::clamp(shade_, 0.f, 1.f);
     if (open <= 0.015f) return;
+    // AOSP 4.0.4 SystemUI status_bar_expanded.xml: 52dp header with blue date,
+    // quick-settings sliders and clear-all X, 2dp holo blue hr, 65dp rows with
+    // 64dp notification icons, then the scrolled notification list.
     Rect shadeArea(0, 48, 720, 1136);
     float visibleH = 1136.f * open;
     canvas_.pushClip(Rect(0, 48, 720, visibleH));
     canvas_.gradientV(shadeArea, Color::hex(0x141414), Color::hex(0x090909));
-    canvas_.fillRect(Rect(0, 48, 720, visibleH), Color(0, 0, 0, 30));
-    // Accent at the bottom edge of the revealed panel.
-    canvas_.fillRect(Rect(0, 48 + visibleH - 2, 720, 2), theme_.accent.withAlpha(180));
-
-    Font* timeFont = fonts_.light(54);
-    timeFont->draw(canvas_, ui.clockText(false), 32, 48 + 84, Color::hex(0xf4f4f4));
-    fonts_.regular(22)->draw(canvas_, ui.dateText(), 34, 48 + 126, Color::hex(0x9ea6a9));
-    Font* carrierFont = fonts_.medium(22);
-    carrierFont->drawRightCenter(canvas_, sys_.network.carrierBanner(), 690,
-                                 Rect(0, 48 + 58, 720, 30), Color::hex(0xe6e6e6));
-    fonts_.regular(15)->drawRightCenter(canvas_, "SIMULATED NETWORK", 690,
-                                       Rect(0, 48 + 92, 720, 24), theme_.accent);
-    // Settings gear.
-    Rect gear(636, 48 + 126, 58, 58);
-    canvas_.fillCircle(gear.cx(), gear.cy(), 24, Color(255, 255, 255, 14));
-    drawIcon(canvas_, Icon::Settings, Rect(gear.cx() - 18, gear.cy() - 18, 36, 36),
-             Color(220, 225, 228, 220), 2.1f);
-    bool full = open > 0.93f;
-    if (ui.pointer.pressed && full && gear.contains(ui.pointer.x, ui.pointer.y)) {
+    // Header.
+    canvas_.gradientV(Rect(0, 48, 720, 104), Color::hex(0x1b1b1b), Color::hex(0x121212));
+    canvas_.fillRect(Rect(0, 48, 720, 2), Color(255, 255, 255, 12));
+    Font* dateFont = fonts_.regular(30);
+    const std::string date = ui.dateText();
+    const float dateW = dateFont->measure(date);
+    dateFont->drawLeftCenter(canvas_, date, 32, Rect(0, 48, 720, 104), theme_.accent);
+    // Quick settings sliders button follows the date (layout_toRightOf=date).
+    Rect quick(32 + dateW + 10, 72, 56, 56);
+    drawQuickSettingsIcon(canvas_, Rect(quick.x + 8, quick.y + 8, 40, 40),
+                          theme_.accent.withAlpha(235), 3.0f);
+    const bool full = open > 0.93f;
+    if (ui.pointer.pressed && full && quick.inset(-10).contains(ui.pointer.x, ui.pointer.y)) {
         shadeOpen_ = false;
         openSettings("");
         return;
     }
-    if (ui.pointer.pressed && full && Rect(0, 48 + 50, 630, 100).contains(ui.pointer.x, ui.pointer.y)) {
-        shadeOpen_ = false;
-        openSettings("mobile");
-        return;
+    // Clear all X at the right edge of the header.
+    const int totalShown = (int)sys_.notifications.count();
+    Rect clearBtn(648, 72, 56, 56);
+    Color clearCol = theme_.accent.withAlpha(totalShown > 0 ? 235 : 70);
+    drawIcon(canvas_, Icon::Close, Rect(clearBtn.x + 10, clearBtn.y + 10, 36, 36), clearCol, 5.0f);
+    if (ui.pointer.pressed && full && totalShown > 0 &&
+        clearBtn.inset(-6).contains(ui.pointer.x, ui.pointer.y)) {
+        sys_.clearNotifications();
     }
-    canvas_.fillRect(Rect(32, 48 + 196, 656, 1), Color(255, 255, 255, 24));
+    // AOSP status_bar_hr: black edge + 4px holo_blue_light divider.
+    canvas_.fillRect(Rect(0, 152, 720, 1), Color::hex(0x000000));
+    canvas_.fillRect(Rect(0, 153, 720, 4), theme_.accent);
+    canvas_.fillRect(Rect(0, 157, 720, 1), Color::hex(0x000000));
 
-    float y = 48 + 214;
+    const float rowH = 130;
+    float y = 158;
     int shown = 0;
     bool acted = false;
     // Ongoing call item stays visible when the call screen is hidden.
     if (sys_.telephony.state() != TelephonyService::State::Idle && shown < 6) {
-        Rect row(0, y, 720, 106);
+        Rect row(0, y, 720, rowH);
         bool down = ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y);
-        if (down) canvas_.fillRect(row, Color(255, 255, 255, 10));
-        drawAppIcon(canvas_, "phone", Rect(24, y + 22, 60, 60));
-        fonts_.medium(26)->draw(canvas_, "Ongoing simulated call", 106, y + 40, Color::hex(0xf1f1f1));
-        fonts_.regular(22)->draw(canvas_, sys_.telephony.displayName() + " · " +
-                                 durationText(sys_.telephony.durationSec()), 106, y + 72,
-                                 Color::hex(0x9da6aa));
-        fonts_.regular(18)->drawRightCenter(canvas_, "LTE", 690, Rect(0, y + 20, 720, 26),
+        if (down) canvas_.fillRect(row, theme_.rowPressed);
+        drawAppIcon(canvas_, "phone", Rect(26, y + 11, 108, 108));
+        fonts_.bold(28)->draw(canvas_, "Ongoing simulated call", 156, y + 54, theme_.textPrimary);
+        fonts_.regular(26)->draw(canvas_, sys_.telephony.displayName() + " · " +
+                                 durationText(sys_.telephony.durationSec()), 156, y + 92,
+                                 theme_.textSecondary);
+        fonts_.medium(20)->drawRightCenter(canvas_, "LTE", 690, Rect(0, y + 24, 720, 30),
                                            theme_.accent);
-        canvas_.fillRect(Rect(32, y + 105, 656, 1), Color(255, 255, 255, 18));
+        canvas_.fillRect(Rect(32, y + rowH - 1, 656, 1), theme_.divider);
         if (ui.pointer.pressed && full && row.contains(ui.pointer.x, ui.pointer.y)) {
             showCallUI_ = true;
             shadeOpen_ = false;
             acted = true;
         }
-        y += 106;
+        y += rowH;
         shown++;
     }
     for (auto& n : sys_.notifications.all()) {
         if (shown >= 6) break;
-        Rect row(0, y, 720, 106);
-        bool full = shade_ > 0.93f;
+        Rect row(0, y, 720, rowH);
         bool down = ui.pointer.down && row.contains(ui.pointer.x, ui.pointer.y);
-        if (down) canvas_.fillRect(row, Color(255, 255, 255, 9));
-        drawAppIcon(canvas_, n.appId, Rect(24, y + 21, 60, 60));
-        Font* tf = fonts_.medium(26);
-        Font* sf = fonts_.regular(22);
-        tf->draw(canvas_, tf->ellipsize(n.title, 430), 106, y + 40, Color::hex(0xf2f2f2));
-        sf->draw(canvas_, sf->ellipsize(n.text, 470), 106, y + 71, Color::hex(0x9ea6aa));
-        fonts_.regular(18)->drawRightCenter(canvas_, formatRelative(n.time, epochMs_), 690,
-                                           Rect(0, y + 17, 720, 24), Color(255, 255, 255, 120));
-        canvas_.fillRect(Rect(32, y + 105, 656, 1), Color(255, 255, 255, 16));
+        if (down) canvas_.fillRect(row, theme_.rowPressed);
+        drawAppIcon(canvas_, n.appId, Rect(26, y + 11, 108, 108));
+        Font* tf = fonts_.bold(28);
+        Font* sf = fonts_.regular(26);
+        tf->draw(canvas_, tf->ellipsize(n.title, 470), 156, y + 52, theme_.textPrimary);
+        sf->draw(canvas_, sf->ellipsize(n.text, 500), 156, y + 90, theme_.textSecondary);
+        fonts_.regular(20)->drawRightCenter(canvas_, formatRelative(n.time, epochMs_), 690,
+                                           Rect(0, y + 20, 720, 30),
+                                           Color(255, 255, 255, 125));
+        canvas_.fillRect(Rect(32, y + rowH - 1, 656, 1), theme_.divider);
         if (ui.pointer.pressed && full && row.contains(ui.pointer.x, ui.pointer.y)) {
             int nid = n.id;
             switch (n.kind) {
@@ -341,28 +423,18 @@ void Shell::drawShade(UI& ui) {
             acted = true;
             break;
         }
-        y += 106;
+        y += rowH;
         shown++;
     }
-    if (!acted && sys_.notifications.count() == 0 && sys_.telephony.state() == TelephonyService::State::Idle) {
-        fonts_.regular(24)->drawCenter(canvas_, "No notifications",
-                                      Rect(0, 48 + 300, 720, 40), Color(255, 255, 255, 90));
+    if (!acted && sys_.notifications.count() == 0 &&
+        sys_.telephony.state() == TelephonyService::State::Idle) {
+        fonts_.regular(32)->draw(canvas_, "No notifications", 32, 158 + 56,
+                                 theme_.textPrimary);
     }
-    // Clear all.
-    if (shown > 0) {
-        Rect clear(470, 48 + 1020, 220, 52);
-        bool down = ui.pointer.down && clear.contains(ui.pointer.x, ui.pointer.y);
-        if (down) canvas_.fillRect(clear, Color(255, 255, 255, 12));
-        fonts_.medium(20)->drawRightCenter(canvas_, "CLEAR ALL", 690, clear,
-                                           theme_.accent);
-        if (ui.pointer.pressed && full && clear.contains(ui.pointer.x, ui.pointer.y)) {
-            int callKept = sys_.telephony.state() != TelephonyService::State::Idle ? 1 : 0;
-            (void)callKept;
-            sys_.clearNotifications();
-        }
-    }
-    fonts_.regular(16)->drawCenter(canvas_, "Cellular connectivity is simulated by flowOS",
-                                  Rect(0, 48 + 1080, 720, 28), Color(255, 255, 255, 65));
+    // Keep the simulation disclosure in the shade footer.
+    fonts_.regular(17)->drawCenter(canvas_,
+        "SIMULATED NETWORK · Cellular connectivity is simulated by flowOS",
+        Rect(0, 48 + 1078, 720, 28), Color(255, 255, 255, 85));
     canvas_.popClip();
     // Dim the content below the panel while the shade is partially open.
     if (open < 0.999f) {
@@ -375,14 +447,9 @@ void Shell::drawRecents(UI& ui) {
     canvas_.fillRect(Rect(0, 0, 720, 1280), Color(0, 0, 0, 245));
     canvas_.gradientV(Rect(0, 48, 720, 1136), Color(0, 9, 15, 240), Color(0, 0, 0, 245));
     for (int i = 5; i >= 1; i--) canvas_.fillCircle(360, 540, 240 + i * 34, Color(20, 120, 150, 4));
-    Font* head = fonts_.medium(22);
-    head->draw(canvas_, "RECENT APPS", 32, 92, theme_.accent, 2.0f);
-    fonts_.regular(18)->draw(canvas_, "Swipe up or down · tap to open", 32, 122,
-                             Color(255, 255, 255, 100));
-
     if (recentOrder_.empty()) {
-        fonts_.regular(24)->drawCenter(canvas_, "No recent apps",
-                                      Rect(0, 400, 720, 40), Color(255, 255, 255, 100));
+        fonts_.regular(30)->drawCenter(canvas_, "No recent apps",
+                                      Rect(0, 400, 720, 40), theme_.textSecondary);
         return;
     }
     if (recentIndex_ >= (int)recentOrder_.size()) recentIndex_ = (int)recentOrder_.size() - 1;
@@ -489,9 +556,9 @@ void Shell::drawCallScreen(UI& ui) {
     // Pulsing answer rings for an incoming call.
     if (state == TelephonyService::State::Incoming) {
         float pulse = 1.f + 0.08f * std::sin((float)(nowMs_ % 1600) / 1600.f * 6.28318f);
-        canvas_.strokeCircle(520, 1000, 86 * pulse, Color(93, 206, 110, 80), 3);
-        canvas_.fillCircle(200, 1000, 76, Color::hex(0xc63b32));
-        canvas_.fillCircle(520, 1000, 76, Color::hex(0x3f9a4b));
+        canvas_.strokeCircle(520, 1000, 86 * pulse, Color(153, 204, 0, 90), 3);
+        canvas_.fillCircle(200, 1000, 76, Color::hex(0xcc0000));
+        canvas_.fillCircle(520, 1000, 76, Color::hex(0x669900));
         drawIcon(canvas_, Icon::CallEnd, Rect(200 - 34, 1000 - 34, 68, 68), Color::hex(0xffffff), 3);
         drawIcon(canvas_, Icon::Phone, Rect(520 - 34, 1000 - 34, 68, 68), Color::hex(0xffffff), 3);
         fonts_.regular(20)->drawCenter(canvas_, "Decline", Rect(200 - 100, 1086, 200, 30), Color(255, 255, 255, 190));
@@ -517,7 +584,7 @@ void Shell::drawCallScreen(UI& ui) {
                 *ctl.toggle = !*ctl.toggle;
             }
         }
-        canvas_.fillCircle(360, 1010, 78, Color::hex(0xc63b32));
+        canvas_.fillCircle(360, 1010, 78, Color::hex(0xcc0000));
         canvas_.strokeCircle(360, 1010, 84, Color(255, 255, 255, 25), 2);
         drawIcon(canvas_, Icon::CallEnd, Rect(360 - 34, 1010 - 34, 68, 68), Color::hex(0xffffff), 3);
         fonts_.regular(20)->drawCenter(canvas_, "End call", Rect(0, 1096, 720, 30), Color(255, 255, 255, 190));
@@ -549,11 +616,11 @@ void Shell::drawAlarmScreen(UI& ui) {
     drawIcon(canvas_, Icon::Alarm, Rect(330, 520, 60, 60), Color(255, 255, 255, 120), 2.4f);
     Rect snooze(90, 930, 250, 98), dismiss(380, 930, 250, 98);
     canvas_.gradientV(snooze, theme_.buttonTop, theme_.buttonBottom);
-    canvas_.strokeRoundRect(snooze, 5, theme_.buttonBorder, 2);
-    canvas_.gradientV(dismiss, Color::hex(0x42c4ee), Color::hex(0x0c93bd));
-    canvas_.strokeRoundRect(dismiss, 5, Color::hex(0x9fe4fa), 2);
-    fonts_.medium(26)->drawCenter(canvas_, "Snooze 5 min", snooze, theme_.buttonText);
-    fonts_.medium(26)->drawCenter(canvas_, "Dismiss", dismiss, Color::hex(0x062937));
+    canvas_.strokeRoundRect(snooze, 4, theme_.buttonBorder, 2);
+    canvas_.gradientV(dismiss, theme_.buttonTop, theme_.buttonBottom);
+    canvas_.strokeRoundRect(dismiss, 4, theme_.buttonBorder, 2);
+    fonts_.medium(28)->drawCenter(canvas_, "Snooze 5 min", snooze, theme_.buttonText);
+    fonts_.medium(28)->drawCenter(canvas_, "Dismiss", dismiss, theme_.buttonText);
     if (ui.pointer.pressed && snooze.contains(ui.pointer.x, ui.pointer.y)) {
         sys_.alarms.snooze(5);
         sys_.notifications.removeByApp("clock");
@@ -567,48 +634,49 @@ void Shell::drawAlarmScreen(UI& ui) {
 }
 
 void Shell::drawPowerMenu(UI& ui) {
-    canvas_.fillRect(Rect(0, 0, 720, 1280), Color(0, 0, 0, 150));
-    Rect panel(140, 430, 440, 380);
-    canvas_.shadowAround(panel, 12, 210);
-    canvas_.fillRoundRect(panel, 4, Color::hex(0x1b1b1b));
+    canvas_.fillRect(Rect(0, 0, 720, 1280), Color(0, 0, 0, 170));
+    Rect panel(70, 390, 580, 480);
+    canvas_.shadowAround(panel, 14, 215);
+    canvas_.fillRoundRect(panel, 4, theme_.dialogBackground);
     canvas_.strokeRect(panel, theme_.dialogBorder, 1);
-    canvas_.fillRect(Rect(panel.x, panel.y, panel.w, 3), theme_.accent);
-    fonts_.medium(25)->draw(canvas_, "Device options", panel.x + 24, panel.y + 52, Color(242, 242, 242));
+    fonts_.medium(42)->draw(canvas_, "Device options", panel.x + 32, panel.y + 72, theme_.accent);
+    canvas_.fillRect(Rect(panel.x, panel.y + 92, panel.w, 4), theme_.accent);
     struct Row { Icon icon; std::string label; int action; };
     Row rows[] = {{Icon::Airplane, "Airplane mode", 1},
                   {Icon::Power, "Power off", 2},
                   {Icon::Reboot, "Reboot", 3}};
-    float y = panel.y + 88;
+    float y = panel.y + 106;
     for (auto& row : rows) {
-        Rect r(panel.x, y, panel.w, 88);
+        Rect r(panel.x, y, panel.w, 108);
         bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y);
-        if (down) canvas_.fillRect(r, Color(255, 255, 255, 10));
-        canvas_.fillRect(Rect(r.x + 24, y + 43, 44, 44), Color(255, 255, 255, 12));
-        drawIcon(canvas_, row.icon, Rect(r.x + 32, y + 51, 28, 28), Color(225, 230, 233, 220), 2);
-        fonts_.regular(27)->draw(canvas_, row.label, r.x + 96, y + 52, Color(242, 242, 242));
+        if (down) canvas_.fillRect(r, theme_.rowPressed);
+        drawIcon(canvas_, row.icon, Rect(r.x + 32, r.y + 30, 48, 48), theme_.textSecondary, 2.2f);
+        fonts_.regular(32)->draw(canvas_, row.label, r.x + 104, r.y + 64, theme_.textPrimary);
+        canvas_.fillRect(Rect(r.x + 28, r.y + 107, r.w - 56, 1), theme_.divider);
         if (row.action == 1) {
             bool air = sys_.network.state().airplane;
-            Rect sw(panel.right() - 112, y + 27, 80, 34);
-            canvas_.fillRoundRect(sw, 17, air ? theme_.accent : Color::hex(0x4a4a4a));
-            float kx = air ? sw.right() - 17 : sw.x + 17;
-            canvas_.fillCircle(kx, sw.cy(), 14, Color(245, 245, 245));
-        } else {
-            drawIcon(canvas_, Icon::ChevronRight, Rect(panel.right() - 46, y + 32, 26, 26),
-                     Color(255, 255, 255, 90), 2);
-        }
-        canvas_.fillRect(Rect(r.x + 24, y + 87, r.w - 48, 1), Color(255, 255, 255, 18));
-        if (ui.pointer.pressed && r.contains(ui.pointer.x, ui.pointer.y)) {
-            if (row.action == 1) {
+            Rect sw(r.right() - 220, y + 25, 192, 58);
+            if (ui.switchControl(UI::id("powermenu.airplane"), sw, air)) {
+                sys_.network.setAirplane(air);
+            }
+            if (ui.pointer.pressed && r.contains(ui.pointer.x, ui.pointer.y) &&
+                !sw.contains(ui.pointer.x, ui.pointer.y)) {
                 sys_.network.setAirplane(!sys_.network.state().airplane);
-            } else if (row.action == 2) {
-                requestPowerOff();
-                return;
-            } else if (row.action == 3) {
-                requestReboot();
-                return;
+            }
+        } else {
+            drawIcon(canvas_, Icon::ChevronRight, Rect(r.right() - 58, r.y + 41, 26, 26),
+                     theme_.textSecondary.withAlpha(160), 2.2f);
+            if (ui.pointer.pressed && r.contains(ui.pointer.x, ui.pointer.y)) {
+                if (row.action == 2) {
+                    requestPowerOff();
+                    return;
+                } else if (row.action == 3) {
+                    requestReboot();
+                    return;
+                }
             }
         }
-        y += 88;
+        y += 108;
     }
     if (ui.pointer.pressed && !panel.contains(ui.pointer.x, ui.pointer.y)) {
         powerMenu_ = false;

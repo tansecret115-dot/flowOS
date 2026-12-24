@@ -54,21 +54,32 @@ void appTile(G& g, Color top, Color bottom, bool border = true) {
 }
 
 void handset(G& g, bool endCall) {
+    // Holo-era telephone receiver: a solid, rounded bent handset rather than
+    // a thin wire glyph. Used by Phone, Call end, lock screen and contacts.
+    auto seg = [&](float x1, float y1, float x2, float y2, float w) {
+        g.c.line(g.X(x1), g.Y(y1), g.X(x2), g.Y(y2), g.col, w * g.s);
+    };
+    auto cap = [&](float x, float y, float r) {
+        g.c.fillCircle(g.X(x), g.Y(y), r * g.s, g.col);
+    };
     if (!endCall) {
-        // Classic bent telephone receiver with rounded ends.
-        g.L(5.0f, 4.5f, 8.7f, 5.6f);
-        g.L(8.7f, 5.6f, 9.3f, 10.0f);
-        g.L(9.3f, 10.0f, 13.6f, 14.6f);
-        g.L(13.6f, 14.6f, 18.3f, 15.3f);
-        g.L(18.3f, 15.3f, 19.7f, 19.7f);
-        g.CI(5.0f, 4.5f, 1.8f);
-        g.CI(19.7f, 19.7f, 1.8f);
+        // Curved receiver: perpendicular earpiece/mouthpiece blocks joined by
+        // a bent handle (matches the ICS green Phone icon silhouette).
+        seg(4.0f, 8.2f, 8.2f, 4.0f, 4.2f);
+        seg(15.8f, 20.0f, 20.0f, 15.8f, 4.2f);
+        const float neck[][2] = {{7.5f, 8.0f}, {9.5f, 7.6f}, {11.5f, 8.8f},
+                                 {13.0f, 10.8f}, {14.0f, 13.0f}, {15.5f, 15.5f}};
+        for (int i = 0; i < 5; i++)
+            seg(neck[i][0], neck[i][1], neck[i + 1][0], neck[i + 1][1], 3.4f);
+        cap(4.0f, 8.2f, 2.1f); cap(8.2f, 4.0f, 2.1f);
+        cap(15.8f, 20.0f, 2.1f); cap(20.0f, 15.8f, 2.1f);
     } else {
-        g.L(4.2f, 7.4f, 19.8f, 7.4f);
-        g.L(4.2f, 7.4f, 5.6f, 12.6f);
-        g.L(19.8f, 7.4f, 18.4f, 12.6f);
-        g.CI(4.2f, 7.4f, 1.9f);
-        g.CI(19.8f, 7.4f, 1.9f);
+        // Horizontal receiver with both ends angled down (end-call glyph).
+        seg(4.2f, 7.2f, 19.8f, 7.2f, 3.5f);
+        seg(4.2f, 7.2f, 5.1f, 12.2f, 3.2f);
+        seg(19.8f, 7.2f, 18.9f, 12.2f, 3.2f);
+        cap(4.2f, 7.2f, 1.9f); cap(19.8f, 7.2f, 1.9f);
+        cap(5.1f, 12.2f, 1.6f); cap(18.9f, 12.2f, 1.6f);
     }
 }
 
@@ -121,8 +132,8 @@ void drawIcon(Canvas& c, Icon icon, const Rect& box, Color color, float stroke) 
     G g(c, box, color, sw);
     switch (icon) {
         case Icon::Back:
+            // AOSP ic_ab_back_holo: a plain chevron (no shaft).
             g.L(15.5f, 4.0f, 7.0f, 12.0f); g.L(7.0f, 12.0f, 15.5f, 20.0f);
-            g.L(7.4f, 12.0f, 20.0f, 12.0f);
             break;
         case Icon::Backspace:
             g.L(20.0f, 6.0f, 9.5f, 6.0f); g.L(9.5f, 6.0f, 3.5f, 12.0f);
@@ -149,7 +160,9 @@ void drawIcon(Canvas& c, Icon icon, const Rect& box, Color color, float stroke) 
         case Icon::Check: g.L(4.5f, 12.5f, 9.5f, 17.5f); g.L(9.5f, 17.5f, 19.5f, 6.5f); break;
         case Icon::Menu:
         case Icon::Overflow:
-            for (int i = 0; i < 3; i++) g.c.fillCircle(g.X(12.0f), g.Y(6.3f + i * 5.7f), sw * 0.95f, color);
+            // AOSP ic_menu_moreoverflow: three vertically stacked squares.
+            for (int i = 0; i < 3; i++)
+                g.c.fillRect(Rect(g.X(10.2f), g.Y(5.2f + i * 5.8f), 3.6f * g.s, 3.6f * g.s), color);
             break;
         case Icon::Search:
             g.CI(10.2f, 10.2f, 6.4f, false);
@@ -190,21 +203,39 @@ void drawIcon(Canvas& c, Icon icon, const Rect& box, Color color, float stroke) 
             break;
         case Icon::Phone: handset(g, false); break;
         case Icon::CallEnd: handset(g, true); break;
-        case Icon::PhoneIncoming:
-            g.L(4.2f, 5.3f, 7.6f, 8.5f); g.L(7.6f, 8.5f, 6.2f, 11.4f); g.L(6.2f, 11.4f, 10.0f, 15.0f);
-            g.L(10.0f, 15.0f, 13.2f, 13.5f); g.L(13.2f, 13.5f, 16.6f, 16.8f);
+        case Icon::PhoneIncoming: {
+            const float hs[][2] = {{4.2f, 5.8f}, {7.4f, 7.6f}, {8.4f, 10.8f},
+                                   {11.6f, 13.8f}, {14.8f, 14.8f}, {15.8f, 17.8f}};
+            for (int i = 0; i < 5; i++)
+                g.c.line(g.X(hs[i][0]), g.Y(hs[i][1]), g.X(hs[i + 1][0]), g.Y(hs[i + 1][1]),
+                         color, 2.2f * g.s);
+            g.c.fillCircle(g.X(4.2f), g.Y(5.8f), 1.2f * g.s, color);
+            g.c.fillCircle(g.X(15.8f), g.Y(17.8f), 1.2f * g.s, color);
             g.L(15.5f, 4.0f, 20.5f, 4.0f); g.L(20.5f, 4.0f, 20.5f, 9.0f); g.L(20.2f, 4.3f, 14.8f, 9.7f);
             break;
-        case Icon::PhoneOutgoing:
-            g.L(4.2f, 5.3f, 7.6f, 8.5f); g.L(7.6f, 8.5f, 6.2f, 11.4f); g.L(6.2f, 11.4f, 10.0f, 15.0f);
-            g.L(10.0f, 15.0f, 13.2f, 13.5f); g.L(13.2f, 13.5f, 16.6f, 16.8f);
+        }
+        case Icon::PhoneOutgoing: {
+            const float hs[][2] = {{4.2f, 5.8f}, {7.4f, 7.6f}, {8.4f, 10.8f},
+                                   {11.6f, 13.8f}, {14.8f, 14.8f}, {15.8f, 17.8f}};
+            for (int i = 0; i < 5; i++)
+                g.c.line(g.X(hs[i][0]), g.Y(hs[i][1]), g.X(hs[i + 1][0]), g.Y(hs[i + 1][1]),
+                         color, 2.2f * g.s);
+            g.c.fillCircle(g.X(4.2f), g.Y(5.8f), 1.2f * g.s, color);
+            g.c.fillCircle(g.X(15.8f), g.Y(17.8f), 1.2f * g.s, color);
             g.L(14.0f, 9.8f, 20.5f, 3.3f); g.L(20.5f, 3.3f, 20.5f, 8.8f); g.L(20.5f, 3.3f, 15.0f, 3.3f);
             break;
-        case Icon::PhoneMissed:
-            g.L(4.2f, 5.3f, 7.6f, 8.5f); g.L(7.6f, 8.5f, 6.2f, 11.4f); g.L(6.2f, 11.4f, 10.0f, 15.0f);
-            g.L(10.0f, 15.0f, 13.2f, 13.5f); g.L(13.2f, 13.5f, 16.6f, 16.8f);
+        }
+        case Icon::PhoneMissed: {
+            const float hs[][2] = {{4.2f, 5.8f}, {7.4f, 7.6f}, {8.4f, 10.8f},
+                                   {11.6f, 13.8f}, {14.8f, 14.8f}, {15.8f, 17.8f}};
+            for (int i = 0; i < 5; i++)
+                g.c.line(g.X(hs[i][0]), g.Y(hs[i][1]), g.X(hs[i + 1][0]), g.Y(hs[i + 1][1]),
+                         color, 2.2f * g.s);
+            g.c.fillCircle(g.X(4.2f), g.Y(5.8f), 1.2f * g.s, color);
+            g.c.fillCircle(g.X(15.8f), g.Y(17.8f), 1.2f * g.s, color);
             g.L(14.7f, 3.8f, 20.5f, 9.6f); g.L(20.5f, 3.8f, 14.7f, 9.6f);
             break;
+        }
         case Icon::Message:
             g.RR(2.8f, 4.0f, 18.4f, 13.5f, 2.4f, false);
             g.L(6.0f, 16.7f, 6.0f, 21.0f); g.L(6.0f, 21.0f, 11.0f, 17.0f);
@@ -478,10 +509,7 @@ void drawAppIcon(Canvas& c, const std::string& appId, const Rect& box) {
     if (appId == "phone") {
         appTile(g, Color::hex(0x7dc242), Color::hex(0x3f8f19));
         g.c.pushClip(g.r);
-        g.L(5.0f, 5.2f, 8.7f, 6.2f); g.L(8.7f, 6.2f, 9.4f, 10.4f);
-        g.L(9.4f, 10.4f, 13.6f, 14.7f); g.L(13.6f, 14.7f, 18.2f, 15.4f);
-        g.L(18.2f, 15.4f, 19.4f, 19.0f);
-        g.CI(5.0f, 5.2f, 1.9f); g.CI(19.4f, 19.0f, 1.9f);
+        handset(g, false);
         g.c.popClip();
     } else if (appId == "messaging") {
         appTile(g, Color::hex(0x4ec3ed), Color::hex(0x1773a6));

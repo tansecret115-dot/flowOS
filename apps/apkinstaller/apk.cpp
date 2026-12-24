@@ -51,8 +51,8 @@ void ApkInstallerApp::drawDetails(UI& ui, const apk::Package& p, bool installAct
     auto& sys = shell().system();
     float y = 160;
     Rect card(24, y, 672, 258);
-    c.fillRoundRect(card, 4, Color(255, 255, 255, 9));
-    c.strokeRoundRect(card, 4, Color(255, 255, 255, 28), 1);
+    c.fillRoundRect(card, 4, ui.theme.textPrimary.withAlpha(10));
+    c.strokeRoundRect(card, 4, ui.theme.textPrimary.withAlpha(28), 1);
     drawAppIcon(c, "apk", Rect(card.x + 24, card.y + 24, 100, 100));
     ui.medium(30)->draw(c, p.label.empty() ? p.package : p.label, card.x + 144, card.y + 62,
                         ui.theme.textPrimary);
@@ -62,15 +62,15 @@ void ApkInstallerApp::drawDetails(UI& ui, const apk::Package& p, bool installAct
                       ui.theme.textSecondary);
     ui.font(18)->draw(c, sizeText(p.size) + " · " + std::to_string(p.zipEntries) + " ZIP entries · " +
                       (p.hasDex ? "classes.dex present" : "no DEX"), card.x + 144, card.y + 160,
-                      Color(255, 255, 255, 110));
+                      ui.theme.textSecondary);
     drawIcon(c, p.launchable ? Icon::Check : Icon::Warning,
              Rect(card.right() - 50, card.y + 22, 30, 30),
              p.launchable ? ui.theme.accent : Color::hex(0xffb74d), 2.4f);
     ui.font(17)->draw(c, p.launchable ? "Launchable activity declared" : "No launcher activity",
                       card.x + 24, card.y + 194, p.launchable ? ui.theme.accent :
-                      Color(255, 255, 255, 110));
+                      ui.theme.textSecondary);
     ui.font(17)->draw(c, p.dexSummary.empty() ? "DEX metadata unavailable" : p.dexSummary,
-                      card.x + 24, card.y + 220, Color(255, 255, 255, 105));
+                      card.x + 24, card.y + 220, ui.theme.textSecondary);
 
     y += 282;
     if (installActions) {
@@ -121,7 +121,7 @@ void ApkInstallerApp::drawDetails(UI& ui, const apk::Package& p, bool installAct
         size_t maxPerms = std::min<size_t>(p.permissions.size(), 14);
         for (size_t i = 0; i < maxPerms; i++) {
             ui.font(18)->draw(c, p.permissions[i], 32, y + 26,
-                              Color(230, 234, 236, 170));
+                              ui.theme.textSecondary);
             y += 30;
         }
         if (p.permissions.size() > maxPerms) {

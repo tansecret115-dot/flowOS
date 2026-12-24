@@ -124,7 +124,10 @@ messages can contain tabs and newlines.
 - Storage: virtio-blk persistent data image.
 - Network: e1000 + QEMU user-mode NAT with real DHCP/DNS and HTTP, completely
   separate from the simulated LTE service. `HostNetworkService` exposes the real
-  link in Settings; the Browser can load `http://` pages.
+  link in Settings; the Browser can load `http://` pages and identifies as a
+  Galaxy Nexus on Android 4.0.4 by default (toggleable in its overflow menu).
+  Holo tokens/widgets are grounded in AOSP `android-4.0.4_r2.1` resources; see
+  `docs/HOLO.md`.
 - Audio: Intel HDA (guest-side ALSA-compatible; host silence is possible when
   the QEMU audio backend is `none`).
 - Shutdown/reboot: flowOS power menu issues Linux reboot syscalls; the QEMU

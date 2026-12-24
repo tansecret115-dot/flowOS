@@ -88,6 +88,8 @@ bool MessagingApp::onBack() {
 }
 
 void MessagingApp::draw(UI& ui) {
+    // ICS Messaging uses the dark Holo palette (black thread/list surfaces).
+    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
     Canvas& c = ui.c;
     c.clear(ui.theme.window);
     int req = shell().requestedThread();
@@ -129,22 +131,22 @@ void MessagingApp::drawList(UI& ui) {
         int colorIdx = ct ? ct->colorIndex : 3;
         std::string name = ct ? ct->name : prettyNumber(t->number);
         c.fillCircle(66, y + 61, 35, palette::avatarColor(colorIdx));
-        ui.medium(26)->drawCenter(c, initialOf(name), Rect(30, y + 24, 72, 72), Color::hex(0xffffff));
-        ui.medium(26)->draw(c, name, 120, y + 52, ui.theme.textPrimary);
+        ui.medium(28)->drawCenter(c, initialOf(name), Rect(30, y + 24, 72, 72), Color::hex(0xffffff));
+        ui.medium(30)->draw(c, name, 120, y + 52, ui.theme.textPrimary);
         std::string snippet;
         if (!t->messages.empty()) {
             snippet = (t->messages.back().direction == SmsDirection::Outgoing ? "You: " : "") +
                       t->messages.back().body;
         }
-        ui.font(21)->draw(c, ui.font(21)->ellipsize(snippet, 500), 120, y + 84,
+        ui.font(24)->draw(c, ui.font(24)->ellipsize(snippet, 470), 120, y + 86,
                           t->unread ? Color(255, 255, 255, 190) : ui.theme.textSecondary);
-        ui.font(17)->drawRightCenter(c, formatRelative(t->updated, sys.epochMs()), 684,
+        ui.font(20)->drawRightCenter(c, formatRelative(t->updated, sys.epochMs()), 684,
                                     Rect(0, y + 28, 720, 26),
                                     t->unread ? ui.theme.accent : Color(255, 255, 255, 100));
         if (t->unread > 0) {
             Rect badge(624, y + 62, 34, 34);
             c.fillCircle(badge.cx(), badge.cy(), 17, ui.theme.accent);
-            ui.bold(19)->drawCenter(c, std::to_string(t->unread), badge, Color::hex(0x06222e));
+            ui.bold(22)->drawCenter(c, std::to_string(t->unread), badge, Color::hex(0x06222e));
         }
         c.fillRect(Rect(30, y + 121, 660, 1), ui.theme.divider);
         if (ui.tap(UI::id("msg.thread.") + t->id * 71, row)) {

@@ -9,10 +9,10 @@ artifacts were kept inside `~/hfsync/flowOS`.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.3 MiB (with real-network and cursor services) |
-| `build/initramfs.img.gz` | built, 7.8 MiB, executable bits verified inside archive |
+| `build/flowd` static system server | built, 4.3 MiB (real network, cursor, Holo pass) |
+| `build/initramfs.img.gz` | built, 6.9 MiB, executable bits verified inside archive |
 | `build/apk-probe` | built, 2.7 MiB |
-| `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
+| `dist/flowOS-1.0-x86_64.iso` | rebuilt, 21 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
 | `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` | 21 MiB gzip; tested demo snapshot |
 | `vm/disks/data.raw` | local working disk, preserved (not overwritten for release) |
@@ -32,6 +32,15 @@ artifacts were kept inside `~/hfsync/flowOS`.
 | Wired network Settings | Link, IPv4, gateway, DNS, MAC, traffic counters and test button rendered at 720p |
 | Internet probe | `Test internet` logged `HTTP 200 from example.com in 94 ms` |
 | Browser HTTP | Address `example.com` auto-prefixed `http://`; page title `Example Domain` rendered |
+| Browser UA spoof default | Local HTTP probe server logged `UA=Mozilla/5.0 (Linux; U; Android 4.0.4; en-us; Galaxy Nexus Build/IMM76I) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30` |
+| Browser UA toggle | Overflow menu showed `Galaxy Nexus UA` checked; toggling off and Reload logged `UA=flowOSBrowser/1.0 (Holo)` |
+| Action-bar callbacks | Overflow opened menu, Reload refetched page, Delete/Search/Add callbacks active after fixing ignored return value |
+| Holo tokens audit | Theme values checked against AOSP 4.0.4 `colors.xml`, `styles.xml`, `themes.xml` and `drawable-xhdpi/*_holo_*` assets |
+| Holo widgets | Holo switches (slanted thumb, blue on state), spinner/dropdown, AlertDialog (blue 22sp title/divider), text fields, tabs, buttons and list press colors verified in screenshots |
+| Holo Light contrast | Settings, People, Browser, APK Installer, File Manager and About readable in light theme; Phone, Messaging, Calculator, Clock, Gallery and Music retain Holo Dark |
+| System UI Holo layout | 52dp shade header with sliders/clear X, 65dp notification rows, vertical battery, triangular signal wedge, blue 16dp status clock, curved back/home/recents nav icons at 160/360/560 |
+| Lock screen Holo | Handset Phone shortcut + Camera shortcut, owner line, Holo ring; slide-up text/chevron removed |
+| Holo pass 480p boot | 480×854 boot after pass renders scaled home, Settings and Wired network page correctly |
 | Mouse cursor | Absolute QMP pointer event produced the compositor arrow at 720p; touch input showed no cursor |
 | Soft keyboard period | After adding the missing `.` key, `example.com` could be typed on-screen |
 | 480p wired page | 480×854 render of the real-link page with the same IP/gateway/DNS data |
@@ -98,6 +107,10 @@ artifacts were kept inside `~/hfsync/flowOS`.
   HTTP. Wi-Fi and LTE remain simulations.
 - The 480p mode is a software-scaled 720 × 1280 layout; small text is softer
   than native 720p.
+- Holo styling is grounded in AOSP 4.0.4 resources, but custom flowOS-only
+  panels (simulation widgets, media surfaces, launcher widgets) remain original
+  interpretations. Not every secondary screen was screenshot-tested in light
+  theme or at 480p after the pass.
 
 ## Useful commands
 
@@ -123,4 +136,6 @@ Captured directly from QEMU with QMP `screendump`:
 `docs/screenshots/01-lock-screen.png` … `18-dropdown-open.png` at 720×1280,
 plus `19-480p-lock-screen.png` and `20-480p-home.png` at 480×854. Real-network
 and cursor captures are `21-wired-network.png`, `22-http-browser.png`,
-`23-mouse-cursor.png` and `24-480p-wired-network.png`.
+`23-mouse-cursor.png` and `24-480p-wired-network.png`. The Holo pass added
+`25-browser-holo-light.png` and `26-holo-theme-dialog.png`; 01-18 and 21-23
+were refreshed from the updated build.

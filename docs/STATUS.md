@@ -1,6 +1,6 @@
 # flowOS development status
 
-Last validation: 2026-12-13.
+Last validation: 2026-12-24.
 
 ## Completed and validated
 
@@ -10,7 +10,20 @@ Last validation: 2026-12-13.
   Wired network Settings page, DNS+HTTP probe, and Browser HTTP loading.
 - Detected mouse/tablet cursor drawn by the compositor; touch/virtual input
   remains cursor-free.
-- Soft keyboard period key alongside comma.
+- Soft keyboard period key alongside comma; Holo keyboard action key uses
+  Holo blue with white label.
+- Holo / Android 4.0.4 fidelity pass aligned with AOSP resources: exact
+  Holo Dark/Light tokens, 18sp/14sp Settings rows, Holo switch/checkbox/radio,
+  Holo buttons/dialogs/spinners/text fields/menus/tabs, 52dp shade header with
+  sliders and clear-X, 65dp notification rows, vertical battery, triangular
+  signal wedge, blue status clock, curved ICS nav icons and 80dp nav spacing.
+- Action-bar callbacks fixed for overflow, search, add, save, reload and delete.
+- Browser defaults to Samsung Galaxy Nexus Android 4.0.4 (IMM76I) user agent,
+  with persistent overflow-menu toggle back to flowOS Browser UA; verified with
+  a local HTTP probe server.
+- Holo Light contrast fixed for Settings, People, Browser, APK Installer, File
+  Manager and About; Phone, Messaging, Calculator, Clock, Gallery and Music keep
+  the Holo Dark palette of their ICS counterparts.
 - Custom 720 × 1280 bochs DRM framebuffer, evdev keyboard/tablet input, USB HID.
 - Boot-time 720p/480p display selection with a 2/3 aspect-fit presentation path
   and inverse pointer mapping into the fixed 720 × 1280 Holo canvas.
@@ -45,8 +58,9 @@ Last validation: 2026-12-13.
 - No Android Activity/View/Dalvik runtime. APK launch is explicitly unsupported;
   installation and inspection are real and tested.
 - No application PCM audio. HDA/ALSA hardware is present; Music UI is simulated.
-- Holo Light is fully applied to the system UI/Settings; some media apps retain
-  intentionally dark surfaces.
+- Holo Light is applied to system UI, Settings, People, Browser, APK Installer,
+  File Manager and About. Phone, Messaging, Calculator, Clock, Gallery and Music
+  intentionally retain Holo Dark surfaces.
 - Screen timeout setting is stored but automatic sleep isn't enforced.
 - Only slide/none lock screen; no PIN/pattern/password.
 - Notification shade shows six items; no swipe-to-dismiss.
@@ -59,8 +73,9 @@ Last validation: 2026-12-13.
   the 480p cursor overlay are not exhaustively tested.
 - 480p is a software-scaled 720 × 1280 layout, not a separate density bucket;
   small text is softer.
-- Icons for calls are recognizable but some custom icon shapes are less faithful
-  than the rest of the Holo set.
+- Some custom flowOS-only panels/icons remain original interpretations rather
+  than pixel copies of AOSP assets; secondary screens were not all re-captured
+  in light theme and 480p after the Holo pass.
 - Automatic simulation timers and several secondary screens (wallpaper apply,
   APK uninstall, file rename/delete) are untested end-to-end.
 
@@ -84,4 +99,5 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. More complete Holo Light coverage and refined call/phone iconography.
+7. Extend Holo Light to any remaining custom panels and validate every
+   secondary screen at 480p.

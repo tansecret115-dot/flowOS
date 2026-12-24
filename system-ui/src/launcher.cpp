@@ -18,7 +18,7 @@ constexpr float kHomeGridY1 = 322;
 constexpr float kHomeGridY2 = 492;
 constexpr float kIndicatorY = 956;
 constexpr float kDockY = 1006;
-constexpr float kDockIcon = 88;
+constexpr float kDockIcon = 104;
 constexpr float kDockCenters[5] = {90, 225, 360, 495, 630};
 const char* kDockApps[5] = {"phone", "messaging", nullptr, "contacts", "browser"};
 const char* kHomeApps[] = {"clock", "calculator", "gallery", "music", "files", "settings", "apk"};
@@ -180,7 +180,7 @@ void Launcher::drawDock(UI& ui) {
         float cx = kDockCenters[i];
         Rect hit(cx - 52, baseY - 12, 104, 118);
         bool down = canTap && ui.pointer.down && hit.contains(ui.pointer.x, ui.pointer.y);
-        if (down) ui.c.fillCircle(cx, baseY + kDockIcon / 2, 44, Color(255, 255, 255, 20));
+        if (down) ui.c.fillCircle(cx, baseY + kDockIcon / 2, 52, Color(255, 255, 255, 20));
         if (i == 2) {
             // All-apps handle: the classic ring of dots.
             Color dot = drawerOpen_ ? themeAccent() : Color(242, 246, 248);
@@ -208,37 +208,40 @@ void Launcher::drawHomePage(UI& ui, int pageIndex, float ox) {
     (void)pageIndex;
     bool interactive = interactive_ && std::abs(ox) < 0.5f;
     auto& sys = shell_.system();
-    // Search bar
-    Rect search(32 + ox, kSearchY, 656, 72);
-    ui.c.fillRoundRect(search, 4, Color(0, 0, 0, 105));
-    ui.c.strokeRoundRect(search, 4, Color(255, 255, 255, 30), 1);
-    drawIcon(ui.c, Icon::Search, Rect(search.x + 18, search.y + 20, 34, 34),
-             Color(225, 232, 235, 220), 2.2f);
-    fonts_.regular(25)->draw(ui.c, "Search flowOS", search.x + 66, search.y + 47,
+    // ICS search widget (semi-transparent dark bar with search + voice icons).
+    Rect search(32 + ox, kSearchY, 656, 80);
+    ui.c.fillRoundRect(search, 4, Color(0, 0, 0, 110));
+    ui.c.strokeRoundRect(search, 4, Color(255, 255, 255, 34), 1);
+    ui.c.fillRect(Rect(search.x + 2, search.y + 2, search.w - 4, 1), Color(255, 255, 255, 18));
+    drawIcon(ui.c, Icon::Search, Rect(search.x + 20, search.y + 23, 34, 34),
+             Color(235, 240, 242, 220), 2.2f);
+    fonts_.regular(26)->draw(ui.c, "Search flowOS", search.x + 68, search.y + 51,
                              Color(255, 255, 255, 120));
+    drawIcon(ui.c, Icon::Mic, Rect(search.right() - 58, search.y + 22, 36, 36),
+             Color(235, 240, 242, 190), 2.0f);
     if (interactive && ui.tap(UI::id("launcher.searchbar"), search)) {
         openSearch();
     }
 
-    // Clock widget.
-    float y = 168;
+    // Clock widget (ICS Roboto Light, large thin digits).
+    float y = 160;
     std::string clock = ui.clockText(false);
-    fonts_.light(64)->draw(ui.c, clock, 34 + ox, y + 66, Color::hex(0xf5f8f9));
-    fonts_.regular(22)->draw(ui.c, ui.dateText(), 38 + ox, y + 104, Color(230, 236, 238, 180));
-    ui.c.fillRect(Rect(38 + ox, y + 122, 64, 2), themeAccent().withAlpha(180));
+    fonts_.light(84)->draw(ui.c, clock, 34 + ox, y + 82, Color::hex(0xf5f8f9));
+    fonts_.regular(24)->draw(ui.c, ui.dateText(), 38 + ox, y + 122, Color(230, 236, 238, 185));
+    ui.c.fillRect(Rect(38 + ox, y + 138, 64, 2), themeAccent().withAlpha(180));
 
-    // App icons.
+    // App icons: 48dp (96px) Holo launcher grid with 13sp labels.
     int n = (int)(sizeof(kHomeApps) / sizeof(kHomeApps[0]));
     for (int i = 0; i < n; i++) {
         int row = i / 4, col = i % 4;
         float cx = 90 + col * 180 + ox;
         float iconTop = (row == 0 ? kHomeGridY1 : kHomeGridY2);
-        Rect cell(cx - 86, iconTop - 12, 172, 142);
+        Rect cell(cx - 86, iconTop - 10, 172, 150);
         bool down = interactive && ui.pointer.down && cell.contains(ui.pointer.x, ui.pointer.y);
-        if (down) ui.c.fillCircle(cx, iconTop + 44, 52, Color(255, 255, 255, 17));
-        drawAppIcon(ui.c, kHomeApps[i], Rect(cx - 44, iconTop, 88, 88));
-        label(ui.c, fonts_.regular(21), appTitleFor(kHomeApps[i]),
-              Rect(cx - 86, iconTop + 93, 172, 28), Color(242, 245, 246, 235));
+        if (down) ui.c.fillCircle(cx, iconTop + 48, 56, Color(255, 255, 255, 17));
+        drawAppIcon(ui.c, kHomeApps[i], Rect(cx - 48, iconTop, 96, 96));
+        label(ui.c, fonts_.regular(24), appTitleFor(kHomeApps[i]),
+              Rect(cx - 86, iconTop + 101, 172, 32), Color(242, 245, 246, 235));
         if (interactive && ui.tap(UI::id("launcher.homeapp.") + i * 57, cell)) {
             shell_.launchApp(kHomeApps[i]);
         }
@@ -347,8 +350,9 @@ void Launcher::drawDrawer(UI& ui) {
     for (int i = 0; i < 2; i++) {
         bool sel = drawerTab_ == i;
         Rect r(0 + i * 320, 48, 320, 76);
-        fonts_.bold(22)->drawCenter(ui.c, tabs[i], r, sel ? themeAccent() : Color(255, 255, 255, 120));
-        if (sel) ui.c.fillRect(Rect(110 + i * 320, 120, 100, 3), themeAccent());
+        fonts_.bold(24)->drawCenter(ui.c, tabs[i], r,
+                                    sel ? Color::hex(0xffffff) : Color::hex(0x808080));
+        if (sel) ui.c.fillRect(Rect(r.cx() - 106, 120, 212, 3), themeAccent());
         if (canTap && ui.tap(UI::id("launcher.drawertab.") + i, r)) drawerTab_ = i;
     }
     Rect searchBtn(628, 56, 52, 52);
@@ -366,10 +370,10 @@ void Launcher::drawDrawer(UI& ui) {
             float top = 152 + slide + row * 172;
             Rect cell(cx - 86, top - 10, 172, 150);
             bool down = canTap && ui.pointer.down && cell.contains(ui.pointer.x, ui.pointer.y);
-            if (down) ui.c.fillCircle(cx, top + 44, 52, Color(255, 255, 255, 17));
-            drawAppIcon(ui.c, cat[i].id, Rect(cx - 44, top, 88, 88));
-            label(ui.c, fonts_.regular(20), fonts_.regular(20)->ellipsize(cat[i].title, 160), Rect(cx - 86, top + 94, 172, 26),
-                  Color(238, 242, 244, 235));
+            if (down) ui.c.fillCircle(cx, top + 48, 56, Color(255, 255, 255, 17));
+            drawAppIcon(ui.c, cat[i].id, Rect(cx - 48, top, 96, 96));
+            label(ui.c, fonts_.regular(24), fonts_.regular(24)->ellipsize(cat[i].title, 164),
+                  Rect(cx - 86, top + 101, 172, 30), Color(238, 242, 244, 235));
             if (canTap && ui.tap(UI::id("launcher.drawerapp.") + i * 59, cell)) {
                 const std::string id = cat[i].id;
                 drawerProgress_ = 0;

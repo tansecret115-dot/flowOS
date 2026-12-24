@@ -24,9 +24,11 @@ int64_t steadyNow() {
 }
 bool isNavX(float x) { return x >= 190 && x <= 530; }
 int navButtonAt(float x) {
-    if (x >= 194 && x < 304) return 1;
-    if (x >= 304 && x < 414) return 2;
-    if (x >= 414 && x <= 524) return 3;
+    // AOSP navigation_bar.xml: 80dp (160px) buttons at x = 80..240, 280..440,
+    // 480..640 with 40dp outer margins.
+    if (x >= 80 && x < 240) return 1;
+    if (x >= 280 && x < 440) return 2;
+    if (x >= 480 && x <= 640) return 3;
     return 0;
 }
 }  // namespace

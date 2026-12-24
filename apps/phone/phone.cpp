@@ -52,6 +52,8 @@ void PhoneApp::clearLog(UI& ui) {
 }
 
 void PhoneApp::draw(UI& ui) {
+    // Stock ICS Phone is a Holo Dark surface (black dialer, dark keys, blue call key).
+    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
     Canvas& c = ui.c;
     auto& sys = shell().system();
     c.clear(ui.theme.window);
@@ -114,7 +116,7 @@ void PhoneApp::drawKeypad(UI& ui, float top) {
     c.fillCircle(dialBtn.cx(), dialBtn.cy(), 56, down ? Color::hex(0x25a9d8) : Color::hex(0x33b5e5));
     c.strokeCircle(dialBtn.cx(), dialBtn.cy(), 61, Color(255, 255, 255, 32), 2);
     drawIcon(c, Icon::Phone, Rect(dialBtn.cx() - 26, dialBtn.cy() - 26, 52, 52),
-             Color::hex(0x04202b), 3);
+             Color::hex(0xf3f3f3), 3);
     if (ui.tap(UI::id("phone.dial"), dialBtn)) dial(ui);
     ui.font(17)->drawCenter(c, "Simulated call · no carrier charges",
                             Rect(0, 1040, 720, 26), Color(255, 255, 255, 85));
@@ -150,14 +152,14 @@ void PhoneApp::drawCallLog(UI& ui, float top) {
         drawIcon(c, ic, Rect(28, y + 28, 52, 52), icCol, 2.2f);
         const Contact* ct = sys.contacts.byNumber(r.number);
         std::string name = ct ? ct->name : "Unknown caller";
-        ui.font(27)->draw(c, name, 104, y + 46, ui.theme.textPrimary);
+        ui.font(30)->draw(c, name, 104, y + 46, ui.theme.textPrimary);
         std::string sub = prettyNumber(r.number) + " · " + formatRelative(r.time * 1000, sys.epochMs());
         if (r.durationSec > 0) {
             char db[24];
             std::snprintf(db, sizeof(db), " · %d:%02d", r.durationSec / 60, r.durationSec % 60);
             sub += db;
         }
-        ui.font(20)->draw(c, sub, 104, y + 78, ui.theme.textSecondary);
+        ui.font(24)->draw(c, sub, 104, y + 80, ui.theme.textSecondary);
         drawIcon(c, Icon::Phone, Rect(660, y + 34, 36, 36), ui.theme.accent.withAlpha(210), 2.2f);
         c.fillRect(Rect(28, y + 111, 664, 1), ui.theme.divider);
         if (ui.tap(UI::id("phone.log.") + r.id * 29, row)) {
@@ -187,8 +189,8 @@ void PhoneApp::drawContacts(UI& ui, float top) {
         c.fillCircle(60, y + 52, 28, palette::avatarColor(ct->colorIndex));
         char ini[4] = {(char)toupper((unsigned char)ct->name[0]), 0, 0, 0};
         ui.medium(24)->drawCenter(c, ini, Rect(32, y + 24, 56, 56), Color::hex(0xffffff));
-        ui.font(26)->draw(c, ct->name, 108, y + 46, ui.theme.textPrimary);
-        ui.font(20)->draw(c, prettyNumber(ct->number), 108, y + 76, ui.theme.textSecondary);
+        ui.font(30)->draw(c, ct->name, 108, y + 46, ui.theme.textPrimary);
+        ui.font(24)->draw(c, prettyNumber(ct->number), 108, y + 78, ui.theme.textSecondary);
         drawIcon(c, Icon::Phone, Rect(650, y + 32, 40, 40), ui.theme.accent.withAlpha(210), 2.2f);
         c.fillRect(Rect(28, y + 103, 664, 1), ui.theme.divider);
         if (ui.tap(UI::id("phone.contact.") + ct->id * 31, row)) {

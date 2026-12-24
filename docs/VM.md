@@ -110,7 +110,9 @@ an address, it falls back to QEMU's standard `10.0.2.15/24` lease with gateway
 `HostNetworkService` reads the real link state from sysfs/procfs and feeds
 **Settings → Wired network**: interface state, IPv4 address, gateway, DNS, MAC,
 traffic counters, and an asynchronous DNS+HTTP probe to `example.com`. The
-Browser uses the same link for `http://` pages. HTTPS is not implemented.
+Browser uses the same link for `http://` pages, sending a Samsung Galaxy Nexus
+Android 4.0.4 (IMM76I) user agent by default with an overflow-menu toggle back
+to the flowOS Browser UA. HTTPS is not implemented.
 
 The simulated LTE status, operator, signal bars, APN and data counters are owned
 by `NetworkService` and never read `eth0`. Wi-Fi under Settings is also a

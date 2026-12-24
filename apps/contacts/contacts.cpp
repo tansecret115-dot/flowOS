@@ -113,12 +113,12 @@ void ContactsApp::drawList(UI& ui) {
         ui.font(24)->drawCenter(c, searchMode_ ? "No matching contacts" : "No contacts",
                                 Rect(0, y + 60, 720, 40), ui.theme.textSecondary);
         ui.font(19)->drawCenter(c, "Tap + to add a contact", Rect(0, y + 110, 720, 30),
-                                Color(255, 255, 255, 90));
+                                ui.theme.textSecondary);
     }
     for (auto* ct : contacts) {
         char letter = ct->name.empty() ? '#' : (char)toupper((unsigned char)ct->name[0]);
         if (!searchMode_ && letter != lastLetter) {
-            ui.font(21)->draw(c, std::string(1, letter), 28, y + 32, ui.theme.accent, 1.2f);
+            ui.bold(24)->draw(c, std::string(1, letter), 28, y + 32, ui.theme.accent, 1.0f);
             y += 46;
             lastLetter = letter;
         }
@@ -127,9 +127,9 @@ void ContactsApp::drawList(UI& ui) {
         if (down) c.fillRect(row, ui.theme.rowPressed);
         c.fillCircle(64, y + 56, 32, palette::avatarColor(ct->colorIndex));
         ui.medium(26)->drawCenter(c, initialOf(ct->name), Rect(32, y + 24, 64, 64), Color::hex(0xffffff));
-        ui.font(26)->draw(c, ct->name, 118, y + 50, ui.theme.textPrimary);
-        ui.font(20)->draw(c, prettyNumber(ct->number), 118, y + 82, ui.theme.textSecondary);
-        drawIcon(c, Icon::ChevronRight, Rect(672, y + 44, 26, 26), Color(255, 255, 255, 70), 2);
+        ui.font(32)->draw(c, ct->name, 118, y + 50, ui.theme.textPrimary);
+        ui.font(26)->draw(c, prettyNumber(ct->number), 118, y + 84, ui.theme.textSecondary);
+        drawIcon(c, Icon::ChevronRight, Rect(672, y + 44, 26, 26), ui.theme.textSecondary.withAlpha(160), 2);
         c.fillRect(Rect(32, y + 111, 656, 1), ui.theme.divider);
         if (ui.tap(UI::id("contacts.row.") + ct->id * 43, row)) {
             selectedId_ = ct->id;
@@ -178,7 +178,7 @@ void ContactsApp::drawDetail(UI& ui) {
     Rect star(558, y + 30, 58, 58);
     bool favorite = ct->favorite;
     drawIcon(c, favorite ? Icon::Star : Icon::Favorite, star.inset(10),
-             favorite ? Color::hex(0xffc24b) : Color(255, 255, 255, 120), 2.4f);
+             favorite ? Color::hex(0xffc24b) : ui.theme.textSecondary, 2.4f);
     if (ui.tap(UI::id("contacts.favorite"), star)) {
         ct->favorite = !ct->favorite;
         contacts.update(*ct);
@@ -192,20 +192,20 @@ void ContactsApp::drawDetail(UI& ui) {
     float ly = y + 500;
     ui.sectionHeader("Contact details", 32, ly);
     ly += 50;
-    c.fillRect(Rect(32, ly, 656, 104), Color(255, 255, 255, 7));
+    c.fillRect(Rect(32, ly, 656, 104), ui.theme.textPrimary.withAlpha(8));
     drawIcon(c, Icon::Phone, Rect(52, ly + 28, 48, 48), ui.theme.accent, 2.2f);
     ui.font(20)->draw(c, "MOBILE", 124, ly + 40, ui.theme.textSecondary);
     ui.font(28)->draw(c, prettyNumber(ct->number), 124, ly + 76, ui.theme.textPrimary);
     ly += 116;
     if (!ct->email.empty()) {
-        c.fillRect(Rect(32, ly, 656, 104), Color(255, 255, 255, 7));
+        c.fillRect(Rect(32, ly, 656, 104), ui.theme.textPrimary.withAlpha(8));
         drawIcon(c, Icon::Message, Rect(52, ly + 28, 48, 48), ui.theme.accent, 2.2f);
         ui.font(20)->draw(c, "EMAIL", 124, ly + 40, ui.theme.textSecondary);
         ui.font(25)->draw(c, ct->email, 124, ly + 76, ui.theme.textPrimary);
         ly += 116;
     }
     ui.font(17)->draw(c, "Stored in persistent flowOS storage", 32, ly + 40,
-                      Color(255, 255, 255, 80));
+                      ui.theme.textSecondary);
 }
 
 void ContactsApp::drawEdit(UI& ui) {

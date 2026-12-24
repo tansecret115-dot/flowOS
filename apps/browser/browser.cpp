@@ -56,7 +56,13 @@ std::string resolveHref(const std::string& base, const std::string& href) {
     if (slash == std::string::npos) return href;
     return base.substr(0, slash + 1) + href;
 }
-bool httpFetch(const std::string& url, std::string& body, std::string& error, int depth = 0) {
+const char* const kGalaxyNexusUA =
+    "Mozilla/5.0 (Linux; U; Android 4.0.4; en-us; Galaxy Nexus Build/IMM76I) "
+    "AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30";
+const char* const kFlowOSBrowserUA = "flowOSBrowser/1.0 (Holo)";
+
+bool httpFetch(const std::string& url, std::string& body, std::string& error,
+               const std::string& userAgent, int depth = 0) {
     if (depth > 3) { error = "Too many redirects"; return false; }
     if (url.rfind("https://", 0) == 0) {
         error = "HTTPS is not supported in flowOS Browser 1.0 (no TLS stack).";
@@ -92,7 +98,11 @@ bool httpFetch(const std::string& url, std::string& body, std::string& error, in
     freeaddrinfo(res);
     if (fd < 0) { error = "Could not connect to " + host; return false; }
     std::string req = "GET " + path + " HTTP/1.0\r\nHost: " + host +
-                      "\r\nUser-Agent: flowOSBrowser/1.0 (Holo)\r\nConnection: close\r\n\r\n";
+                      "\r\nUser-Agent: " + userAgent +
+                      "\r\nAccept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" +
+                      "\r\nAccept-Language: en-us,en;q=0.5" +
+                      "\r\nAccept-Charset: utf-8, iso-8859-1, utf-16, *;q=0.7" +
+                      "\r\nConnection: close\r\n\r\n";
     send(fd, req.data(), req.size(), 0);
     std::string resp;
     char buf[8192];
@@ -125,7 +135,8 @@ bool httpFetch(const std::string& url, std::string& body, std::string& error, in
                 location = trim(line.substr(9));
             }
         }
-        if (!location.empty()) return httpFetch(resolveHref(url, location), body, error, depth + 1);
+        if (!location.empty())
+            return httpFetch(resolveHref(url, location), body, error, userAgent, depth + 1);
     }
     if (status != 0 && status != 200) { error = "HTTP error " + std::to_string(status); return false; }
     return true;
@@ -202,7 +213,10 @@ void BrowserApp::loadPage(const std::string& url) {
         html = ss.str();
     } else if (url.rfind("http://", 0) == 0 || url.rfind("https://", 0) == 0) {
         std::string body;
-        if (!httpFetch(url, body, error_)) return;
+        const bool galaxyNexus =
+            shell().system().settings.getBool("browser_galaxy_nexus_ua", true);
+        const std::string ua = galaxyNexus ? kGalaxyNexusUA : kFlowOSBrowserUA;
+        if (!httpFetch(url, body, error_, ua)) return;
         html = body;
     } else {
         // Treat bare input as a local flowOS page.
@@ -314,6 +328,8 @@ void BrowserApp::draw(UI& ui) {
         resetScroll_ = true;
     }, true});
     actions.push_back({Icon::Overflow, "More", [this, &ui] {
+        auto& settings = shell().system().settings;
+        const bool galaxyNexus = settings.getBool("browser_galaxy_nexus_ua", true);
         ui.showMenu(420, 150, {
             {Icon::Home, "Home page", [this] { navigate("flow://start", true); }, false, false},
             {Icon::Back, "Back", [this] {
@@ -322,6 +338,13 @@ void BrowserApp::draw(UI& ui) {
             {Icon::Forward, "Forward", [this] {
                 if (historyPos_ + 1 < (int)history_.size()) { historyPos_++; loadPage(history_[historyPos_]); resetScroll_ = true; }
             }, false, false},
+            {Icon::None, "Galaxy Nexus UA", [this] {
+                auto& st = shell().system().settings;
+                const bool nv = !st.getBool("browser_galaxy_nexus_ua", true);
+                st.setBool("browser_galaxy_nexus_ua", nv);
+                shell().toast(nv ? "User agent: Galaxy Nexus (Android 4.0.4)"
+                                 : "User agent: flowOS Browser");
+            }, false, galaxyNexus},
             {Icon::Info, "About Browser", [this] { navigate("flow://about", true); }, false, false}
         });
     }, true});
@@ -376,26 +399,26 @@ void BrowserApp::draw(UI& ui) {
     float top = 238;
     Rect viewport(0, top, 720, 1184 - top);
     if (!error_.empty()) {
-        drawIcon(c, Icon::Warning, Rect(320, 320, 80, 80), Color::hex(0xffb74d), 2.4f);
-        ui.font(30)->drawCenter(c, "This page could not be loaded", Rect(0, 430, 720, 40),
+        drawIcon(c, Icon::Warning, Rect(316, 316, 88, 88), Color::hex(0xffbb33), 2.6f);
+        ui.font(32)->drawCenter(c, "This page could not be loaded", Rect(0, 430, 720, 40),
                                 ui.theme.textPrimary);
-        ui.drawWrapped(ui.font(22), error_, 60, 500, 600, ui.theme.textSecondary, 32);
-        ui.font(19)->drawCenter(c, "Only simple HTTP and local flow:// pages are supported.",
-                                Rect(0, 740, 720, 30), Color(255, 255, 255, 90));
+        ui.drawWrapped(ui.font(26), error_, 60, 500, 600, ui.theme.textSecondary, 36);
+        ui.font(22)->drawCenter(c, "Only simple HTTP and local flow:// pages are supported.",
+                                Rect(0, 740, 720, 30), ui.theme.textSecondary);
         return;
     }
-    Font* h1 = ui.medium(42);
-    Font* h2 = ui.medium(31);
-    Font* body = ui.font(25);
-    Font* link = ui.font(25);
+    Font* h1 = ui.medium(46);
+    Font* h2 = ui.medium(34);
+    Font* body = ui.font(28);
+    Font* link = ui.font(28);
     float contentH = 20;
     for (auto& b : blocks_) {
         switch (b.type) {
-            case Block::Type::Heading1: contentH += 72 + ui.wrappedHeight(h1, b.text, 656, 50); break;
-            case Block::Type::Heading2: contentH += 58 + ui.wrappedHeight(h2, b.text, 656, 40); break;
-            case Block::Type::ListItem: contentH += 18 + ui.wrappedHeight(body, b.text, 610, 35); break;
-            case Block::Type::Divider: contentH += 42; break;
-            default: contentH += 22 + ui.wrappedHeight(body, b.text, 656, 35); break;
+            case Block::Type::Heading1: contentH += 76 + ui.wrappedHeight(h1, b.text, 656, 56); break;
+            case Block::Type::Heading2: contentH += 62 + ui.wrappedHeight(h2, b.text, 656, 44); break;
+            case Block::Type::ListItem: contentH += 18 + ui.wrappedHeight(body, b.text, 610, 38); break;
+            case Block::Type::Divider: contentH += 46; break;
+            default: contentH += 24 + ui.wrappedHeight(body, b.text, 656, 38); break;
         }
     }
     contentH += 40;
@@ -411,37 +434,36 @@ void BrowserApp::draw(UI& ui) {
         float x = 36;
         float width = 648;
         if (b.type == Block::Type::Divider) {
-            c.fillRect(Rect(36, sy + 20, 648, 1), Color(255, 255, 255, 40));
-            sy += 42;
+            c.fillRect(Rect(36, sy + 20, 648, 1), ui.theme.divider);
+            sy += 46;
         } else if (b.type == Block::Type::Heading1) {
             sy += 22;
-            ui.drawWrapped(h1, b.text, x, sy, width, ui.theme.textPrimary, 50);
-            sy += ui.wrappedHeight(h1, b.text, width, 50) + 24;
+            ui.drawWrapped(h1, b.text, x, sy, width, ui.theme.textPrimary, 56);
+            sy += ui.wrappedHeight(h1, b.text, width, 56) + 24;
             c.fillRect(Rect(x, sy, 80, 3), ui.theme.accent.withAlpha(160));
-            sy += 26;
+            sy += 28;
         } else if (b.type == Block::Type::Heading2) {
             sy += 14;
-            ui.drawWrapped(h2, b.text, x, sy, width, ui.theme.textPrimary, 40);
-            sy += ui.wrappedHeight(h2, b.text, width, 40) + 22;
+            ui.drawWrapped(h2, b.text, x, sy, width, ui.theme.textPrimary, 44);
+            sy += ui.wrappedHeight(h2, b.text, width, 44) + 22;
         } else if (b.type == Block::Type::ListItem) {
-            c.fillCircle(44, sy + 19, 5, ui.theme.accent);
-            ui.drawWrapped(body, b.text, 64, sy, 620, ui.theme.textPrimary, 35);
-            sy += ui.wrappedHeight(body, b.text, 620, 35) + 18;
+            c.fillCircle(44, sy + 20, 5, ui.theme.accent);
+            ui.drawWrapped(body, b.text, 64, sy, 620, ui.theme.textPrimary, 38);
+            sy += ui.wrappedHeight(body, b.text, 620, 38) + 18;
         } else {
             if (!b.href.empty()) {
-                bool down = ui.pointer.down && Rect(x, sy, width, ui.wrappedHeight(link, b.text, width, 35)).contains(ui.pointer.x, ui.pointer.y);
+                bool down = ui.pointer.down && Rect(x, sy, width, ui.wrappedHeight(link, b.text, width, 38)).contains(ui.pointer.x, ui.pointer.y);
                 ui.drawWrapped(link, b.text, x, sy, width,
-                               down ? ui.theme.accent : ui.theme.accentDark, 35);
-                float h = ui.wrappedHeight(link, b.text, width, 35);
+                               down ? ui.theme.accentDark : ui.theme.accent, 38);
+                float h = ui.wrappedHeight(link, b.text, width, 38);
                 c.fillRect(Rect(x, sy + h - 4, std::min(width, link->measure(b.text)), 1),
                            ui.theme.accent.withAlpha(130));
                 if (ui.tap(UI::id("browser.link.") + bi * 131, Rect(x, sy, width, h)))
                     pending = resolveHref(url_, b.href);
                 sy += h + 22;
             } else {
-                ui.drawWrapped(body, b.text, x, sy, width,
-                               b.bold ? ui.theme.textPrimary : Color(230, 233, 235), 35);
-                sy += ui.wrappedHeight(body, b.text, width, 35) + 22;
+                ui.drawWrapped(body, b.text, x, sy, width, ui.theme.textPrimary, 38);
+                sy += ui.wrappedHeight(body, b.text, width, 38) + 24;
             }
         }
         bi++;

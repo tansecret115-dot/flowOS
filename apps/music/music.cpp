@@ -27,6 +27,8 @@ bool MusicApp::onBack() {
 }
 
 void MusicApp::draw(UI& ui) {
+    // Stock ICS Music keeps its dark album-art surface in both themes.
+    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
     Canvas& c = ui.c;
     auto list = tracks();
     if (track_ < 0 || track_ >= (int)list.size()) track_ = 0;

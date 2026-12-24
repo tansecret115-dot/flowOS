@@ -147,6 +147,8 @@ bool CalculatorApp::onBack() {
 }
 
 void CalculatorApp::draw(UI& ui) {
+    // Holo Calculator keeps the dark keypad/display palette in both themes.
+    if (!ui.theme.dark) ui.theme = holo::Theme::holoDark();
     Canvas& c = ui.c;
     c.clear(ui.theme.window);
     if (history_) {
@@ -212,14 +214,14 @@ void CalculatorApp::draw(UI& ui) {
             bool op = label == "÷" || label == "×" || label == "−" || label == "+" || label == "%";
             bool down = ui.pointer.down && key.contains(ui.pointer.x, ui.pointer.y) && ui.appInputEnabled;
             if (label == "=") {
-                c.gradientV(key, Color::hex(0x42c4ee), Color::hex(0x0c93bd));
-                c.strokeRoundRect(key, 4, Color::hex(0x9fe4fa), 2);
+                c.gradientV(key, Color::hex(0x33b5e5), Color::hex(0x0099cc));
+                c.strokeRoundRect(key, 4, Color::hex(0x6bd0f0), 2);
             } else {
                 c.gradientV(key, down ? Color::hex(0x444444) : Color::hex(0x323232),
                             down ? Color::hex(0x242424) : Color::hex(0x1b1b1b));
                 c.strokeRoundRect(key, 4, label == "AC" ? Color::hex(0x7a3a36) : Color::hex(0x3e3e3e), 1);
             }
-            Color tc = (label == "=") ? Color::hex(0x06222e) :
+            Color tc = (label == "=") ? Color::hex(0xf3f3f3) :
                        (label == "AC" ? Color::hex(0xff8c82) :
                         (op ? ui.theme.accent : ui.theme.textPrimary));
             if (label == "DEL") drawIcon(c, Icon::Backspace, Rect(key.cx() - 24, key.cy() - 24, 48, 48), tc, 2.2f);
