@@ -1,11 +1,42 @@
-flowOS 1.0.8 - release assets
+flowOS 1.0.9 - release assets
 =============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.8
+What's new in 1.0.9
 -------------------
+
+- AOSP Android 4.0.4 NumberPicker input-controls and IME completion:
+  - The Set time dialog now opens in NumberPicker's real SMALL state
+    (onAttachedToWindow -> showInputControls): 18sp transparent EditText
+    values between the holo-blue selection dividers, unmodified 40x24
+    numberpicker_up/down_{normal,pressed}_holo_dark chevrons in their
+    16/22dp-padded 100px touch targets, and the selector wheel clipped to
+    a dim centre band with adjacent values. AM/PM hides the increment
+    chevron at PM and the decrement chevron at AM (non-wrapping).
+  - Touching/dragging a wheel expands it to the bright LARGE five-row
+    selector; release settles it back to SMALL. Hour/minute wrap, AM/PM
+    clamps and crossing 11<->12 toggles AM/PM; 24-hour mode has two wheels.
+  - Centre-tap on a value enters text entry with select-all highlight and
+    opens the soft keyboard; the dialog shifts above the keyboard with a
+    gesture-stable layout so Cancel/Set/chevron taps land even as the
+    keyboard dismisses. Hour/minute use a new AOSP LatinIME kbd_rows_number
+    4-column numeric keypad (1 2 3 - / 4 5 6 , / 7 8 9 delete / space 0 . enter);
+    AM/PM uses QWERTY text.
+  - Input follows NumberPicker's InputTextFilter: digits only, values > max
+    rejected with keystroke reverted, select-all replacement, Backspace to
+    empty allowed, AM/PM prefix match; Enter/IME Done commits, focus loss
+    validates (empty restores old value), Cancel discards, Set commits and
+    chevron taps step values. Verified 720p/480p and on a use_24h=1 disk
+    (typed 23:59, chevron wrap 23->00->23, saved 23:59).
+- Refreshed 52-clock-time-picker and 64-time-picker-24h-480p; added
+  66-clock-time-keyboard, 67-clock-time-large-drag and verify sheets
+  v109-clock-numberpicker-ime.png, v109-480p-clock-numberpicker.png,
+  v109-480p-clock-24h.png.
+
+Previous 1.0.8 highlights
+--------------------------
 
 - AOSP Android 4.0.4 Clock time picker and settings completion:
   - TimePickerDialog now uses time_picker_holo.xml and
@@ -109,7 +140,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 through 1.0.7 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting).
+Existing 1.0 through 1.0.8 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting).
 
 Display modes
 -------------

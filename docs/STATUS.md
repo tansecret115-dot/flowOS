@@ -124,6 +124,28 @@ Last validation: 2026-12-24.
     full-width OK; Back ignored during progress. Shared by APK Installer
     details and Settings → Apps → App info, verified 720p/480p including
     cancel, completion back to Apps list, and empty installed list.
+- AOSP 4.0.4 NumberPicker input-controls/IME completion added in v1.0.9:
+  - The TimePickerDialog now follows NumberPicker's real two-state model:
+    it opens in the SMALL input-controls state (clipped/dim centre band,
+    18sp EditText value between the blue dividers, real 40×24
+    `numberpicker_up/down_{normal,pressed}_holo_dark` chevron ImageButtons
+    with their 16/22dp padded 100px targets and AM/PM non-wrap visibility).
+    Touching or dragging a wheel switches it to the bright LARGE selector
+    wheel, then it settles back to SMALL after release.
+  - A centre tap on a value enters text entry with select-all highlight and
+    opens the soft keyboard; the dialog shifts above the keyboard using a
+    gesture-stable layout so taps on Cancel/Set/chevrons hit the visible
+    control even as the keyboard dismisses. Hour/minute edit uses the AOSP
+    LatinIME `kbd_rows_number` 4-column numeric keypad (`1 2 3 - / 4 5 6 , /
+    7 8 9 delete / space 0 . enter`); AM/PM uses the QWERTY text keyboard.
+  - Input follows NumberPicker's InputTextFilter: digits only, values above
+    max rejected with the keystroke reverted (e.g. 1 then 3 on a 12-hour
+    wheel stays 1; 9 then 4 stays 9), select-all replacement, Backspace to
+    empty allowed, AM/PM prefix match, Enter/IME Done commits, focus loss
+    validates (empty restores old value), Cancel discards and Set commits.
+    Chevron buttons step values respecting 12h/24h wrap, AM/PM clamping and
+    11↔12 AM/PM flip; verified at 720p/480p plus a `use_24h=1` disk
+    (typed 23:59, chevron wrap 23→00→23 saved 23:59).
 - Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
   480p (every Settings page in both themes, all app roots, overlays,
   long-tail modal subscreens and functional paths).
@@ -195,13 +217,14 @@ Last validation: 2026-12-24.
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
-- Remaining fidelity gaps: Clock's NumberPicker wheels do not enter the IME
-  text-entry mode on a centre tap and alarm volume is not wired to PCM audio;
-  Gallery uses virtual albums (no MediaStore scanner/video/crop/multiselect);
-  Music is a simulated five-track library with no PCM output or real
-  playlist management; MMS attachments are simulated; arbitrary APK
-  label/icon resolution from `resources.arsc` is not implemented (install
-  copy failure is exercised and shows the AOSP failure screen).
+- Remaining fidelity gaps: NumberPicker wheel drags snap directly without
+  fling momentum and chevron steps skip the 300ms spin animation; alarm
+  volume is not wired to PCM audio; Gallery uses virtual albums (no
+  MediaStore scanner/video/crop/multiselect); Music is a simulated five-track
+  library with no PCM output or real playlist management; MMS attachments are
+  simulated; arbitrary APK label/icon resolution from `resources.arsc` is not
+  implemented (install copy failure is exercised and shows the AOSP failure
+  screen).
 - Stopwatch and Timer remain flowOS extras under Clock's Alarms overflow
   (Android 4.0.4 DeskClock shipped only the desk clock and alarms).
 - Screen-by-screen verification captures are recorded in
@@ -235,7 +258,7 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. Add NumberPicker centre-tap IME text-entry mode and wire alarm volume to
-   PCM output when audio lands; add Gallery MediaStore-like scanner/video/crop
-   and Music playlist management/decoding; resolve arbitrary APK labels/icons
-   from `resources.arsc`.
+7. Add NumberPicker fling momentum and 300ms chevron spin animation; wire
+   alarm volume to PCM output when audio lands; add Gallery MediaStore-like
+   scanner/video/crop and Music playlist management/decoding; resolve arbitrary
+   APK labels/icons from `resources.arsc`.

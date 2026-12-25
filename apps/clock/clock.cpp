@@ -1,6 +1,7 @@
 #include "apps.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
@@ -589,7 +590,11 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
     // 18sp input text, 2dp selection dividers) and Cancel/Set button bar.
     const float maxW = 656, titleH = 128, dividerH = 4, bodyH = 400, buttonsH = 96;
     float panelH = titleH + dividerH + bodyH + buttonsH;
-    float py = (1280.f - panelH) * 0.5f - 20;
+    // Keep the dialog above the soft keyboard (adjustResize/adjustPan) using
+    // the previous frame's keyboard state so a tap that dismisses the keyboard
+    // still hits the control the user saw.
+    float py = timeKbShift_ ? std::max(56.f, (48.f + (float)ui.keyboardTop() - panelH) * 0.5f)
+                            : (1280.f - panelH) * 0.5f - 20.f;
     Rect panel((720 - maxW) * 0.5f, py, maxW, panelH);
     c.shadowAround(panel, 12, 210);
     c.fillRoundRect(panel, 4, ui.theme.dialogBackground);
@@ -598,9 +603,7 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
                                   Rect(panel.x, panel.y, panel.w, titleH), ui.theme.accent);
     c.fillRect(Rect(panel.x, panel.y + titleH, panel.w, dividerH), ui.theme.accent);
     float bodyY = panel.y + titleH + dividerH;
-    // Widget.Holo.NumberPicker metrics in xhdpi canvas pixels (2px = 1dp):
-    // width 48dp = 96px, maxHeight 200dp = 400px, 18sp text = 36px and
-    // selector element height = textSize + (height - 5*textSize)/4 = 91px.
+    // Widget.Holo.NumberPicker metrics in xhdpi canvas pixels (2px = 1dp).
     const float wheelW = 96.f, wheelH = 400.f, elemH = 91.f, colonW = 12.f;
     const float mHrL = 32.f, mHrR = 28.f, mMinL = 28.f, mMinR = 32.f,
                 mAmpmL = 32.f, mAmpmR = 32.f;
@@ -612,55 +615,85 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
     Rect colonR(hourR.right() + mHrR, wy, colonW, wheelH);
     Rect minR(colonR.right() + mMinL, wy, wheelW, wheelH);
     Rect ampmR(minR.right() + mMinR + mAmpmL, wy, wheelW, wheelH);
-    auto mod = [](int v, int m) { int r = v % m; return r < 0 ? r + m : r; };
-    auto floorDiv = [](int a, int b) { int q = a / b, r = a % b; if (r < 0) --q; return q; };
-    bool isPm = tpHour_ >= 12;
-
-    auto drawWheel = [&](const Rect& wr, int selected, int count,
-                         const std::function<std::string(int)>& labelFn, bool isAmpm) {
-        Font* wf = ui.font(36);   // 18sp NumberPickerInputText
-        for (int i = 0; i < 5; i++) {
-            int off = i - 2;
-            int idx = selected + off;
-            if (isAmpm) {
-                if (idx < 0 || idx > 1) continue;
-            } else {
-                idx = mod(idx, count);
-            }
-            uint8_t alpha = 255;
-            if (std::abs(off) == 1) alpha = 140;
-            else if (std::abs(off) == 2) alpha = 30;
-            Rect rr(wr.x, wr.cy() + off * elemH - elemH * 0.5f, wr.w, elemH);
-            wf->drawCenter(c, labelFn(idx), rr, ui.theme.textPrimary.withAlpha(alpha));
-        }
-        float topDiv = wr.y + (wr.h - elemH - 4.f) * 0.5f;
-        Rect d1(wr.x, topDiv, wr.w, 4.f), d2(wr.x, topDiv + elemH, wr.w, 4.f);
-        if (!drawNinePatchAsset(c, "clock/numberpicker_selection_divider", d1))
-            c.fillRect(d1, ui.theme.accent.withAlpha(204));
-        if (!drawNinePatchAsset(c, "clock/numberpicker_selection_divider", d2))
-            c.fillRect(d2, ui.theme.accent.withAlpha(204));
-    };
-    int selH = h24 ? tpHour_ : (tpHour_ % 12);
-    drawWheel(hourR, selH, h24 ? 24 : 12, [&](int idx) {
-        char b[8];
-        if (h24) std::snprintf(b, sizeof(b), "%02d", idx);
-        else std::snprintf(b, sizeof(b), "%d", idx == 0 ? 12 : idx);
-        return std::string(b);
-    }, false);
-    ui.font(36)->drawCenter(c, ":", colonR, ui.theme.textPrimary);
-    drawWheel(minR, tpMinute_, 60, [](int idx) {
-        char b[8]; std::snprintf(b, sizeof(b), "%02d", idx); return std::string(b);
-    }, false);
-    if (!h24) {
-        drawWheel(ampmR, isPm ? 1 : 0, 2, [](int idx) { return std::string(idx == 0 ? "AM" : "PM"); }, true);
-    }
-
-    // NumberPicker touch behaviour: vertical drag spins the wheel (drag down
-    // selects previous value, drag up selects next), tap above/below centre
-    // steps by one row. TimePicker wraps hour/minute but not AM/PM, and
-    // crossing 11 <-> 12 on the 12-hour wheel toggles AM/PM.
     Rect wheels[4];
     wheels[1] = hourR; wheels[2] = minR; wheels[3] = ampmR;
+    const int wheelCount = h24 ? 2 : 3;
+    auto mod = [](int v, int m) { int r = v % m; return r < 0 ? r + m : r; };
+    auto floorDiv = [](int a, int b) { int q = a / b, r = a % b; if (r < 0) --q; return q; };
+    auto startsWith = [](const std::string& s, const std::string& p) {
+        return s.size() >= p.size() && s.compare(0, p.size(), p) == 0;
+    };
+    auto parseDigits = [](const std::string& t, int& out) {
+        if (t.empty()) return false;
+        long v = 0;
+        for (char ch : t) {
+            if (ch < '0' || ch > '9') return false;
+            v = v * 10 + (ch - '0');
+            if (v > 99999) return false;
+        }
+        out = (int)v;
+        return true;
+    };
+    auto isPm = [&] { return tpHour_ >= 12; };
+    auto wheelMin = [&](int w) { return (w == 1 && !h24) ? 1 : 0; };
+    auto wheelMax = [&](int w) {
+        if (w == 1) return h24 ? 23 : 12;
+        if (w == 2) return 59;
+        return 1;
+    };
+    auto wheelWrap = [&](int w) { return w != 3; };
+    auto wheelValue = [&](int w) {
+        if (w == 1) {
+            if (h24) return tpHour_;
+            int h = tpHour_ % 12;
+            return h == 0 ? 12 : h;
+        }
+        if (w == 2) return tpMinute_;
+        return isPm() ? 1 : 0;
+    };
+    auto wheelFormatted = [&](int w) -> std::string {
+        char b[8];
+        if (w == 1) {
+            if (h24) { std::snprintf(b, sizeof(b), "%02d", tpHour_); return b; }
+            int h = tpHour_ % 12;
+            if (h == 0) h = 12;
+            return std::to_string(h);
+        }
+        if (w == 2) { std::snprintf(b, sizeof(b), "%02d", tpMinute_); return b; }
+        return isPm() ? "PM" : "AM";
+    };
+    auto wheelSelectedIndex = [&](int w) {
+        if (w == 1) return h24 ? tpHour_ : (tpHour_ % 12);
+        if (w == 2) return tpMinute_;
+        return isPm() ? 1 : 0;
+    };
+    auto wheelCountValues = [&](int w) {
+        if (w == 1) return h24 ? 24 : 12;
+        if (w == 2) return 60;
+        return 2;
+    };
+    auto wheelLabel = [&](int w, int idx) -> std::string {
+        char b[8];
+        if (w == 1) {
+            if (h24) { std::snprintf(b, sizeof(b), "%02d", idx); return b; }
+            std::snprintf(b, sizeof(b), "%d", idx == 0 ? 12 : idx);
+            return b;
+        }
+        if (w == 2) { std::snprintf(b, sizeof(b), "%02d", idx); return b; }
+        return idx == 0 ? "AM" : "PM";
+    };
+    auto fieldRect = [&](int w) {
+        Rect wr = wheels[w];
+        return Rect(wr.x, wr.cy() - elemH * 0.5f + 2.f, wr.w, elemH - 4.f);
+    };
+    auto chevronTopRect = [&](int w) { Rect wr = wheels[w]; return Rect(wr.x, wr.y, wr.w, 100.f); };
+    auto chevronBottomRect = [&](int w) {
+        Rect wr = wheels[w];
+        return Rect(wr.x, wr.bottom() - 100.f, wr.w, 100.f);
+    };
+    auto incVisible = [&](int w) { return wheelWrap(w) || wheelValue(w) < wheelMax(w); };
+    auto decVisible = [&](int w) { return wheelWrap(w) || wheelValue(w) > wheelMin(w); };
+
     auto applyDelta = [&](int wheel, int delta, int baseHour, int baseMinute, bool basePm) {
         if (wheel == 1) {
             if (h24) tpHour_ = mod(baseHour + delta, 24);
@@ -675,42 +708,295 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
             }
         } else if (wheel == 2) {
             tpMinute_ = mod(baseMinute + delta, 60);
-        } else if (wheel == 3) {
+        } else {
             int idx = std::clamp((basePm ? 1 : 0) + delta, 0, 1);
             tpHour_ = (baseHour % 12) + (idx ? 12 : 0);
         }
     };
-    if (ui.pointer.pressed) {
-        for (int w = 1; w <= (h24 ? 2 : 3); w++) {
-            if (wheels[w].contains(ui.pointer.x, ui.pointer.y)) {
-                wheel_ = w;
-                wheelDownY_ = ui.pointer.y;
-                wheelStartHour_ = tpHour_;
-                wheelStartMinute_ = tpMinute_;
-                wheelStartPm_ = tpHour_ >= 12;
-                wheelMoved_ = false;
-                break;
+    auto applyTyped = [&](int w, const std::string& raw) {
+        if (w == 1) {
+            int v = 0;
+            if (!parseDigits(raw, v)) return;
+            if (h24) {
+                if (v <= 23) tpHour_ = v;
+            } else if (v <= 12) {
+                bool pm = isPm();
+                tpHour_ = (v % 12) + (pm ? 12 : 0);
             }
+        } else if (w == 2) {
+            int v = 0;
+            if (parseDigits(raw, v) && v <= 59) tpMinute_ = v;
+        } else {
+            if (raw.empty() || raw.size() > 2) return;
+            if (startsWith("AM", raw)) tpHour_ = (tpHour_ % 12);
+            else if (startsWith("PM", raw)) tpHour_ = (tpHour_ % 12) + 12;
+        }
+    };
+    auto clearEditState = [&]() {
+        wheelFocus_ = 0;
+        wheelText_.clear(); wheelValid_.clear(); wheelSeenText_.clear();
+        wheelFresh_ = false;
+        wheelCollapseWheel_ = 0;
+        wheelCollapseAt_ = 0;
+    };
+    auto commitWheel = [&](bool applyNow) {
+        if (wheelFocus_ == 0) return;
+        int w = wheelFocus_;
+        if (applyNow && !wheelText_.empty()) applyTyped(w, wheelText_);
+        wheelFocus_ = 0;
+        wheelText_.clear(); wheelValid_.clear(); wheelSeenText_.clear();
+        wheelFresh_ = false;
+        if (ui.focusedText() == &wheelText_) ui.clearFocus();
+        ui.hideKeyboard();
+    };
+    std::function<void(int, bool)> focusWheel = [&](int w, bool openKb) {
+        if (wheelFocus_ != 0 && wheelFocus_ != w) commitWheel(true);
+        wheelSmall_[w] = true;
+        wheelCollapseWheel_ = 0;
+        wheel_ = 0;
+        Rect fr = fieldRect(w);
+        if (wheelFocus_ != w || ui.focusedText() != &wheelText_) {
+            wheelFocus_ = w;
+            wheelText_.clear(); wheelValid_.clear(); wheelSeenText_.clear();
+            wheelFresh_ = true;
+            ui.focusText(UI::id("clock.tp.input.") + w, &wheelText_,
+                         w == 3 ? InputType::Text : InputType::Number, fr, openKb);
+        } else {
+            ui.setSoftKeyboard(openKb, w == 3 ? InputType::Text : InputType::Number);
+            ui.setFocusRect(fr);
+        }
+    };
+
+    // If UI cleared focus (e.g. tapped outside the field), AOSP validates and
+    // commits the edited text on focus loss.
+    if (wheelFocus_ != 0 && ui.focusedText() != &wheelText_) {
+        int w = wheelFocus_;
+        if (!wheelText_.empty()) applyTyped(w, wheelText_);
+        clearEditState();
+        ui.hideKeyboard();
+    }
+    // Soft-keyboard / physical input was applied by UI::begin before draw.
+    if (wheelFocus_ != 0 && ui.focusedText() == &wheelText_) {
+        int w = wheelFocus_;
+        if (w == 3) {
+            for (char& ch : wheelText_) ch = (char)std::toupper((unsigned char)ch);
+        }
+        bool changed = (wheelText_ != wheelSeenText_);
+        bool prevFresh = wheelFresh_;
+        if (changed) wheelFresh_ = false;
+        bool valid = true;
+        if (w == 1 || w == 2) {
+            if (!wheelText_.empty()) {
+                if (wheelText_.size() > 4) valid = false;
+                int v = 0;
+                if (valid && !parseDigits(wheelText_, v)) valid = false;
+                int maxv = (w == 1) ? (h24 ? 23 : 12) : 59;
+                if (valid && v > maxv) valid = false;
+            }
+        } else if (!wheelText_.empty()) {
+            valid = startsWith("AM", wheelText_) || startsWith("PM", wheelText_);
+        }
+        if (!valid) {
+            wheelText_ = wheelValid_;
+            wheelFresh_ = prevFresh;   // rejected key leaves select-all state
+        } else {
+            wheelValid_ = wheelText_;
+        }
+        wheelSeenText_ = wheelText_;
+        ui.setFocusRect(fieldRect(w));
+        if (ui.takeTextSubmit(UI::id("clock.tp.input.") + w)) commitWheel(true);
+    }
+
+    // Collapse a wheel that was left expanded (drag or tap flash) back to the
+    // NumberPicker SMALL input-controls state.
+    if (wheelCollapseWheel_ != 0 && ui.now >= wheelCollapseAt_ && wheel_ == 0) {
+        wheelSmall_[wheelCollapseWheel_] = true;
+        wheelCollapseWheel_ = 0;
+    }
+
+    const bool onKeyboard = ui.keyboardOpen() && ui.pointer.y >= (float)ui.keyboardTop();
+    if (ui.pointer.pressed && !onKeyboard && !panel.contains(ui.pointer.x, ui.pointer.y)) {
+        clearEditState();
+        ui.clearFocus();
+        ui.hideKeyboard();
+        modal_ = Modal::None;
+        wheel_ = 0;
+        timeKbShift_ = false;
+        return;
+    }
+
+    bool skipWheelPress = false;
+    if (ui.pointer.pressed && !onKeyboard) {
+        for (int w = 1; w <= wheelCount; w++) {
+            if (!wheelSmall_[w]) continue;
+            if (incVisible(w) && chevronTopRect(w).contains(ui.pointer.x, ui.pointer.y)) skipWheelPress = true;
+            if (decVisible(w) && chevronBottomRect(w).contains(ui.pointer.x, ui.pointer.y)) skipWheelPress = true;
+        }
+    }
+    // Increment / decrement ImageButtons in the SMALL input-controls state.
+    for (int w = 1; w <= wheelCount; w++) {
+        if (!wheelSmall_[w]) continue;
+        auto clickChevron = [&](int dir, const Rect& r, const char* idtag) {
+            if (ui.overlayTap(UI::id(std::string(idtag) + ".") + w, r)) {
+                commitWheel(true);
+                wheelSmall_[w] = true;
+                wheelCollapseWheel_ = 0;
+                applyDelta(w, dir, tpHour_, tpMinute_, isPm());
+            }
+        };
+        if (incVisible(w)) clickChevron(+1, chevronTopRect(w), "clock.tp.inc");
+        if (decVisible(w)) clickChevron(-1, chevronBottomRect(w), "clock.tp.dec");
+    }
+
+    if (ui.pointer.pressed && !onKeyboard && !skipWheelPress && wheel_ == 0) {
+        for (int w = 1; w <= wheelCount; w++) {
+            if (!wheels[w].contains(ui.pointer.x, ui.pointer.y)) continue;
+            bool centerField = fieldRect(w).contains(ui.pointer.x, ui.pointer.y);
+            if (!(wheelFocus_ == w && centerField)) commitWheel(true);
+            wheel_ = w;
+            wheelDownY_ = ui.pointer.y;
+            wheelStartHour_ = tpHour_;
+            wheelStartMinute_ = tpMinute_;
+            wheelStartPm_ = isPm();
+            wheelMoved_ = false;
+            wheelCollapseWheel_ = 0;
+            if (wheelSmall_[w] && !centerField) wheelSmall_[w] = false;
+            break;
         }
     }
     if (ui.pointer.down && wheel_ != 0) {
         float dy = ui.pointer.y - wheelDownY_;
-        if (std::fabs(dy) > 12) wheelMoved_ = true;
+        if (std::fabs(dy) > 12) {
+            if (!wheelMoved_ && wheelSmall_[wheel_]) wheelSmall_[wheel_] = false;
+            wheelMoved_ = true;
+        }
         if (wheelMoved_) {
             int delta = -(int)std::llround(dy / elemH);
             applyDelta(wheel_, delta, wheelStartHour_, wheelStartMinute_, wheelStartPm_);
         }
     }
     if (ui.pointer.released && wheel_ != 0) {
+        int w = wheel_;
+        Rect wr = wheels[w];
+        bool inField = fieldRect(w).contains(ui.pointer.releaseX, ui.pointer.releaseY);
+        int64_t now = ui.now;
+        bool dbl = wheelLastTapAt_[w] != 0 && now - wheelLastTapAt_[w] <= 300;
         if (!wheelMoved_) {
-            Rect wr = wheels[wheel_];
-            int step = 0;
-            if (ui.pointer.releaseY < wr.cy() - 8) step = -1;
-            else if (ui.pointer.releaseY > wr.cy() + 8) step = 1;
-            if (step != 0) applyDelta(wheel_, step, tpHour_, tpMinute_, tpHour_ >= 12);
+            wheelLastTapAt_[w] = now;
+            if (inField) {
+                // Centre tap enters the Holo EditText text-entry mode and opens
+                // the keyboard; a double tap reaches it from the wheel too.
+                focusWheel(w, true);
+            } else if (dbl) {
+                focusWheel(w, true);
+            } else {
+                wheelSmall_[w] = false;
+                wheelCollapseWheel_ = w;
+                wheelCollapseAt_ = now + 300;
+            }
+        } else {
+            wheelCollapseWheel_ = w;
+            wheelCollapseAt_ = now + 280;
         }
         wheel_ = 0;
     }
+
+    auto drawDividers = [&](const Rect& wr) {
+        float topDiv = wr.y + (wr.h - elemH - 4.f) * 0.5f;
+        Rect d1(wr.x, topDiv, wr.w, 4.f), d2(wr.x, topDiv + elemH, wr.w, 4.f);
+        if (!drawNinePatchAsset(c, "clock/numberpicker_selection_divider", d1))
+            c.fillRect(d1, ui.theme.accent.withAlpha(204));
+        if (!drawNinePatchAsset(c, "clock/numberpicker_selection_divider", d2))
+            c.fillRect(d2, ui.theme.accent.withAlpha(204));
+    };
+    auto drawWheelLarge = [&](int w) {
+        const Rect& wr = wheels[w];
+        Font* wf = ui.font(36);   // 18sp NumberPickerInputText
+        int selected = wheelSelectedIndex(w);
+        int count = wheelCountValues(w);
+        bool isAmpm = (w == 3);
+        for (int i = 0; i < 5; i++) {
+            int off = i - 2;
+            int idx = selected + off;
+            if (isAmpm) {
+                if (idx < 0 || idx > 1) continue;
+            } else {
+                idx = mod(idx, count);
+            }
+            uint8_t alpha = 255;
+            if (std::abs(off) == 1) alpha = 140;
+            else if (std::abs(off) == 2) alpha = 30;
+            Rect rr(wr.x, wr.cy() + off * elemH - elemH * 0.5f, wr.w, elemH);
+            wf->drawCenter(c, wheelLabel(w, idx), rr, ui.theme.textPrimary.withAlpha(alpha));
+        }
+        drawDividers(wr);
+    };
+    auto drawChevron = [&](const Rect& wr, bool top, bool visible) {
+        if (!visible) return;
+        Rect btn = top ? Rect(wr.x, wr.y, wr.w, 100.f)
+                       : Rect(wr.x, wr.bottom() - 100.f, wr.w, 100.f);
+        bool down = ui.pointer.down && btn.contains(ui.pointer.x, ui.pointer.y);
+        Rect img(wr.cx() - 20.f, top ? wr.y + 32.f : wr.y + 344.f, 40.f, 24.f);
+        const char* normal = top ? "clock/numberpicker_up_normal_holo_dark"
+                                 : "clock/numberpicker_down_normal_holo_dark";
+        const char* pressed = top ? "clock/numberpicker_up_pressed_holo_dark"
+                                  : "clock/numberpicker_down_pressed_holo_dark";
+        if (!drawImageAsset(c, down ? pressed : normal, img, true)) {
+            drawIcon(c, top ? Icon::ChevronUp : Icon::ChevronDown,
+                     Rect(wr.cx() - 12, img.y, 24, 24), ui.theme.textSecondary, 2.4f);
+        }
+    };
+    auto drawWheelSmall = [&](int w) {
+        const Rect& wr = wheels[w];
+        Font* wf = ui.font(36);
+        int selected = wheelSelectedIndex(w);
+        int count = wheelCountValues(w);
+        bool isAmpm = (w == 3);
+        // AOSP SMALL state: selector clipped to the centre band (outer rows
+        // removed), selector paint dimmed to alpha 60, middle item suppressed
+        // while the EditText is visible.
+        for (int off : {-1, 1}) {
+            int idx = selected + off;
+            if (isAmpm) {
+                if (idx < 0 || idx > 1) continue;
+            } else {
+                idx = mod(idx, count);
+            }
+            Rect rr(wr.x, wr.cy() + off * elemH - elemH * 0.5f, wr.w, elemH);
+            wf->drawCenter(c, wheelLabel(w, idx), rr, ui.theme.textPrimary.withAlpha(42));
+        }
+        drawDividers(wr);
+        Rect fr = fieldRect(w);
+        bool focused = wheelFocus_ == w && ui.focusedText() == &wheelText_;
+        if (focused) {
+            bool showCurrent = wheelFresh_ && wheelText_.empty();
+            std::string val = !wheelText_.empty() ? wheelText_ : (showCurrent ? wheelFormatted(w) : "");
+            if (showCurrent && !val.empty()) {
+                float tw = wf->measure(val);
+                c.fillRect(Rect(wr.cx() - tw * 0.5f - 2.f, wr.cy() - 24.f, tw + 4.f, 44.f),
+                           ui.theme.accent.withAlpha(120));
+            }
+            if (!val.empty())
+                wf->drawCenter(c, val, Rect(wr.x, wr.cy() - elemH * 0.5f, wr.w, elemH),
+                               ui.theme.textPrimary);
+            if ((ui.now / 520) % 2 == 0) {
+                float tw = val.empty() ? 0.f : wf->measure(val);
+                c.fillRect(Rect(wr.cx() + tw * 0.5f + 2.f, wr.cy() - 20.f, 2.f, 40.f),
+                           ui.theme.accent);
+            }
+        } else {
+            wf->drawCenter(c, wheelFormatted(w), Rect(wr.x, wr.cy() - elemH * 0.5f, wr.w, elemH),
+                           ui.theme.textPrimary);
+        }
+        drawChevron(wr, true, incVisible(w));
+        drawChevron(wr, false, decVisible(w));
+    };
+
+    for (int w = 1; w <= wheelCount; w++) {
+        if (wheelSmall_[w]) drawWheelSmall(w);
+        else drawWheelLarge(w);
+    }
+    ui.font(36)->drawCenter(c, ":", colonR, ui.theme.textPrimary);
 
     float by = panel.y + titleH + dividerH + bodyH;
     c.fillRect(Rect(panel.x, by, panel.w, 1), ui.theme.divider);
@@ -721,22 +1007,31 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
     ui.font(28)->drawCenter(c, "Cancel", cancel, ui.theme.textPrimary);
     ui.font(28)->drawCenter(c, "Set", set, ui.theme.textPrimary);
     if (ui.overlayTap(UI::id("clock.tp.cancel"), cancel)) {
+        clearEditState();
+        ui.clearFocus();
+        ui.hideKeyboard();
         modal_ = Modal::None;
         wheel_ = 0;
+        timeKbShift_ = false;
         return;
     }
     if (ui.overlayTap(UI::id("clock.tp.set"), set)) {
+        commitWheel(true);
         edit_.hour = tpHour_;
         edit_.minute = tpMinute_;
         edit_.enabled = true;
+        clearEditState();
+        ui.clearFocus();
+        ui.hideKeyboard();
         modal_ = Modal::None;
         wheel_ = 0;
+        timeKbShift_ = false;
         return;
     }
-    if (ui.pointer.pressed && !panel.contains(ui.pointer.x, ui.pointer.y)) {
-        modal_ = Modal::None;
-        wheel_ = 0;
-    }
+    // Keep the shifted geometry for the whole press/release gesture so a tap
+    // on Cancel/Set/chevron still lands on the button the user saw while the
+    // UI dismissed the keyboard on pointer-down.
+    if (!ui.pointer.down && !ui.pointer.released) timeKbShift_ = ui.keyboardOpen();
 }
 
 void ClockApp::drawRepeatModal(UI& ui, float dimFrom) {
@@ -837,6 +1132,17 @@ void ClockApp::drawAlarmEditor(UI& ui) {
         if (ui.tap(UI::id("clock.edit.time"), row)) {
             tpHour_ = edit_.hour;
             tpMinute_ = edit_.minute;
+            for (int i = 0; i < 4; i++) {
+                wheelSmall_[i] = true;
+                wheelLastTapAt_[i] = 0;
+            }
+            wheel_ = 0;
+            wheelFocus_ = 0;
+            wheelText_.clear(); wheelValid_.clear(); wheelSeenText_.clear();
+            wheelFresh_ = false;
+            wheelCollapseWheel_ = 0;
+            wheelCollapseAt_ = 0;
+            timeKbShift_ = false;
             modal_ = Modal::Time;
             ui.clearFocus();
             ui.hideKeyboard();

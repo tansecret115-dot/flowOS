@@ -32,7 +32,8 @@ Calculator artwork:
           in addition to the lock-screen handle and unlock/camera targets.
   clock/  DeskClock alarm_alert_fullscreen_bg (9-patch markers preserved),
           ic_lock_idle_alarm, ic_menu_add, ic_menu_desk_clock, ic_menu_alarms,
-          and the framework numberpicker_selection_divider 9-patch.
+          the framework numberpicker_selection_divider 9-patch, and
+          numberpicker_{up,down}_{normal,pressed}_holo_dark chevron buttons.
   gallery/ GalleryPicker frame_gallery_preview_album (+mask), ic_gallery_empty2,
           prev/next camera arrows, ic_menu_view_details/3d_globe/multiselect.
   music/  Android 4.0.4 Music hdpi drawables: album_border_large,

@@ -1138,6 +1138,7 @@ void UI::drawSoftKeyboard() {
     // Suggestion / dismiss strip.
     Rect strip(0, top, (float)screenW, 42);
     font(19)->draw(c, keyboardType_ == InputType::Phone ? "Phone keypad" :
+                         keyboardType_ == InputType::Number ? "Number keypad" :
                          keyboardType_ == InputType::Email ? "Email" : "flowOS keyboard",
                    20, strip.cy() + 7, Color::hex(0x8a8a8a));
     c.fillRect(Rect(666, top, 54, 42), Color(0, 0, 0, 0));
@@ -1146,6 +1147,34 @@ void UI::drawSoftKeyboard() {
     float y = top + 50;
     float m = 6, gap = 7;
     float rowH = 66;
+    if (keyboardType_ == InputType::Number) {
+        // AOSP 4.0.4 LatinIME kbd_number / kbd_rows_number: four-column
+        // numeric keypad 1 2 3 - / 4 5 6 , / 7 8 9 delete / space 0 . enter.
+        float kw = (screenW - 2 * m - 3 * gap) / 4;
+        auto cx = [&](int col) { return m + col * (kw + gap); };
+        const char* labels[3][4] = {
+            {"1", "2", "3", "-"},
+            {"4", "5", "6", ","},
+            {"7", "8", "9", ""},
+        };
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 4; c++) {
+                if (r == 2 && c == 3) {
+                    drawKey(cx(c), y, kw, rowH, "", -1, true, false, Icon::Backspace);
+                } else {
+                    bool fn = (c == 3);
+                    drawKey(cx(c), y, kw, rowH, labels[r][c], 200 + r * 4 + c, fn);
+                }
+            }
+            y += rowH + gap;
+        }
+        drawKey(cx(0), y, kw, rowH, "space", -3, true);
+        drawKey(cx(1), y, kw, rowH, "0", 220);
+        drawKey(cx(2), y, kw, rowH, ".", -7, true);
+        drawKey(cx(3), y, kw, rowH, "enter", -2, true, true);
+        if (keyboardShift_) c.fillRect(Rect(m, y - 1, 96, 2), theme.accent);
+        return;
+    }
     if (!keyboardSymbols_) {
         const char* r1 = "qwertyuiop";
         float kw = (screenW - 2 * m - 9 * gap) / 10;

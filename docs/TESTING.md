@@ -8,7 +8,7 @@ the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.5 MiB (v1.0.8 audit build) |
+| `build/flowd` static system server | built, 4.6 MiB (v1.0.9 audit build) |
 | `build/initramfs.img.gz` | built, 7.6 MiB, executable bits verified inside archive |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
@@ -51,8 +51,8 @@ contact sheets are in `docs/screenshots/verify/`.
 | AOSP PackageInstaller flow | `app_details.xml` snippet (icon + 22sp label + 4dp progress area), 16sp `install_confirm` question/security copy, scrollable permissions, Cancel/Install bar; Installing… shows the indeterminate bar with the button panel hidden; result uses `ic_result_status` `ic_success`/`ic_fail` + "Application installed"/"Application not installed" (failure keeps the reason centered and shows Done); Open shows runtime disclosure. Verified 720p/480p, including the failure screen on a disk whose `/apps` path is a file (`49`, `63`, `v108-*`) |
 | AOSP Uninstaller flow | Settings → Apps → App info **Uninstall** and APK Installer details **Uninstall** share `uninstall_confirm` ("This application will be uninstalled.", Cancel/OK) → `Uninstalling…` indeterminate progress → `Uninstall finished` + full-width OK → returns to Apps list empty; Cancel returned to details; Back ignored while uninstalling. Verified 720p and 480p (`35`, `65`, `v108-apk-uninstall-install.png`, `v108-480p-apk-flows.png`) |
 | Snapshot create / restore | Created `snap` via File Manager; `tools/vm-snapshot.sh v106test`; created `two`; `tools/vm-restore.sh v106test`; restored disk sha256 == snapshot; reboot showed `snap` only (`v106-snapshot-restore.png`) |
-| AOSP 4.0.4 Clock / DeskClock port | Launcher opens full-screen DeskClock over dimmed wallpaper (92dp thin clock/20dp AM-PM, 15sp date, `Alarm set:` line with `ic_lock_idle_alarm`); tapping opens Alarms (`alarm_clock.xml` fixed Add alarm row with `ic_menu_add`, 68dp rows with Holo checkbox column, 18sp time/AM-PM, bold 14sp label, repeat-days line, overflow + long-press context menu/delete dialog). Set alarm is a `set_alarm.xml` preference list with Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label EditText and Cancel/Delete/OK bar; Time opens the AOSP TimePickerDialog NumberPicker wheels, Repeat a 7-day multi-choice dialog, Ringtone a Holo list. Clock Settings includes Alarm volume SeekBar dialog, Snooze duration (5–30 min), Auto-silence, Volume buttons and Default ringtone. Verified 720p/480p (`50`–`53`, `58`, `62`, `v108-*`) |
-| AOSP TimePicker NumberPicker wheels | Widget.Holo.NumberPicker geometry (48dp minWidth, 200dp maxHeight, 16/14dp margins, 18sp text, 2dp real `numberpicker_selection_divider` 9-patch, 5 fading rows); 720p drag/tap: 7 AM +2 → 9, tap → 8, minute taps/drag → 05/06, hour −3 → 5, AM→PM clamp, 11→12 flips to PM, 1 PM, 12 PM; Cancel preserved 7:00 AM. 480p saved 4:12 PM. `use_24h=1` disk: two wheels, 07→09, minutes→09, hour 09→04→00→23 wrap, saved 23:09 (`52`, `64`, `v108-clock-wheels-settings.png`, `v108-480p-clock-wheels-24h.png`) |
+| AOSP 4.0.4 Clock / DeskClock port | Launcher opens full-screen DeskClock over dimmed wallpaper (92dp thin clock/20dp AM-PM, 15sp date, `Alarm set:` line with `ic_lock_idle_alarm`); tapping opens Alarms (`alarm_clock.xml` fixed Add alarm row with `ic_menu_add`, 68dp rows with Holo checkbox column, 18sp time/AM-PM, bold 14sp label, repeat-days line, overflow + long-press context menu/delete dialog). Set alarm is a `set_alarm.xml` preference list with Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label EditText and Cancel/Delete/OK bar; Time opens the AOSP TimePickerDialog SMALL EditText/chevron controls with centre-tap IME and wheel, Repeat a 7-day multi-choice dialog, Ringtone a Holo list. Clock Settings includes Alarm volume SeekBar dialog, Snooze duration (5–30 min), Auto-silence, Volume buttons and Default ringtone. Verified 720p/480p (`50`–`53`, `58`, `62`, `66`, `67`, `v109-*`) |
+| AOSP TimePicker SMALL/IME/wheel | NumberPicker opens in AOSP SMALL input-controls state (EditText between blue dividers, 40×24 `numberpicker_up/down_*_holo_dark` chevrons, dim clipped ±1 rows). Centre-tap opens edit with select-all highlight and 4-column LatinIME number keypad; typed 9 + rejected 4 stays 9; Backspace clears; Enter commits 9:00 AM; minute 45; chevrons 45→46→45; AM/PM chevrons toggle PM/AM; drag expands LARGE wheel (9→11) and settles SMALL 11:45 AM; hour chevron 11→12 flips to PM; typing 8 then tapping minute chevron commits 8, steps 45→46 and dismisses keyboard; Cancel discards typed 5; Set while keyboard open saves 8:00 AM; 480p repeats initial/edit/9:45/8:45. `use_24h=1` 480p: two SMALL wheels 07:00, typed 23/59, chevron wrap 23→00→23, saved 23:59 (`52`, `64`, `66`, `67`, `v109-clock-numberpicker-ime.png`, `v109-480p-clock-numberpicker.png`, `v109-480p-clock-24h.png`) |
 | Clock Settings alarm volume | `VolumePreference` dialog (`seekbar_dialog.xml`): compact Holo dark panel, one 20dp-padded SeekBar at STREAM_ALARM level 0–7, Cancel/OK, no percent text; 720p/480p verified level 5 → 7 persisted on OK, Cancel preserved previous value (`58`, `62`, `v108-*`) |
 | AOSP alarm alert + Snooze duration + repeat days | `alarm_alert_fullscreen_bg` 9-patch panel over wallpaper with 80dp clock, Snooze and Dismiss; Snooze duration set to 5 minutes in Clock Settings, one-shot alarm rang, Snoozed, re-fired after 5 min, Dismissed (checkbox unchecked). Mon/Wed repeating alarm did not fire on Friday and showed `Mon, Wed`; repeatDays persisted in `alarms.tsv` (`53`, `34`, `v107-snooze5.png`) |
 | AOSP 4.0.4 Gallery port | GalleryPicker 2-column 148dp album cards (142dp center-crop + `frame_gallery_preview_album` + 14sp white titles, black background); ImageGallery 3-column 92dp/8dp-spaced grid; ViewImage black viewer with AOSP prev/next arrow overlays, swipe, Slideshow toggle and `ic_menu_view_details` Details dialog; verified 720p/480p (`54`, `55`, `13`, `v107-*`) |
@@ -104,10 +104,13 @@ contact sheets are in `docs/screenshots/verify/`.
 - Android application execution. APKs are parsed, confirmed and installed; the
   Activity/View/Dalvik runtime is absent, and the result screen's Open button
   shows an explanatory dialog. See `docs/APK_COMPAT.md`.
-- Clock's AOSP NumberPicker wheels implement drag and adjacent-row tap
-  selection, wrapping and 11↔12 AM/PM flip plus 24-hour mode; tapping the
-  centre value does not enter NumberPicker's IME text-entry mode. Alarm volume
-  is persisted (0–7 level) but not routed to PCM audio. Stopwatch/Timer are
+- Clock's AOSP NumberPicker implements SMALL EditText/chevron input controls,
+  centre-tap/double-tap text entry with the soft numeric keypad, select-all
+  highlight, input filtering, Enter/focus-loss commit, Cancel discard, Set
+  commit, drag-expanded LARGE wheel with settle-back, wrapping, 11↔12 AM/PM
+  flip and 24-hour mode. Wheel drags snap directly without fling momentum and
+  chevron steps update without the 300ms spin animation. Alarm volume is
+  persisted (0–7 level) but not routed to PCM audio. Stopwatch/Timer are
   flowOS extras via the Alarms overflow (not in 4.0.4).
 - Gallery uses virtual bundled albums rather than a MediaStore scanner; video
   playback, crop, multiselect footer and camera capture are absent; image
@@ -161,11 +164,12 @@ bash tools/run-iso-gui.sh 480p
 
 ## Screenshots
 
-Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`65`
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`67`
 are refreshed from the final build, and `docs/screenshots/verify/` holds
 labelled contact sheets of the 720p dark/light matrices, full 480p Settings and
 app roots, 480p long-tail modals, AOSP Phone/Messaging/Calculator/Clock/
-Gallery/Music ports, time-picker wheels/24h and alarm-volume checks, AOSP
-install/uninstall/failure flows, MMS attachments, snapshot restore and
+Gallery/Music ports, time-picker SMALL/IME/keypad/chevrons/wheel/24h and
+alarm-volume checks, AOSP install/uninstall/failure flows, MMS attachments,
+snapshot restore and
 functional-path checks. See [`SCREENSHOTS.md`](SCREENSHOTS.md) and
 [`VERIFICATION.md`](VERIFICATION.md).

@@ -1,6 +1,6 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-24. Build: final v1.0.8 audit (`build/flowd`,
+Validation date: 2026-12-24. Build: final v1.0.9 audit (`build/flowd`,
 `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
@@ -42,6 +42,9 @@ Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 | `v108-480p-clock-wheels-24h.png` | 480p Clock Settings + alarm-volume dialog, AOSP wheels, and 24-hour mode (two 00–23 wheels, 07→09, minutes→09, hour 09→04→00→23 wrap, saved 23:09 in editor and Alarms) |
 | `v108-apk-uninstall-install.png` | 720p PackageInstaller: Settings App info Uninstall → uninstall_confirm → Uninstalling… → Uninstall finished → Apps list empty; install_confirm, installing (indeterminate bar, hidden buttons), Application not installed + reason, Application installed + Done/Open, Open disclosure, details after failed install |
 | `v108-480p-apk-flows.png` | 480p install_confirm/installing/failure result flow, APK Installer details → uninstall_confirm → Uninstalling… → Uninstall finished → empty list, successful reinstall details with Uninstall action |
+| `v109-clock-numberpicker-ime.png` | 720p AOSP NumberPicker SMALL input controls (initial 7:00 AM EditText + chevrons + dividers + dim neighbour rows), centre-tap hour/minute edit with select-all highlight and numeric keypad, typed 9, invalid digit rejection (9 then 4 stays 9), Enter commit, minute 45, chevron inc/dec 46/45, AM/PM chevron PM/AM, LARGE wheel during drag (hour 9→11), settled SMALL 11:45, hour chevron 11→12 flipping AM/PM, typing 8 with keyboard open then tapping minute chevron (commits 8 and steps 45→46, dismisses keyboard), Cancel discarding typed 5 (editor stays 7:00 AM), typing 8 then Set while keyboard open → editor 8:00 AM → Alarms saved 8:00 AM |
+| `v109-480p-clock-numberpicker.png` | 480p SMALL initial, hour edit keypad, typed 9, minute 45, 9:45 AM small, editor 9:45 AM, hour 8 edit, Set while keyboard open → editor 8:45 AM, Alarms saved 8:45 AM |
+| `v109-480p-clock-24h.png` | 480p 24-hour mode: editor 07:00, SMALL two-wheel picker, numeric keypad typing 23, SMALL 23:00, typing minute 59, SMALL 23:59, hour chevron wraps 23→00→23, editor 23:59, Alarms saved 23:59 |
 
 ## Screen checklist
 
@@ -129,7 +132,7 @@ listed above.
 | Clock Alarms list (Add alarm row, 68dp rows, checkboxes) | ✓ | HD | ✓ 480p |
 | Clock Alarms overflow menu + context menu + delete dialog | ✓ | HD | ✓ 480p ringing/list |
 | Clock Set alarm editor (preference list + Label + bottom bar) | ✓ | HD | ✓ 480p |
-| Clock Set time NumberPicker wheels (12h/24h, drag/tap, 11↔12 flip) | ✓ | HD | ✓ 480p + 24h |
+| Clock Set time NumberPicker SMALL EditText/chevrons + centre-tap IME + keypad + drag wheel (12h/24h) | ✓ | HD | ✓ 480p + 24h |
 | Clock Settings → Alarm volume SeekBar dialog (0–7) | ✓ | HD | ✓ 480p |
 | Clock Repeat 7-day dialog | ✓ | HD | ✓ 480p |
 | Clock Ringtone chooser + default ringtone | ✓ | HD | ✓ 480p |
@@ -189,8 +192,9 @@ listed above.
 | APK install-source flow | On a clean demo disk + `/Download/F-Droid.apk`: File Manager → Download → F-Droid.apk opens APK Installer details → **Install package** opens the AOSP PackageInstaller `install_confirm` screen (app_details icon+label snippet, 16sp question, scrollable 27-permission list with AOSP English labels, Cancel/Install) → **Install** shows the indeterminate progress bar with the buttons panel hidden → `Application installed` + AOSP `ic_success` with Done/Open → **Open** shows the honest runtime-disclosure dialog; when the app-storage copy fails (test disk with `/apps` as a file), the same progress screen shows `Application not installed` + `ic_fail` and the centered reason, then **Done** returns to details (`49`, `63`, `v108-apk-uninstall-install.png`, `v108-480p-apk-flows.png`, `v106-apk-install-flow.png`, `v106-480p-apk-install.png`) |
 | Snapshot restore flow | On a fresh persistent disk, created folder `snap` via File Manager/new folder/on-screen keyboard, stopped VM and ran `tools/vm-snapshot.sh v106test`; rebooted and created `two`; stopped and ran `tools/vm-restore.sh v106test`; restored disk sha256 equals snapshot; rebooted and Files showed `snap` but not `two` (`v106-snapshot-restore.png`) |
 | AOSP DeskClock port | Launcher Clock opens full-screen DeskClock (dimmed wallpaper, right-aligned 92dp clock/20dp AM-PM, 15sp date, `Alarm set: ...` with `ic_lock_idle_alarm`); tapping the alarm line opens Alarms. Alarms screen matches `alarm_clock.xml`: action bar "Alarms" + overflow, fixed Add alarm row with `ic_menu_add`, divider, scrolling 68dp alarm rows with Holo checkbox column, vertical divider, 18sp time/AM-PM, bold 14sp label and repeat-days line; long-press opens Turn alarm on/off / Edit alarm / Delete alarm and AOSP delete dialog (`50`–`53`, `58`, `v107-clock-gallery-music.png`) |
-| AOSP Set Alarm editor + dialogs | `set_alarm.xml` preference list: Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label footer and Cancel/Delete/OK borderless bar; Time opens the AOSP TimePickerDialog with NumberPicker wheels; Repeat opens 7-day multi-choice dialog (summary "Never"/"Every day"/short days); Ringtone opens dark Holo list; Cancel/Delete/OK behaviors verified, including delete confirmation (`29`, `52`, `62`, `v108-*`) |
-| AOSP TimePicker NumberPicker wheels | 720p: 7:00 AM + hour drag +2 → 9:00 AM, tap above → 8 AM, minute taps ×5 → 05, minute drag +1 → 06, hour −3 → 5 AM, AM/PM adjacent tap clamps to PM, 11 AM +1 → 12 PM (AM/PM flipped), +1 → 1 PM, −1 → 12 PM; Cancel kept editor 7:00 AM. 480p: same wheel geometry and save → editor/Alarms show 4:12 PM. On a `use_24h=1` disk: two wheels only, hour 07 +2 → 09, minute → 09, hour −5 → 04, −4 → 00, −1 wrap → 23, saved editor/Alarms show 23:09 (`52`, `62`, `64`, `v108-clock-wheels-settings.png`, `v108-480p-clock-wheels-24h.png`) |
+| AOSP Set Alarm editor + dialogs | `set_alarm.xml` preference list: Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label footer and Cancel/Delete/OK borderless bar; Time opens the AOSP TimePickerDialog with NumberPicker SMALL input controls, EditText/chevrons, numeric keypad and wheel; Repeat opens 7-day multi-choice dialog (summary "Never"/"Every day"/short days); Ringtone opens dark Holo list; Cancel/Delete/OK behaviors verified, including delete confirmation (`29`, `52`, `66`, `67`, `62`, `v109-*`) |
+| AOSP TimePicker NumberPicker IME/chevrons/wheel | 720p: dialog opens in SMALL input-controls state (7:00 AM EditText, chevrons, faint ±1 rows, dividers). Centre-tap hour selects `7` and opens the 4-column numeric keypad; tapping 9 then 4 rejects the invalid 4 (remains `9`); Backspace clears to empty; Enter commits 9:00 AM in SMALL state. Minute centre-tap → 4, 5 → Enter → 9:45 AM. Minute top/bottom chevrons step 45→46→45; AM/PM top/bottom chevrons toggle PM/AM. Holding a drag on the hour wheel expands the LARGE five-row selector (9→11), and release settles back to SMALL 11:45 AM. Hour chevron 11→12 flips AM/PM to PM. Typing `8` in hour EditText then tapping the minute chevron commits hour 8, steps 45→46, dismisses the keyboard, and lands on tapped coordinates despite the dialog shifting back. Typing 5 then Cancel discards it (editor 7:00 AM); typing 8 then Set while the keyboard is open commits to the editor (8:00 AM) and saves an 8:00 AM alarm. 480p flow repeats initial/edit/9:45/8:45 saved; a `use_24h=1` disk shows two SMALL wheels 07:00, accepts typed 23 and 59, chevron wraps 23→00→23, saves 23:59 (`52`, `64`, `66`, `67`, `v109-clock-numberpicker-ime.png`, `v109-480p-clock-numberpicker.png`, `v109-480p-clock-24h.png`) |
+| AOSP NumberPicker wheel geometry | Widget.Holo.NumberPicker 48dp minWidth × 200dp maxHeight, hour margins 16/14dp, minute 14/16dp, AM/PM 16/16dp, 18sp edit text, 2dp real `numberpicker_selection_divider` 9-patch, 5 fading rows at 91px element height; LARGE wheel during drag and SMALL settling verified in `v109-clock-numberpicker-ime.png` (`67`) |
 | Clock Settings Alarm volume | `settings.xml` `VolumePreference` opens the compact Holo `seekbar_dialog.xml` dialog (title "Alarm volume", single SeekBar 0–7, Cancel/OK, no percent text); 720p level 5 → drag to 7 → OK persisted (`clock_alarm_volume=7`), Cancel after dragging to 0 kept 7; 480p level 5/7 dialogs verified (`58`, `62`, `v108-*`) |
 | Alarm alert + Snooze 5 min + one-shot disable | Clock Settings → Snooze duration set to 5 minutes; one-shot alarm scheduled for next UTC minute rang on AOSP `alarm_alert_fullscreen_bg` panel; Snooze dismissed the alert and scheduled the snooze; alarm rang again 5 minutes later; Dismiss returned to Alarms with the one-shot alarm checkbox unchecked (`53`, `34`, `v107-snooze5.png`). A Mon/Wed repeating alarm created before the Friday test did not fire at its scheduled minute, confirming repeat-day filtering and summary display (`v107-clock-gallery-music.png`) |
 | AOSP Gallery port | GalleryPicker 2-column 148dp album cards with 142dp center-cropped covers + `frame_gallery_preview_album` overlay + 14sp white titles; ImageGallery 3-column 92dp cells/8dp spacing; ViewImage black canvas with prev/next `btn_camera_arrow_*` overlays, swipe, Slideshow toggle and `ic_menu_view_details` Details dialog (file size, resolution, date) (`54`, `55`, `13`, `v107-*`) |
@@ -200,13 +204,18 @@ listed above.
 
 ## Remaining limits
 
-- Clock's Holo NumberPicker wheels implement drag and adjacent-row tap
-  selection (hour/minute wrap, AM/PM clamp, 11↔12 AM/PM flip, 24-hour two-wheel
-  mode) and Clock Settings now includes the AOSP alarm-volume SeekBar dialog
-  (STREAM_ALARM level 0–7 persisted); tapping the centre value does not yet
-  enter NumberPicker's IME text-entry mode, and alarm volume is not routed to
-  PCM audio. Stopwatch and Timer are flowOS extras reachable from the Alarms
-  overflow (Android 4.0.4 DeskClock shipped only the desk clock and alarms).
+- Clock's Holo NumberPicker implements the AOSP 4.0.4 SMALL input-controls
+  state (EditText value, chevron ImageButtons, faint clipped wheel band),
+  centre-tap/double-tap text entry with the soft numeric keypad, select-all
+  highlight, InputTextFilter-style validation, Enter/focus-loss commit,
+  Cancel discard, Set commit, drag-expanded LARGE selector with settle-back,
+  hour/minute wrap, AM/PM clamp, 11↔12 AM/PM flip and 24-hour two-wheel mode;
+  Clock Settings includes the AOSP alarm-volume SeekBar dialog (STREAM_ALARM
+  level 0–7 persisted). Wheel drags snap directly without AOSP's fling
+  momentum and chevron steps update immediately rather than running the
+  300ms scroll animation; alarm volume is not routed to PCM audio. Stopwatch
+  and Timer are flowOS extras reachable from the Alarms overflow (Android
+  4.0.4 DeskClock shipped only the desk clock and alarms).
 - Gallery uses virtual/bundled albums rather than a real MediaStore media
   scanner; video playback, crop, multiselect footer and camera capture are not
   implemented. Gallery image Details uses file size/resolution/date rather than

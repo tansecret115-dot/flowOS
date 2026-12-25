@@ -3,8 +3,9 @@
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
 at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60, 61, 64 and 65 which
 show 480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The gallery
-was refreshed on 2026-12-24 after the AOSP 4.0.4 NumberPicker/alarm-volume and
-PackageInstaller install/uninstall flow audit (release v1.0.8).
+was refreshed on 2026-12-24 after the AOSP 4.0.4 NumberPicker SMALL/EditText/
+chevron/keyboard implementation (release v1.0.9); PackageInstaller and alarm
+volume captures come from the v1.0.8 audit and remain current.
 
 | File | Screen |
 |---|---|
@@ -59,7 +60,7 @@ PackageInstaller install/uninstall flow audit (release v1.0.8).
 | `49-apk-install-confirm.png` | AOSP PackageInstaller `install_confirm` screen: app_details icon/22sp-label snippet with thin rule, 16sp question, scrollable permission list with AOSP labels, Cancel/Install borderless bar |
 | `50-clock-desk.png` | AOSP DeskClock full-screen clock: dimmed wallpaper, right-aligned 92dp thin time/20dp AM-PM, 15sp date, `Alarm set: 7:30 AM` line with `ic_lock_idle_alarm` |
 | `51-clock-alarms.png` | AOSP Alarms screen: action bar "Alarms" + overflow, Add alarm row with `ic_menu_add`, 68dp alarm rows with Holo checkboxes, 18sp times/AM-PM and 14sp bold labels |
-| `52-clock-time-picker.png` | AOSP TimePickerDialog on Holo Dark: `time_picker_holo.xml` hour/minute/AM-PM NumberPicker wheels (48dp × 200dp, 2dp real `numberpicker_selection_divider` 9-patch, five fading rows) with Cancel/Set |
+| `52-clock-time-picker.png` | AOSP TimePickerDialog on Holo Dark in NumberPicker's initial SMALL input-controls state: 18sp EditText values (7 : 00 AM) between real `numberpicker_selection_divider` 9-patches, `numberpicker_up/down_*_holo_dark` chevrons, dim clipped ±1 rows and Cancel/Set |
 | `53-clock-ringing.png` | 720p AOSP full-screen alarm alert panel (4:37 AM) over the dimmed wallpaper |
 | `54-gallery-albums.png` | AOSP GalleryPicker two-column album grid: 142dp center-cropped covers with `frame_gallery_preview_album` overlay and 14sp white titles |
 | `55-gallery-viewer.png` | ViewImage viewer: fit image on black, AOSP prev/next camera arrow overlays, action bar with Details icon and Slideshow |
@@ -71,8 +72,10 @@ PackageInstaller install/uninstall flow audit (release v1.0.8).
 | `61-apk-parse-error-480p.png` | AOSP Parse error dialog ("There is a problem parsing the package.") for corrupt `broken.apk` (480p) |
 | `62-clock-alarm-volume.png` | AOSP `VolumePreference` alarm volume dialog (`seekbar_dialog.xml`): compact Holo dark panel, single SeekBar on STREAM_ALARM level 0–7, Cancel/OK |
 | `63-apk-install-failed.png` | AOSP `InstallAppProgress` failure result: `ic_fail` (ic_result_status level 1), "Application not installed", centered reason and Done |
-| `64-time-picker-24h-480p.png` | 480p 24-hour TimePickerDialog: two NumberPicker wheels (hours 00–23, minutes 00–59), no AM/PM wheel |
+| `64-time-picker-24h-480p.png` | 480p 24-hour TimePickerDialog in SMALL input-controls state: two EditText/chevron NumberPickers (07 : 00), no AM/PM wheel |
 | `65-apk-uninstall-480p.png` | 480p AOSP `UninstallAppProgress`: app snippet, "Uninstall finished" and full-width OK (480p) |
+| `66-clock-time-keyboard.png` | NumberPicker centre-tap text entry: select-all highlight on the hour EditText, dialog shifted above the AOSP LatinIME 4-column numeric keypad (`Number keypad` strip) |
+| `67-clock-time-large-drag.png` | NumberPicker LARGE selector wheel (five fading rows, blue dividers, 10/11/12) shown while dragging the hour wheel before it settles back to SMALL |
 
 ## Full verification matrices
 
@@ -142,6 +145,21 @@ build:
 - `v108-480p-clock-wheels-24h.png` — 480p Clock Settings/alarm volume, wheel
   selection and 24-hour mode (two wheels, 07→09, minutes→09, 09→04→00→23 wrap,
   saved 23:09 in editor and Alarms).
+- `v109-clock-numberpicker-ime.png` — 720p NumberPicker SMALL input controls,
+  centre-tap edit with select-all and numeric keypad, typed digits, invalid
+  key rejection, Enter commit, chevron inc/dec and AM/PM toggles, LARGE wheel
+  during drag + settle to SMALL, 11→12 AM/PM flip, typing with keyboard open
+  then tapping a chevron, Cancel discard, Set while keyboard open, and saved
+  Alarms entry.
+- `v109-480p-clock-numberpicker.png` — 480p SMALL controls, edit/keypad, 9:45
+  AM flow, hour edit and Set-while-keyboard-open saving 8:45 AM.
+- `v109-480p-clock-24h.png` — 480p 24-hour two-wheel SMALL picker, typed
+  23:59, chevron wrap 23→00→23, editor and saved 23:59 alarm.
+- `v108-*` — previous v1.0.8 capture set: alarm-volume SeekBar dialog
+  (`v108-clock-wheels-settings.png`, `v108-480p-clock-wheels-24h.png`) and
+  AOSP PackageInstaller install/uninstall flows
+  (`v108-apk-uninstall-install.png`, `v108-480p-apk-flows.png`); the Time
+  picker sequence is superseded by `v109-*`.
 - `v108-apk-uninstall-install.png` — 720p AOSP PackageInstaller screens:
   Settings App info Uninstall → uninstall_confirm → uninstalling → finished →
   Apps empty; install_confirm, installing with hidden buttons, failure result

@@ -203,8 +203,10 @@ unmodified AOSP `android-4.0.4_r2.1` xhdpi PNG drawables are bundled under
 - `assets/icons/calc/` — AOSP 4.0.4 Calculator 9-patch keys
   (`btn_keyboard_key_{light,dark}_{normal,pressed}_holo`) and overflow icon.
 - `assets/icons/clock/`, `assets/icons/gallery/`, `assets/icons/music/`,
-  `assets/icons/apk/` — DeskClock alarm-alert 9-patch, menu/alarm icons and
-  the framework `numberpicker_selection_divider` 9-patch; GalleryPicker album
+  `assets/icons/apk/` — DeskClock alarm-alert 9-patch, menu/alarm icons, the
+  framework `numberpicker_selection_divider` 9-patch and
+  `numberpicker_{up,down}_{normal,pressed}_holo_dark` chevron buttons;
+  GalleryPicker album
   frame, empty-state art, prev/next arrows and menu icons; 4.0.4 Music tab
   icons, buttonbar 9-patches, album border, now-playing bar 9-patch, seek
   handle, playback/tab buttons and indicators; PackageInstaller `ic_success`
@@ -273,10 +275,32 @@ drawables instead of dark-Holo approximations:
   minWidth 48dp, maxHeight 200dp, hour margins 16/14dp, minute 14/16dp,
   AM/PM 16/16dp, 18sp input text, 2dp holo-blue selection dividers from the
   unmodified framework `numberpicker_selection_divider` 9-patch, five fading
-  selector rows (91px element height on the 720×1280 canvas), vertical-drag
-  and tap-adjacent-row selection; hour/minute wrap, AM/PM clamps, and
-  crossing 11↔12 on the 12-hour wheel toggles AM/PM. 24-hour mode hides the
-  AM/PM wheel and formats hours 00–23. Repeat opens a 7-day multi-choice Holo
+  selector rows (91px element height on the 720×1280 canvas).
+  The picker follows NumberPicker's two states from Android 4.0.4:
+  - **SMALL input-controls state** (initial after `onAttachedToWindow` →
+    `showInputControls`): each wheel is clipped to its centre band and dimmed
+    (alpha 60, outer rows hidden, middle item suppressed), the 18sp
+    transparent-background EditText shows the current value between the blue
+    dividers, and the `numberpicker_up/down_*_holo_dark` chevron ImageButtons
+    sit in their 16/22dp and 22/16dp padded 100px touch targets. For non-wrap
+    AM/PM, the increment button is hidden at PM and the decrement button is
+    hidden at AM; hour/minute wrap.
+  - **LARGE selector state**: touching/dragging a wheel switches it to the
+    bright five-row wheel; hour/minute wrap, AM/PM clamps, crossing 11↔12 on
+    the 12-hour wheel toggles AM/PM, and releasing settles the wheel back to
+    the SMALL input controls (with a short wheel-visible settle).
+  - A **centre tap** on the EditText value enters text entry and opens the
+    soft keyboard (AOSP's 300ms double-tap path is also accepted); the dialog
+    shifts above the keyboard (using a gesture-stable layout) and shows the
+    AOSP LatinIME `kbd_rows_number` 4-column numeric keypad
+    (`1 2 3 - / 4 5 6 , / 7 8 9 delete / space 0 . enter`) for hour/minute,
+    while AM/PM uses the QWERTY text keyboard. Input is filtered like
+    NumberPicker's `InputTextFilter` (digits only, values above max rejected
+    with the keystroke reverted, select-all on focus, AM/PM prefix matching,
+    Backspace to empty allowed); Enter/IME Done commits, focus loss validates
+    (empty restores the old value), Cancel discards, Set commits, and chevron
+    taps step the value. 24-hour mode hides the AM/PM wheel and formats hours
+    00–23. Repeat opens a 7-day multi-choice Holo
   dialog; Ringtone opens a Holo list. Clock Settings (`settings.xml`) exposes
   Alarm in silent mode, Alarm volume (`VolumePreference` →
   `SeekBarDialogPreference` / `seekbar_dialog.xml`: one 20dp-padded SeekBar on

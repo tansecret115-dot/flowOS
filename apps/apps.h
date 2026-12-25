@@ -78,11 +78,22 @@ private:
     bool editVibrate_ = true;
     std::string editRingtone_ = "Silent";
     int tpHour_ = 0, tpMinute_ = 0;
-    int wheel_ = 0;             // 0 none, 1 hour, 2 minute, 3 AM/PM
+    int wheel_ = 0;             // 0 none, 1 hour, 2 minute, 3 AM/PM (active drag)
     float wheelDownY_ = 0;
     int wheelStartHour_ = 0, wheelStartMinute_ = 0;
     bool wheelStartPm_ = false;
     bool wheelMoved_ = false;
+    // AOSP NumberPicker SMALL (input controls) state per wheel. All wheels
+    // start in SMALL mode like onAttachedToWindow()->showInputControls();
+    // touching a wheel expands it to the selector wheel while dragging.
+    bool wheelSmall_[4] = {true, true, true, true};
+    int wheelFocus_ = 0;        // wheel owning the EditText focus (0 none)
+    std::string wheelText_, wheelValid_, wheelSeenText_;
+    bool wheelFresh_ = false;
+    int64_t wheelLastTapAt_[4] = {0, 0, 0, 0};
+    int wheelCollapseWheel_ = 0;
+    int64_t wheelCollapseAt_ = 0;
+    bool timeKbShift_ = false;  // layout uses previous frame's keyboard state
     int editVolume_ = 5;   // AOSP STREAM_ALARM level 0..7
     bool repeatSel_[7] = {false, false, false, false, false, false, false};
     bool stopwatchRunning_ = false;

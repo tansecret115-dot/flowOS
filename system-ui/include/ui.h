@@ -98,6 +98,11 @@ public:
 
     // Focus / text editing.
     void focusText(int id, std::string* text, InputType type, const Rect& fieldRect, bool openKeyboard = true);
+    void setFocusRect(const Rect& r) { if (focusText_) focusRect_ = r; }
+    bool takeTextSubmit(int idv) {
+        if (softSubmitId_ == idv) { softSubmitId_ = -1; return true; }
+        return false;
+    }
     void clearFocus();
     bool hasFocus() const { return focusText_ != nullptr; }
     std::string* focusedText() const { return focusText_; }
