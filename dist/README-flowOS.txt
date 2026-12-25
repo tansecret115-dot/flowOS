@@ -1,11 +1,30 @@
-flowOS 1.0.10 - release assets
+flowOS 1.0.11 - release assets
 ==============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.10
+What's new in 1.0.11
 --------------------
+
+- AOSP Android 4.0.4 boot animation:
+  - Replaced the custom flowOS splash with the unmodified AOSP 4.0.4
+    android-logo-mask.png + android-logo-shine.png textures and the original
+    BootAnimation::android() shine-offset formula on pure black. The gray
+    ANDROID wordmark has a highlight sliding left-to-right that turns it
+    white (3s boot; verified at 720p and 480p).
+- More Holo ICS UI polish:
+  - Android 4.0 edge glow: dragging scrollable lists past top/bottom shows a
+    fading Holo blue gradient strip at the edge, decaying after release.
+  - Scrollbars now appear while touching/scrolling and fade out over ~1s.
+  - APK Installer app-info header flattened to a divider-only Holo layout
+    (removed rounded translucent card).
+- Added screenshots 74-77 (boot gray/shine, edge glow dark/light), refreshed
+  09-apk-inspector, and verify sheets v111-boot-animation.png and
+  v111-holo-ics-polish.png.
+
+Previous 1.0.10 highlights
+---------------------------
 
 - Desktop hardware keyboard mapping fixed:
   - platform_fb.cpp now maps Linux evdev key codes with an explicit US QWERTY
@@ -175,7 +194,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 through 1.0.9 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting). Installed flowOS disks can be created from the ISO Installer menu.
+Existing 1.0 through 1.0.10 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting). Installed flowOS disks can be created from the ISO Installer menu.
 
 Display modes
 -------------

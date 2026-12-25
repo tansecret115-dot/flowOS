@@ -113,6 +113,7 @@ private:
     App* currentApp_ = nullptr;
     std::string currentAppId_;
     holo::Image wallpaper_;
+    holo::Image bootMask_, bootShine_;
     std::string wallpaperName_;
 
     bool quit_ = false;

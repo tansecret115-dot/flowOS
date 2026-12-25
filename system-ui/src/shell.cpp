@@ -55,6 +55,8 @@ void Shell::init() {
     theme_ = Theme::get(sys_.settings.themeId());
     wallpaperName_ = sys_.settings.get("wallpaper", "phase-beam");
     setWallpaper(wallpaperName_);
+    loadImage(assetPath("boot/android-logo-mask.png"), bootMask_);
+    loadImage(assetPath("boot/android-logo-shine.png"), bootShine_);
 
     for (auto& meta : appCatalog()) {
         auto app = createApp(meta.id);
@@ -413,7 +415,7 @@ void Shell::frame(const PlatformInput& input) {
     if (startMs_ == 0) startMs_ = nowMs_;
     if (!booted_) {
         drawBoot();
-        if (nowMs_ - startMs_ > 2100) {
+        if (nowMs_ - startMs_ > 3000) {
             booted_ = true;
             locked_ = sys_.settings.get("screen_lock", "slide") != "none";
             if (!locked_) {

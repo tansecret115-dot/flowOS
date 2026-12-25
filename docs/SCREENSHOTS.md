@@ -3,9 +3,8 @@
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
 at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60, 61, 64, 65 and 72
 which show 480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The
-gallery was refreshed on 2026-12-24 after the desktop keyboard mapping fix and
-the Android-x86-style flowOS installer (release v1.0.10); earlier app captures
-remain current.
+gallery was refreshed on 2026-12-25 after the AOSP 4.0.4 boot animation and
+Holo ICS polish pass (release v1.0.11); app captures from v1.0.10 remain current.
 
 | File | Screen |
 |---|---|
@@ -17,7 +16,7 @@ remain current.
 | `06-messaging-keyboard.png` | Messaging conversation (Holo Light thread, dark `#222222` action bar, 16sp black body, white bordered blocks with AOSP divots/avatars) with the Holo keyboard open |
 | `07-active-call.png` | Simulated LTE call: AOSP `picture_unknown` photo, 80dp `#A0000000` banner with elapsed timer, 74dp red end-call row and 5-button dialpad/audio/mute/hold/add-call row |
 | `08-simulated-lte-loss.png` | Holo notification shade with AOSP app icons, real AOSP quick-settings/clear-all icons and LTE-loss notice |
-| `09-apk-inspector.png` | APK Installer on the demo disk in Holo Light with final 17sp/12sp typography, manifest rows and permissions |
+| `09-apk-inspector.png` | APK Installer on the demo disk in Holo Light with flat Holo app-info header, 17sp/12sp typography, manifest rows and permissions |
 | `10-about-flowos.png` | About flowOS in Holo Light with original logo, 24sp heading, 13sp body/rows, 11sp disclosure and standard buttons |
 | `11-music.png` | AOSP 4.0.4 Music playback screen: 220dp `album_border_large` art, current-playlist/shuffle/repeat column, artist/album/song info rows, `#ff5a5a5a` transport bar with AOSP media buttons and old-Music green-gradient seekbar |
 | `12-browser.png` | Browser local `flow://start` page in Holo Dark with AOSP action-bar icons |
@@ -82,6 +81,10 @@ remain current.
 | `71-installer-complete.png` | Installer Done: blue check disc, installed-to summary card (GRUB/system/data/boot menu) and Power off / Reboot buttons |
 | `72-installer-480p.png` | 480p render of the installer Welcome screen |
 | `73-keyboard-input.png` | Physical keyboard input after the evdev mapping fix: Clock Label shows `zebraFLOWZ` with Shift held for `FLOWZ` |
+| `74-boot-android-gray.png` | AOSP 4.0.4 generic boot animation: black screen with gray centered ANDROID wordmark (720p) |
+| `75-boot-android-shine.png` | Boot animation shine highlight passing left-to-right and turning part of the wordmark white (720p, ~2.1s) |
+| `76-overscroll-glow-dark.png` | Android 4.0 Holo blue edge glow at the top of Holo Dark Settings during overscroll |
+| `77-overscroll-glow-light.png` | Android 4.0 Holo blue edge glow at the top of Holo Light Settings during overscroll |
 
 ## Full verification matrices
 
@@ -165,6 +168,11 @@ build:
   Done plus lock screen and launcher on the installed disk booted without ISO.
 - `v110-keyboard-input.png` — physical keyboard entry evidence: `zebra`,
   `zebra boxing`, shifted `zebraFLOWZ` and shifted symbols `!@#`.
+- `v111-boot-animation.png` — 720p and 480p boot frames: gray ANDROID
+  wordmark, shine highlight moving left-to-right and turning letters white,
+  and lock screen after boot.
+- `v111-holo-ics-polish.png` — flat Holo APK details header, dark/light edge
+  glow overscroll and scrollbar fade/hide sequence.
 - `v108-*` — previous v1.0.8 capture set: alarm-volume SeekBar dialog
   (`v108-clock-wheels-settings.png`, `v108-480p-clock-wheels-24h.png`) and
   AOSP PackageInstaller install/uninstall flows

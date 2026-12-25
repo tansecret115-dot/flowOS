@@ -8,7 +8,7 @@ the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.6 MiB (v1.0.10 audit build) |
+| `build/flowd` static system server | built, 4.6 MiB (v1.0.11 audit build) |
 | `build/flowos-installer` | built, 2.9 MiB static Holo Dark installer |
 | `build/initramfs.img.gz` | built, 8.8 MiB (adds installer + ISO 9660/CD-ROM modules), executable bits verified |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
@@ -59,6 +59,8 @@ contact sheets are in `docs/screenshots/verify/`.
 | AOSP 4.0.4 Gallery port | GalleryPicker 2-column 148dp album cards (142dp center-crop + `frame_gallery_preview_album` + 14sp white titles, black background); ImageGallery 3-column 92dp/8dp-spaced grid; ViewImage black viewer with AOSP prev/next arrow overlays, swipe, Slideshow toggle and `ic_menu_view_details` Details dialog; verified 720p/480p (`54`, `55`, `13`, `v107-*`) |
 | AOSP 4.0.4 Music port | Theme.NoTitleBar 64dp top TabWidget with AOSP buttonbar 9-patches and selected/unselected tab icons; expandable Artists group/album rows; Albums/Songs/Playlists lists (64dp rows, 64dp art slot, 18sp/14sp/12sp type, playing indicator, album-filter header); 64dp now-playing bar; `audio_player.xml` player with 220dp album border art, playlist/shuffle/repeat column, icon info rows, #5a5a5a transport bar, AOSP media buttons, green seekbar + handle; shuffle on, repeat-all/once, seek, next track, now-playing bar return verified 720p/480p (`11`, `56`, `57`, `v107-*`) |
 | Rare 480p paths | 480p Unknown sources OFF → APK Install package → AOSP Install blocked dialog → Settings opens Security; re-enable → install_confirm; corrupt `broken.apk` opens AOSP Parse error dialog; MMS Videos/Audio attachment editor, simulated playback toast, sent card and Multimedia details (`59`, `60`, `v107-480p-rare-paths.png`) |
+| AOSP 4.0.4 boot animation | 720p/480p boot frames captured from the final build: black screen with gray ANDROID wordmark; `android-logo-shine.png` highlight passed left-to-right and turned part of the mask white (t≈2.1s); lock screen followed after 3s boot (`74`, `75`, `v111-boot-animation.png`) |
+| Holo ICS polish | Settings overscroll produced Holo-blue top/bottom edge glow in dark and light; scrollbar faded after release and hid after ~1s; APK Installer details flat Holo header verified in Holo Light (`09`, `76`, `77`, `v111-holo-ics-polish.png`) |
 | Physical keyboard mapping | `platform_fb.cpp` explicit US QWERTY evdev table; QMP key events into Clock Label produced `zebra`, `zebra boxing`, shifted `zebraFLOWZ`, and shifted `!@#`; old range check (z→o, many letters unmapped) fixed (`73-keyboard-input.png`, `v110-keyboard-input.png`) |
 | Android-x86-style installer | ISO GRUB menu entry "Install flowOS to hard disk (Android-x86 style)" boots with `flowos.installer=1`; Welcome detects `/dev/vda` 128 MB; Confirm plan; Installing steps mount ISO → MBR partition → GRUB boot.img/core.img → mke2fs label flowOS → mount → copy kernel/initramfs/grub.cfg + seed dirs → sync/unmount; Done screen Reboot (`reboot: Restarting system`) and Power off (QEMU exit) verified at 720p/480p (`68`–`72`, `v110-installer.png`); target partition verified via MBR bytes and debugfs |
 | Installed disk boot | Booted the installed disk without ISO: GRUB loaded kernel/initramfs from `/dev/vda1`; serial logged `flowOS: mounted data disk /dev/vda1`, 720p display, DHCP and system server; drag-unlocked to launcher (`v110-installer.png` tiles 09–10) |
@@ -170,12 +172,13 @@ bash tools/run-iso-gui.sh 480p
 
 ## Screenshots
 
-Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`73`
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`77`
 are refreshed from the final build, and `docs/screenshots/verify/` holds
 labelled contact sheets of the 720p dark/light matrices, full 480p Settings and
 app roots, 480p long-tail modals, AOSP Phone/Messaging/Calculator/Clock/
 Gallery/Music ports, time-picker SMALL/IME/keypad/chevrons/wheel/24h and
 alarm-volume checks, AOSP install/uninstall/failure flows, the Android-x86-style
-installer and installed-disk boot, physical keyboard input, MMS attachments,
-snapshot restore and functional-path checks. See [`SCREENSHOTS.md`](SCREENSHOTS.md) and
+installer and installed-disk boot, physical keyboard input, AOSP boot
+animation, Holo edge-glow/scrollbar/APK polish, MMS attachments, snapshot
+restore and functional-path checks. See [`SCREENSHOTS.md`](SCREENSHOTS.md) and
 [`VERIFICATION.md`](VERIFICATION.md).

@@ -191,9 +191,9 @@ void ApkInstallerApp::drawDetails(UI& ui, const apk::Package& p, bool installAct
     float base = ui.beginScroll(UI::id("apk.details.scroll") + (int)(p.package.size() * 31),
                                 Rect(0, 144, 720, 1040), contentH, 0);
     float y = base + 16.f;
+    // Flat Holo app-info header (no Material-style rounded card).
     Rect card(24, y, 672, 258);
-    c.fillRoundRect(card, 4, ui.theme.textPrimary.withAlpha(10));
-    c.strokeRoundRect(card, 4, ui.theme.textPrimary.withAlpha(28), 1);
+    c.fillRect(Rect(24, card.bottom() - 4, 672, 1), ui.theme.divider);
     drawAppIcon(c, "apk", Rect(card.x + 24, card.y + 24, 100, 100));
     ui.medium(34)->draw(c, p.label.empty() ? p.package : p.label, card.x + 144, card.y + 62,
                         ui.theme.textPrimary);

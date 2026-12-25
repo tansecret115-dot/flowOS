@@ -42,6 +42,8 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![flowOS installer](docs/screenshots/68-installer-welcome.png) | ![Installer confirmation](docs/screenshots/69-installer-confirm.png) |
 | ![Installer progress](docs/screenshots/70-installer-progress.png) | ![Installer complete](docs/screenshots/71-installer-complete.png) |
 | ![480p installer](docs/screenshots/72-installer-480p.png) | ![Hardware keyboard input](docs/screenshots/73-keyboard-input.png) |
+| ![Android boot animation gray](docs/screenshots/74-boot-android-gray.png) | ![Android boot animation shine](docs/screenshots/75-boot-android-shine.png) |
+| ![ICS edge glow dark](docs/screenshots/76-overscroll-glow-dark.png) | ![ICS edge glow light](docs/screenshots/77-overscroll-glow-light.png) |
 
 ## Current release status
 
@@ -140,6 +142,15 @@ Validated in QEMU/KVM:
   fixing `z` producing `o` and restoring all letters, digits, shifted symbols,
   Caps Lock, keypad digits and Delete; verified with physical QEMU key events
   (`zebra`, `zebra boxing`, `zebraFLOWZ`, `!@#`).
+- **Android 4.0.4 boot animation:** black screen with the unmodified AOSP
+  `android-logo-mask.png` and `android-logo-shine.png` textures and the exact
+  `BootAnimation::android()` shine-offset formula — the gray ANDROID wordmark
+  has a moving highlight sliding left to right that turns it white, shown at
+  720p and 480p before the lock screen.
+- **Holo ICS polish:** Android 4.0 edge-glow (Holo blue gradient) when
+  overscrolling lists past the top/bottom, scrollbars that fade out ~1s after
+  scrolling, and a flat Holo app-info header in APK Installer instead of a
+  rounded card.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.

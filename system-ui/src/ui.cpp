@@ -751,13 +751,13 @@ float UI::drawWrapped(Font* f, const std::string& text, float x, float y, float 
 float UI::beginScroll(int idv, const Rect& viewport, float contentHeight, float initial) {
     auto& st = scrolls_[idv];
     if (st.lastTouch == 0 && initial > 0) st.offset = initial;
-    st.lastTouch = now;
     if (pointer.pressed && viewport.contains(pointer.x, pointer.y) && appInputEnabled &&
         (!keyboardOpen_ || pointer.y < keyboardTop())) {
         scrollId_ = idv;
         scrollStartY_ = pointer.y;
         scrollStartOffset_ = st.offset;
         st.dragging = true;
+        st.lastTouch = now;
     }
     if (st.dragging && pointer.down) {
         float dy = pointer.y - scrollStartY_;
@@ -765,11 +765,30 @@ float UI::beginScroll(int idv, const Rect& viewport, float contentHeight, float 
             scrollMoved_ = true;
             tapSuppressed_ = true;
             st.offset = scrollStartOffset_ - dy;
+            st.lastTouch = now;
         }
     }
-    if (st.dragging && pointer.released) st.dragging = false;
+    if (st.dragging && pointer.released) {
+        st.dragging = false;
+        st.lastTouch = now;
+    }
     float maxOff = std::max(0.f, contentHeight - viewport.h);
+    float rawOffset = st.offset;
     st.offset = std::clamp(st.offset, 0.f, maxOff);
+    // Android 4.0 Holo edge glow when dragging past the top/bottom edge.
+    float glowDt = std::clamp((float)frameTimeMs / 16.67f, 0.25f, 4.f);
+    if (st.dragging && pointer.down && rawOffset < 0.f) {
+        scrollGlowTop_ = std::min(1.f, -rawOffset / 72.f);
+        scrollGlowBottom_ = 0.f;
+    } else if (st.dragging && pointer.down && rawOffset > maxOff) {
+        scrollGlowBottom_ = std::min(1.f, (rawOffset - maxOff) / 72.f);
+        scrollGlowTop_ = 0.f;
+    } else {
+        scrollGlowTop_ *= std::pow(0.82f, glowDt);
+        scrollGlowBottom_ *= std::pow(0.82f, glowDt);
+        if (scrollGlowTop_ < 0.02f) scrollGlowTop_ = 0.f;
+        if (scrollGlowBottom_ < 0.02f) scrollGlowBottom_ = 0.f;
+    }
     c.pushClip(viewport);
     scrollId_ = idv;
     scrollViewport_ = viewport;
@@ -798,12 +817,30 @@ void UI::endScroll() {
         const auto& st = it->second;
         float maxOff = std::max(0.f, scrollContent_ - scrollViewport_.h);
         if (maxOff > 0) {
-            float frac = scrollViewport_.h / std::max(1.f, scrollContent_);
-            float thumbH = std::max(48.f, scrollViewport_.h * frac);
-            float thumbY = scrollViewport_.y + (scrollViewport_.h - thumbH) * (st.offset / maxOff);
-            c.fillRect(Rect(scrollViewport_.right() - 5, thumbY, 4, thumbH),
-                       theme.accent.withAlpha(150));
+            // Android 4.0 Holo scrollbar: visible while scrolling/touching and
+            // fades out after ~1 second.
+            int64_t age = now - st.lastTouch;
+            if (st.lastTouch != 0 && age >= 0 && age < 1000) {
+                float fade = 1.f - (float)age / 1000.f;
+                float frac = scrollViewport_.h / std::max(1.f, scrollContent_);
+                float thumbH = std::max(48.f, scrollViewport_.h * frac);
+                float thumbY = scrollViewport_.y + (scrollViewport_.h - thumbH) * (st.offset / maxOff);
+                c.fillRect(Rect(scrollViewport_.right() - 5, thumbY, 4, thumbH),
+                           theme.accent.withAlpha((uint8_t)(150 * fade)));
+            }
         }
+    }
+    const float glowH = 44.f;
+    if (scrollGlowTop_ > 0.01f) {
+        c.gradientV(Rect(scrollViewport_.x, scrollViewport_.y, scrollViewport_.w, glowH),
+                    theme.accent.withAlpha((uint8_t)(190 * scrollGlowTop_)),
+                    theme.accent.withAlpha(0));
+    }
+    if (scrollGlowBottom_ > 0.01f) {
+        c.gradientV(Rect(scrollViewport_.x, scrollViewport_.bottom() - glowH,
+                         scrollViewport_.w, glowH),
+                    theme.accent.withAlpha(0),
+                    theme.accent.withAlpha((uint8_t)(190 * scrollGlowBottom_)));
     }
     c.popClip();
     scrollPushed_ = false;

@@ -383,6 +383,20 @@ remain original Holo-styled artwork, aligned to Holo metrics:
 - Custom advisory bands were replaced by AOSP `PreferenceCategory` headers
   (`14 sp` bold all-caps Holo blue, left aligned).
 
+## Boot animation (AOSP 4.0.4 generic fallback)
+
+Boot uses the original AOSP 4.0.4 `BootAnimation::android()` fallback:
+`assets/boot/android-logo-mask.png` (256×64) and
+`assets/boot/android-logo-shine.png` (512×64) from
+`frameworks/base/core/res/assets/images/`, drawn on pure black at the centre
+of the 720×1280 canvas (2× integer scale). The shine texture is drawn twice at
+`xc - offset` and `xc - offset + width` inside a clip of the logo bounds, with
+`frames = elapsed / 16.667ms`, `t = 4 * frames / shineWidth`,
+`offset = (1 - frac(t)) * shineWidth`, then the semi-transparent mask is
+composited over it. The gray ANDROID wordmark turns white as the diagonal
+shine passes left→right (period ~2.13s); the boot animation runs for 3s before
+the lock screen. 720p and 480p captures are in `v111-boot-animation.png`.
+
 ## Hardware keyboard input
 
 Linux evdev key codes are not contiguous in alphabetical order, so
@@ -452,6 +466,11 @@ checked **Galaxy Nexus UA** item to toggle back to
 - App launch uses a dark fade transition.
 - Notification shade tracks the finger before snapping open/closed.
 - Tab indicator and list presses are immediate, as in ICS.
+- Android 4.0 edge glow: dragging a list past its top/bottom edge shows a
+  fading Holo-blue gradient strip (44px) at that edge, then decays after
+  release. Scrollbars fade out over 1 second after the last touch/scroll.
+- APK Installer uses a flat Holo app-info header (divider, no rounded card)
+  matching ICS Settings app-details styling.
 - Spinner rotates in segmented blue steps.
 - No Material ripples, elevation cards, FABs, or rounded squircles.
 

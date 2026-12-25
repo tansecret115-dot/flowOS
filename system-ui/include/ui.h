@@ -248,6 +248,7 @@ private:
     int scrollId_ = -1;
     Rect scrollViewport_;
     float scrollContent_ = 0, scrollStartY_ = 0, scrollStartOffset_ = 0;
+    float scrollGlowTop_ = 0.f, scrollGlowBottom_ = 0.f;
     bool scrollPushed_ = false;
     bool scrollMoved_ = false;
     int64_t kbdHideAt_ = 0;

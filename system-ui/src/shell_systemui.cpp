@@ -109,38 +109,38 @@ void drawSignalWedge(Canvas& c, const Rect& b, int bars, bool registered, bool d
 }  // namespace
 
 void Shell::drawBoot() {
-    float t = std::clamp((float)(nowMs_ - startMs_) / 2100.f, 0.f, 1.f);
-    canvas_.gradientV(Rect(0, 0, 720, 1280), Color::hex(0x07131f), Color::hex(0x010306));
-    // Soft Holo glow fields.
-    for (int i = 8; i >= 1; i--) {
-        float r = 280.f + i * 52.f;
-        canvas_.fillCircle(360, 470, r, Color(19, 126, 170, (uint8_t)(3 + i * 2)));
+    // AOSP Android 4.0.4 generic boot animation (BootAnimation::android()):
+    // black screen with the android-logo-shine.png texture sliding left to
+    // right under android-logo-mask.png. The semi-transparent mask glyphs
+    // pick up the shine as it passes, turning the gray ANDROID wordmark white.
+    canvas_.clear(Color::hex(0x000000));
+    if (bootMask_.ok() && bootShine_.ok()) {
+        const float scale = 2.0f;  // 256x64 asset on the 720x1280 xhdpi canvas
+        const float lw = bootMask_.width * scale;
+        const float lh = bootMask_.height * scale;
+        const float xc = std::floor((720.f - lw) * 0.5f);
+        const float yc = std::floor((1280.f - lh) * 0.5f);
+        // AOSP: frames = time / 16667us; t = 4 * frames / shineWidth;
+        // offset = (1 - frac(t)) * shineWidth; shine drawn at x and x + width.
+        double frames = (double)(nowMs_ - startMs_) / 16.667;
+        double t = 4.0 * frames / (double)bootShine_.width;
+        double frac = t - std::floor(t);
+        double offset = (1.0 - frac) * (double)bootShine_.width;
+        float sw = bootShine_.width * scale;
+        float sx = xc - (float)(offset * scale);
+        canvas_.pushClip(Rect(xc, yc, lw, lh));
+        canvas_.blitScaled(bootShine_.pixels.data(), bootShine_.width, bootShine_.height,
+                           Rect(sx, yc, sw, lh), true);
+        canvas_.blitScaled(bootShine_.pixels.data(), bootShine_.width, bootShine_.height,
+                           Rect(sx + sw, yc, sw, lh), true);
+        canvas_.popClip();
+        canvas_.blitScaled(bootMask_.pixels.data(), bootMask_.width, bootMask_.height,
+                           Rect(xc, yc, lw, lh), true);
+    } else {
+        // Fallback if boot assets are missing: black + centered ANDROID text.
+        fonts_.medium(88)->drawCenter(canvas_, "ANDROID", Rect(0, 590, 720, 100),
+                                      Color::hex(0xa8a8a8));
     }
-    canvas_.fillCircle(200, 260, 260, Color(10, 80, 140, 12));
-    canvas_.fillCircle(560, 700, 300, Color(70, 30, 140, 10));
-
-    drawFlowLogo(canvas_, Rect(250, 340, 220, 220), Color::hex(0xf5fbff), theme_.accent, true);
-    fonts_.light(70)->drawCenter(canvas_, "flowOS", Rect(0, 600, 720, 90), Color::hex(0xf5fbff));
-    fonts_.medium(19)->drawCenter(canvas_, "H O L O   S Y S T E M", Rect(0, 696, 720, 30),
-                                 theme_.accent);
-    fonts_.regular(22)->drawCenter(canvas_, "Android 4.0 inspired · simulated LTE",
-                                  Rect(0, 744, 720, 30), Color::hex(0x8a9aa4));
-
-    float cx = 360, cy = 860;
-    for (int i = 0; i < 12; i++) {
-        float a = (float)(nowMs_ % 1200) / 1200.f * 6.28318f + i * 0.5236f;
-        uint8_t alpha = (uint8_t)(35 + i * 18);
-        canvas_.line(cx + std::cos(a) * 16, cy + std::sin(a) * 16,
-                     cx + std::cos(a) * 30, cy + std::sin(a) * 30,
-                     theme_.accent.withAlpha(alpha), 5);
-    }
-    float barW = 280;
-    canvas_.fillRect(Rect(360 - barW / 2, 940, barW, 3), Color(255, 255, 255, 22));
-    canvas_.fillRect(Rect(360 - barW / 2, 940, barW * t, 3), theme_.accent);
-    fonts_.regular(18)->drawCenter(canvas_, "Starting system services...",
-                                  Rect(0, 966, 720, 28), Color(255, 255, 255, 95));
-    fonts_.regular(16)->drawCenter(canvas_, "flowOS 1.0 · x86_64 virtual machine",
-                                  Rect(0, 1210, 720, 26), Color(255, 255, 255, 60));
 }
 
 void Shell::drawLockScreen(UI& ui) {

@@ -1,9 +1,10 @@
 AOSP Android 4.0.4 drawables bundled with flowOS
 ================================================
 
-The PNG files in this directory and its action/, status/, settings/, lock/,
-mms/, phone/, calc/, clock/, gallery/ and music/ subdirectories are unmodified
-drawables from the Android Open Source Project, android-4.0.4_r2.1:
+The PNG files in this directory, its action/, status/, settings/, lock/, mms/,
+phone/, calc/, clock/, gallery/, music/ and apk/ subdirectories, and
+assets/boot/ are unmodified drawables from the Android Open Source Project,
+android-4.0.4_r2.1:
 
   packages/apps/Phone, Contacts, Mms, Browser, Calculator, DeskClock,
   Gallery, Music, PackageInstaller, Settings, Camera, Launcher2
@@ -42,6 +43,8 @@ Calculator artwork:
           icons, ic_mp_* buttons, ic_tab_* selected/unselected tabs.
   apk/    PackageInstaller ic_success and ic_fail (ic_result_status level
           drawables for InstallAppProgress / UninstallAppProgress).
+  ../boot/ android-logo-mask.png and android-logo-shine.png, the AOSP 4.0.4
+          generic boot animation (BootAnimation::android()) textures.
 
 AOSP *.9.png files are stored without the ".9" filename suffix for the flowOS
 asset loader; their nine-patch marker pixels are unmodified and parsed at

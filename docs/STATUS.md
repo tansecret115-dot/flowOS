@@ -244,6 +244,18 @@ Last validation: 2026-12-24.
   no dual-boot partition preservation, no UEFI), BusyBox mke2fs ext2 format
   mounted by the ext4 driver rather than full ext4, single target partition
   shared by `/boot` and `/data`.
+- Android 4.0.4 boot animation and Holo ICS polish added in v1.0.11:
+  - Replaced the custom flowOS glowing boot splash with the AOSP 4.0.4
+    `BootAnimation::android()` fallback: unmodified `android-logo-mask.png`
+    and `android-logo-shine.png` assets under `assets/boot/`, black screen,
+    centered 2× ANDROID wordmark, shine texture scrolled with the original
+    offset formula so the highlight slides left→right and turns the gray
+    letters white; 3s boot before lock screen, verified at 720p/480p.
+  - Added Holo ICS overscroll edge glow (blue gradient at list top/bottom
+    while dragging past bounds) and fading scrollbars (visible during
+    touch/scroll, fade out over 1s).
+  - Flattened APK Installer app-info header (removed rounded translucent
+    card; divider-only Holo Light/Dark layout).
 - Remaining fidelity gaps: NumberPicker wheel drags snap directly without
   fling momentum and chevron steps skip the 300ms spin animation; alarm
   volume is not wired to PCM audio; Gallery uses virtual albums (no
