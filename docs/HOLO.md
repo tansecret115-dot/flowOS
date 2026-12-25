@@ -202,6 +202,11 @@ unmodified AOSP `android-4.0.4_r2.1` xhdpi PNG drawables are bundled under
   contact pictures, `picture_unknown` and the in-call touch handle.
 - `assets/icons/calc/` — AOSP 4.0.4 Calculator 9-patch keys
   (`btn_keyboard_key_{light,dark}_{normal,pressed}_holo`) and overflow icon.
+- `assets/icons/clock/`, `assets/icons/gallery/`, `assets/icons/music/` —
+  DeskClock alarm-alert 9-patch and menu/alarm icons; GalleryPicker album
+  frame, empty-state art, prev/next arrows and menu icons; 4.0.4 Music tab
+  icons, buttonbar 9-patches, album border, now-playing bar 9-patch, seek
+  handle, playback/tab buttons and indicators.
 
 ## AOSP Android 4.0.4 app layout ports
 
@@ -246,6 +251,59 @@ drawables instead of dark-Holo approximations:
   1 2 3 − / . 0 = + using the AOSP light digit and dark function 9-patch
   keys at 40 sp; the advanced pad is the 3×4 sin cos tan / ln log ! /
   π e ^ / ( ) √ grid.
+- **Clock (DeskClock 4.0.4)** — launcher view is the full-screen `DeskClock`
+  activity: current wallpaper dimmed 0.4 (`Theme.Holo.Wallpaper.NoTitleBar`),
+  right-aligned thin 92dp (184px) Android clock digits with 20dp bold AM/PM,
+  15sp date, and the 15sp `Set alarm` / `Alarm set: 7:30 AM` line with the
+  AOSP `ic_lock_idle_alarm` drawable; tapping it opens the `Alarms` screen.
+  Alarms uses `alarm_clock.xml`: dark Holo action bar titled "Alarms" with
+  overflow (Desk clock, Add alarm, Settings, Stopwatch, Timer), fixed
+  "Add alarm" row with `ic_menu_add` in the 68dp left column, divider, and
+  68dp alarm rows (`alarm_time.xml`): Holo checkbox column, vertical divider,
+  18sp time, bold 18sp AM/PM, 14sp bold right-aligned label and 14sp tertiary
+  repeat-days line. Checkbox toggles the alarm; tap opens Set alarm; long-press
+  opens Turn alarm on/off / Edit alarm / Delete alarm (AOSP delete dialog).
+  `set_alarm.xml` is a full-screen "Set alarm" preference list with Turn alarm
+  on, Time, Repeat, Ringtone, Vibrate row and borderless Label EditText,
+  plus Cancel / Delete / OK borderless buttons. Time opens a dark Holo
+  "Set time" dialog; Repeat opens a 7-day multi-choice Holo dialog; Ringtone
+  opens a Holo list; Clock Settings exposes Alarm in silent mode, Snooze
+  duration (5–30 min, default 10), Auto-silence, Volume button setting and
+  Default ringtone. Alarms persist an AOSP-style `repeatDays` bitmask
+  (Mon..Sun) and one-shot alarms disable themselves on Dismiss.
+  `AlarmAlertFullScreen` uses the real AOSP `alarm_alert_fullscreen_bg` 9-patch
+  over the wallpaper with centered 80dp clock/20dp AM-PM, full-area "Snooze"
+  button, inset divider and 48dp "Dismiss" button; Snooze reads the configured
+  snooze duration.
+- **Gallery (4.0.4 GalleryPicker / ImageGallery / ViewImage)** —
+  `gallerypicker.xml`: Holo action bar "Gallery" over #000 with a two-column
+  grid of 148dp album cards: 142dp center-cropped cover with the AOSP
+  `frame_gallery_preview_album` rounded frame overlay and centered 14sp white
+  title below. Opening an album uses `image_gallery.xml` / `GridViewSpecial`
+  geometry: 92dp (184px) square cells, 8dp (16px) inter-cell spacing, three
+  columns with 68px side padding. `viewimage.xml` viewer: full black canvas,
+  centered fit image, AOSP `btn_camera_arrow_left/right` overlay arrows,
+  Holo action bar with AOSP `ic_menu_view_details` Details dialog (file size,
+  resolution, date taken) and Slideshow action, plus swipe navigation.
+- **Music (4.0.4 Theme.NoTitleBar)** — `buttonbar.xml` 64dp top TabWidget
+  with AOSP `buttonbar_active/inactive/pressed` 9-patches and 48dp
+  selected/unselected `ic_tab_artists/albums/songs/playlists` icons + 14sp
+  labels. Content uses `media_picker_activity*` + `track_list_item*`: 64dp
+  rows, 64dp album-art icon slot, 18sp title (textAppearanceMedium), 14sp
+  secondary line, 12sp bold tertiary duration right-aligned to the title
+  baseline and `indicator_ic_mp_playing_list` on the active track. Artists is
+  an expandable list (group rows + album child rows with
+  `albumart_mp_unknown_list`); Albums lists albums; Songs lists tracks (with
+  an album-filter header and back chevron); Playlists offers Recently added /
+  All songs. The 64dp `nowplaying.xml` bar uses the AOSP
+  `music_bottom_playback_bg` 9-patch, 18sp title, 14sp artist and the
+  `indicator_ic_mp_playing_large` icon. The player is `audio_player.xml` +
+  `audio_player_common.xml`: 220dp `album_border_large` art, 85×54dp current
+  playlist / shuffle / repeat column with AOSP `ic_mp_*` icons, AOSP
+  artist/album/song info icons with 18sp bold artist and 14sp album/track,
+  1px white line, `#ff5a5a5a` controls bar with bold 14sp times,
+  `ic_media_*` transport buttons, and the old-Music green-gradient SeekBar
+  (#85d20f→#466607) with `now_playing_progress_handle_normal`.
 - **APK Installer** implements the PackageInstaller `install_confirm` flow:
   app icon/name snippet, "Do you want to install this application?", the
   scrollable "Allow this application to:" permission list, Cancel/Install
@@ -284,9 +342,10 @@ launcher or Settings used a lighter surface. flowOS follows that split:
 - **Fixed Holo Light with a dark action bar:** Messaging (Mms uses
   `Theme.Holo.Light.DarkActionBar` in Android 4.0.4 regardless of the system
   theme).
-- **Fixed Holo Dark:** Phone dialer/call log/in-call, Calculator, Clock,
-  Gallery and Music — matching their stock ICS themes (`Theme.Holo`,
-  `Theme.Holo.NoActionBar`, etc.).
+- **Fixed Holo Dark:** Phone dialer/call log/in-call, Calculator, Clock
+  (DeskClock `Theme.Holo.Wallpaper.NoTitleBar` / `Theme.Holo.DialogWhenLarge`),
+  Gallery (4.0.4 picker/grid/viewer) and Music (`Theme.NoTitleBar`) —
+  matching their stock ICS themes and layouts.
 
 ## Browser user agent
 

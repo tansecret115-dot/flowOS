@@ -40,9 +40,10 @@ Idle → Incoming → Active → Ended → Idle
   attachments use bundled art (`nebula.png`, `dawn.png`), and video/audio/
   slideshow attachments carry simulated metadata. Attachments are stored in
   the message TSV (attachment kind/name/detail), shown below the date row and
-  reported in Message details as a Multimedia message. No real carrier MMS PDU
-  encoding/decoding or network delivery exists; audio/video/slideshow playback
-  is a simulated toast.
+  reported in Message details as a Multimedia message. Video and Audio
+  attachments were exercised at 480p (editor card, View toast, sent bubble and
+  Multimedia details). No real carrier MMS PDU encoding/decoding or network
+  delivery exists; audio/video/slideshow playback is a simulated toast.
 - Incoming-call MultiWave target "respond via SMS" declines the call and sends
   the reply SMS into the caller's conversation through MessagingService.
 

@@ -30,6 +30,12 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![AOSP Calculator](docs/screenshots/44-calculator.png) | ![Messaging thread](docs/screenshots/45-messaging-thread.png) |
 | ![MMS attach chooser](docs/screenshots/46-mms-attach.png) | ![Sent MMS](docs/screenshots/47-mms-sent.png) |
 | ![Calculator advanced pad](docs/screenshots/48-calculator-advanced.png) | ![APK install confirm](docs/screenshots/49-apk-install-confirm.png) |
+| ![DeskClock](docs/screenshots/50-clock-desk.png) | ![Alarms](docs/screenshots/51-clock-alarms.png) |
+| ![Set time picker](docs/screenshots/52-clock-time-picker.png) | ![Alarm alert](docs/screenshots/53-clock-ringing.png) |
+| ![Gallery album picker](docs/screenshots/54-gallery-albums.png) | ![Gallery viewer](docs/screenshots/55-gallery-viewer.png) |
+| ![Music artists](docs/screenshots/56-music-artists.png) | ![Music songs](docs/screenshots/57-music-songs.png) |
+| ![Clock settings](docs/screenshots/58-clock-settings.png) | ![Install blocked](docs/screenshots/59-apk-install-blocked-480p.png) |
+| ![MMS video attachment](docs/screenshots/60-mms-video-attachment-480p.png) | ![Parse error](docs/screenshots/61-apk-parse-error-480p.png) |
 
 ## Current release status
 
@@ -73,18 +79,35 @@ Validated in QEMU/KVM:
   `Theme.Holo.NoActionBar` 3:1.5:10 layout with real 9-patch keys,
   DELETE/CLR, overflow and advanced pad; AOSP PackageInstaller
   `install_confirm` → Installing… → Application installed flow.
+- **AOSP 4.0.4 Clock/Gallery/Music ports:** full-screen desk clock over dimmed
+  wallpaper with 92dp clock/20dp AM-PM and clickable `Alarm set` line;
+  Alarms screen with Add alarm row, 68dp checkbox/time/label/repeat rows,
+  long-press on/off/edit/delete menu and delete dialog; Set alarm preference
+  editor with Time/Repeat/Ringtone/Vibrate/Label and Cancel/Delete/OK bar,
+  Holo time/repeat/ringtone dialogs and Clock Settings (snooze duration,
+  silence, auto-silence, volume button, default ringtone); AOSP
+  `alarm_alert_fullscreen_bg` ringing panel with 80dp clock, Snooze and
+  Dismiss; `repeatDays` bitmask with one-shot disable on dismiss. GalleryPicker
+  2-column 148dp album cards, 3-column 92dp ImageGallery grid, ViewImage viewer
+  with AOSP arrow overlays/slideshow/Details. Old-Music 4.0.4 64dp top
+  TabWidget (Artists/Albums/Songs/Playlists), expandable artists/albums,
+  64dp track rows and now-playing bar, and `audio_player.xml` player with
+  album border art, shuffle/repeat column, info rows, transport bar and
+  green-gradient seekbar.
 - Action-bar callbacks work for overflow, search, add, save, reload and delete
   controls.
 - Browser defaults to a Samsung Galaxy Nexus Android 4.0.4 user agent, with a
   persistent overflow-menu toggle back to `flowOSBrowser/1.0 (Holo)`.
-- Functional path checks on the final build: alarm firing/dismissal and
-  5-minute Snooze re-fire, 1-minute timer expiry/reset, File Manager
+- Functional path checks on the final build: alarm scheduling/ringing/dismiss
+  with 5-minute configurable Snooze re-fire, repeat-days filtering and
+  one-shot auto-disable, 1-minute timer expiry/reset, File Manager
   create/rename/delete with confirm dialog, APK uninstall, AOSP
-  install_confirm → Installing… → Application installed flow,
-  MMS attachment compose/send/details, incoming-call MultiWave answer and
-  respond-via-SMS, automatic simulated SMS/call timers, factory data reset
-  (full `/data` wipe + reboot), offline snapshot/restore with sha256 match,
-  incoming/active calls, LTE drop/restore and HTTP UA probe.
+  install_confirm → Installing… → Application installed flow, Install blocked
+  and Parse error dialogs, MMS picture/video/audio attachment
+  compose/send/details, incoming-call MultiWave answer and respond-via-SMS,
+  automatic simulated SMS/call timers, factory data reset (full `/data` wipe +
+  reboot), offline snapshot/restore with sha256 match, incoming/active calls,
+  LTE drop/restore and HTTP UA probe.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
@@ -335,7 +358,8 @@ Major pieces:
 - Holo Light is applied to system UI, Settings, People, Browser pages, APK
   Installer, File Manager and About. Messaging uses fixed Holo Light with a
   dark action bar (`Theme.Holo.Light.DarkActionBar`, as AOSP Mms 4.0.4).
-  Phone, Calculator, Clock, Gallery and Music keep Holo Dark surfaces.
+  Phone, Calculator, Clock (DeskClock), Gallery and Music keep the fixed Holo
+  Dark themes of their 4.0.4 counterparts.
 - Screen timeout is stored but automatic sleep is not enforced. Lock methods are
   slide/none only.
 - The notification shade displays up to six notifications and has no per-item
@@ -349,10 +373,18 @@ Major pieces:
   automated virtual-touch channel do not show a pointer.
 - MMS attachments are simulated with bundled pictures/metadata and a Holo
   attachment editor; there is no real carrier MMS PDU encoding/network send,
-  and audio/video/slideshow playback is simulated. Clock, Gallery and Music
-  still use original Holo-styled layouts rather than full AOSP XML-layout
-  ports. Rare APK failure alerts and the Unknown-sources install-blocked
-  dialog are implemented but not individually captured at 480p.
+  and audio/video/slideshow playback is simulated.
+- Clock's Set time dialog uses Holo step chevrons rather than AOSP NumberPicker
+  wheels and its settings omit a PCM alarm-volume slider; Stopwatch and Timer
+  are flowOS extras via the Alarms overflow (not present in 4.0.4 DeskClock).
+- Gallery uses virtual bundled albums (no MediaStore scanner, video playback,
+  crop or multiselect footer; Details shows size/resolution/date, not EXIF).
+- Music is a simulated five-track library with no PCM output; playlist
+  creation/editing, party-shuffle queue management and ringtone setting are not
+  implemented.
+- Install copy I/O failure alerts and arbitrary third-party APK label/icon
+  resolution are not exercised; Install blocked and corrupt-APK Parse error
+  dialogs are captured at 480p.
 - Services are independent classes inside `flowd`, not separate daemons yet.
 - The release ISO is BIOS-only.
 - The 480p mode software-scales the 720 × 1280 layout; it is not a separately
@@ -397,7 +429,7 @@ directory is used.
 
 flowOS source, logo and original artwork were developed for this project.
 Bundled AOSP Android 4.0.4 launcher/status/action/Settings/lock/MMS/Phone/
-Calculator drawables are
+Calculator/Clock/Gallery/Music drawables are
 Copyright Google / The Android Open Source Project under Apache 2.0
 (`assets/icons/README-AOSP.txt`, `assets/licenses/Apache-2.0.txt`). Roboto is
 licensed under Apache 2.0 (`assets/licenses/Roboto-LICENSE.txt`). stb

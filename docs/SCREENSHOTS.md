@@ -1,10 +1,10 @@
 # Screenshot gallery
 
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
-at native 720 × 1280, except 19, 20, 24, 33–36 and 41 which show 480 × 854
-captures (the same Holo canvas rendered at 2/3 scale). The gallery was refreshed
-on 2026-12-24 after the AOSP 4.0.4 app-layout / installer-flow / MMS / snapshot
-audit (release v1.0.6).
+at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60 and 61 which show
+480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The gallery was
+refreshed on 2026-12-24 after the AOSP 4.0.4 Clock/Gallery/Music layout ports and
+rare-path audit (release v1.0.7).
 
 | File | Screen |
 |---|---|
@@ -18,9 +18,9 @@ audit (release v1.0.6).
 | `08-simulated-lte-loss.png` | Holo notification shade with AOSP app icons, real AOSP quick-settings/clear-all icons and LTE-loss notice |
 | `09-apk-inspector.png` | APK Installer on the demo disk in Holo Light with final 17sp/12sp typography, manifest rows and permissions |
 | `10-about-flowos.png` | About flowOS in Holo Light with original logo, 24sp heading, 13sp body/rows, 11sp disclosure and standard buttons |
-| `11-music.png` | Music player with Holo scrubber seekbar |
+| `11-music.png` | AOSP 4.0.4 Music playback screen: 220dp `album_border_large` art, current-playlist/shuffle/repeat column, artist/album/song info rows, `#ff5a5a5a` transport bar with AOSP media buttons and old-Music green-gradient seekbar |
 | `12-browser.png` | Browser local `flow://start` page in Holo Dark with AOSP action-bar icons |
-| `13-gallery.png` | Gallery grid in its Holo Dark surface |
+| `13-gallery.png` | ImageGallery-style 3-column grid: 92dp square cells, 8dp spacing, 68px side padding on black |
 | `14-recents.png` | ICS recent-apps card stack without extra header chrome |
 | `15-simulation.png` | Telephony simulation settings in Holo Light with AOSP PreferenceCategory header |
 | `16-file-manager.png` | File Manager in Holo Light with final 17sp/13sp rows, AOSP action icons and persistent internal storage |
@@ -36,17 +36,17 @@ audit (release v1.0.6).
 | `26-holo-theme-dialog.png` | Holo AlertDialog (dark): 64dp title area, blue 22sp title, blue divider, 18sp message, 48dp equal-width borderless buttons |
 | `27-lock-screen-camera-target.png` | Lock screen dragging: real AOSP activated camera target drawable |
 | `28-lock-screen-unlock-target.png` | Lock screen dragging: real AOSP activated unlock target drawable |
-| `29-clock-alarm-editor.png` | Clock alarm editor with non-overlapping AM/PM toggle, HOUR/MINUTE labels and steppers |
+| `29-clock-alarm-editor.png` | AOSP Set alarm screen: Turn alarm on, Time, Repeat, Ringtone, Vibrate preferences, Label EditText and Cancel/OK borderless bar |
 | `30-people-delete-dialog-light.png` | Holo Light confirmation dialog with blue title divider and equal-width Cancel/Delete buttons |
 | `31-security-lock-dialog-light.png` | Holo Light screen-lock chooser dialog |
 | `32-incoming-call.png` | Simulated incoming call: banner + `#8033b5e5` INCOMING CALL strip and black MultiWave panel with AOSP answer/decline/respond-via-SMS targets and call handle |
-| `33-timer-complete.png` | Clock timer at 00:00 with `Timer complete` state on the final build (480p) |
-| `34-alarm-ringing.png` | Simulated alarm ringing screen produced by a scheduled alarm (480p) |
+| `33-timer-complete.png` | Clock Timer (flowOS extra via Alarms overflow) at 00:00 with `Timer complete` state and Reset (480p) |
+| `34-alarm-ringing.png` | AOSP `AlarmAlertFullScreen`: wallpaper + centered `alarm_alert_fullscreen_bg` 9-patch panel, 80dp 4:42 AM clock, Snooze and Dismiss (480p) |
 | `35-apk-uninstall-dialog.png` | APK uninstall confirmation dialog on the demo disk (720p capture; shown at 480p in the functional sheet) |
 | `36-file-delete-dialog.png` | File Manager delete confirmation on a newly created folder (480p) |
 | `37-launcher-widgets.png` | Launcher widgets page: People widget and ICS-style 4x1 Music widget with AOSP previous/play/next icons |
 | `38-factory-reset-dialog.png` | Factory data reset confirmation dialog (720p) |
-| `39-alarm-snooze-rering.png` | Alarm re-firing five minutes after Snooze (720p) |
+| `39-alarm-snooze-rering.png` | AOSP alarm alert re-firing five minutes after Snooze with the configured 5-minute snooze duration (720p) |
 | `40-auto-incoming-call.png` | Incoming call produced by the automatic simulation timer (720p) |
 | `41-apk-details-480p.png` | APK Installer details on the demo disk at 480×854 |
 | `42-phone-dialer.png` | AOSP 4.0.4 Dialtacts dialer: stacked icon tabs, sparse dark texture, 180×125 cyan digit images, search/call/overflow strip |
@@ -57,6 +57,18 @@ audit (release v1.0.6).
 | `47-mms-sent.png` | Sent MMS with bundled `nebula.png` preview below the date row, details indicator and auto-reply in the conversation |
 | `48-calculator-advanced.png` | Calculator advanced pad: `sin cos tan / ln log ! / π e ^ / ( ) √` on AOSP dark function keys |
 | `49-apk-install-confirm.png` | AOSP PackageInstaller `install_confirm` screen: app snippet, question, scrollable permission list with AOSP labels, Cancel/Install borderless bar |
+| `50-clock-desk.png` | AOSP DeskClock full-screen clock: dimmed wallpaper, right-aligned 92dp thin time/20dp AM-PM, 15sp date, `Alarm set: 7:30 AM` line with `ic_lock_idle_alarm` |
+| `51-clock-alarms.png` | AOSP Alarms screen: action bar "Alarms" + overflow, Add alarm row with `ic_menu_add`, 68dp alarm rows with Holo checkboxes, 18sp times/AM-PM and 14sp bold labels |
+| `52-clock-time-picker.png` | Holo dark "Set time" picker dialog opened from the Set alarm Time row (hour/minute stepper columns + AM/PM + Cancel/Set) |
+| `53-clock-ringing.png` | 720p AOSP full-screen alarm alert panel (4:37 AM) over the dimmed wallpaper |
+| `54-gallery-albums.png` | AOSP GalleryPicker two-column album grid: 142dp center-cropped covers with `frame_gallery_preview_album` overlay and 14sp white titles |
+| `55-gallery-viewer.png` | ViewImage viewer: fit image on black, AOSP prev/next camera arrow overlays, action bar with Details icon and Slideshow |
+| `56-music-artists.png` | AOSP 4.0.4 Music browser: 64dp Artists/Albums/Songs/Playlists TabWidget with AOSP tab icons and buttonbar 9-patches; Artists list with expand chevrons |
+| `57-music-songs.png` | Music Songs tab playing Phase Beam: active row highlighted with `indicator_ic_mp_playing_list`, 64dp `music_bottom_playback_bg` now-playing bar with equalizer icon |
+| `58-clock-settings.png` | AOSP Clock Settings screen: Alarm in silent mode, Snooze duration (10 minutes default), Auto-silence, Volume button setting, Default ringtone |
+| `59-apk-install-blocked-480p.png` | AOSP "Install blocked" dialog when Unknown sources is disabled (480p) |
+| `60-mms-video-attachment-480p.png` | MMS video attachment Message details (`Type: Multimedia message`, video metadata) with the video bubble in the thread (480p) |
+| `61-apk-parse-error-480p.png` | AOSP Parse error dialog ("There is a problem parsing the package.") for corrupt `broken.apk` (480p) |
 
 ## Full verification matrices
 
@@ -105,6 +117,21 @@ build:
 - `v106-snapshot-restore.png` — offline snapshot verification: `snap` marker
   folder created, `two` folder added afterwards, and after
   `tools/vm-restore.sh` only `snap` remains on the restored disk.
+- `v107-clock-gallery-music.png` — 720p final-build audit of the AOSP 4.0.4
+  Clock, Gallery and Music ports: DeskClock, Alarms, context menu, Set alarm,
+  time/repeat/ringtone dialogs, Clock Settings, delete confirmation, ringing
+  alert, GalleryPicker albums, ImageGallery grid, ViewImage viewer/arrows/
+  slideshow, Details dialog, Music Artists/expanded albums/Albums/Songs/filter/
+  now-playing bar/player/shuffle+repeat/seek/next-track.
+- `v107-480p-clock-gallery-music.png` — the same Clock/Gallery/Music surfaces
+  captured at 480×854, including the alarm ringing/dismiss cycle.
+- `v107-480p-rare-paths.png` — 480p rare paths: Unknown sources on/off,
+  "Install blocked" dialog and Settings hand-off, install confirm, corrupt-APK
+  Parse error dialog, Clock Label-field keyboard auto-scroll, refreshed Timer
+  complete screen, and MMS video/audio attachment editor/send/details.
+- `v107-snooze5.png` — Clock Settings Snooze duration set to 5 minutes,
+  scheduled alarm ringing, Snooze confirmation, re-fire after five minutes and
+  Dismiss with one-shot alarm disabled.
 
 Per-screen coverage and observed behaviour are in
 [`VERIFICATION.md`](VERIFICATION.md). The screenshots show real app state; they

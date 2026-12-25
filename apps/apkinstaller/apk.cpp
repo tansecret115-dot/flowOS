@@ -91,11 +91,13 @@ void ApkInstallerApp::loadSource(const std::string& path) {
     error_.clear();
     std::string err;
     apk::Package p;
+    parseErrorPending_ = false;
     if (apk::probe(path, p, err)) {
         current_ = p;
         hasCurrent_ = true;
     } else {
         error_ = err;
+        parseErrorPending_ = true;
     }
 }
 
@@ -218,6 +220,10 @@ void ApkInstallerApp::draw(UI& ui) {
     c.clear(ui.theme.window);
     if (installStep_ == 1) { drawInstallConfirm(ui); return; }
     if (installStep_ == 2 || installStep_ == 3) { drawInstallProgress(ui); return; }
+    if (parseErrorPending_ && !ui.anyOverlay()) {
+        parseErrorPending_ = false;
+        ui.alert("Parse error", "There is a problem parsing the package.");
+    }
     std::vector<ActionItem> actions;
     actions.push_back({Icon::Refresh, "Refresh", [this] { refresh(); }, true});
     ui.actionBar(Rect(0, 48, 720, 96), "APK Installer", false, actions);

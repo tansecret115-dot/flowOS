@@ -8,8 +8,8 @@ the 480p panel presents the same 720 × 1280 logical UI at 2/3 scale.
 
 | Artifact | Result |
 |---|---|
-| `build/flowd` static system server | built, 4.5 MiB (v1.0.6 audit build) |
-| `build/initramfs.img.gz` | built, 7.5 MiB, executable bits verified inside archive |
+| `build/flowd` static system server | built, 4.5 MiB (v1.0.7 audit build) |
+| `build/initramfs.img.gz` | built, 7.6 MiB, executable bits verified inside archive |
 | `dist/flowOS-1.0-x86_64.iso` | rebuilt, 22 MiB, ISO-9660 bootable |
 | `dist/flowOS-1.0-data-blank.img.gz` | 137 KiB gzip; blank 128 MiB ext4 disk |
 | `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` | 21 MiB gzip; tested demo snapshot |
@@ -50,6 +50,11 @@ contact sheets are in `docs/screenshots/verify/`.
 | AOSP 4.0.4 Calculator port | `Theme.Holo.NoActionBar`, black background, display/function/keypad 3:1.5:10 weights, right-aligned 30sp white display, 48dp overflow button with Clear history/Advanced/Basic popup, function strip + quarter-width DELETE/CLR key (15dp), 4×4 simple pad and 3×4 advanced pad on real AOSP 9-patch light/dark keys at 40sp/30sp; 12+3=15; advanced parser handles sin/cos/tan/ln/log/!/π/e/^/√/parentheses (`44`, `48`, `v106-*`) |
 | AOSP PackageInstaller flow | `Install package` now opens `install_confirm` (snippet, question, scrollable permission list, Cancel/Install bar) → Installing… → Application installed (Done/Open; Open shows runtime disclosure). Verified in 720p and 480p on a clean demo disk with `/Download/F-Droid.apk` (`49`, `v106-apk-install-flow.png`, `v106-480p-apk-install.png`) |
 | Snapshot create / restore | Created `snap` via File Manager; `tools/vm-snapshot.sh v106test`; created `two`; `tools/vm-restore.sh v106test`; restored disk sha256 == snapshot; reboot showed `snap` only (`v106-snapshot-restore.png`) |
+| AOSP 4.0.4 Clock / DeskClock port | Launcher opens full-screen DeskClock over dimmed wallpaper (92dp thin clock/20dp AM-PM, 15sp date, `Alarm set:` line with `ic_lock_idle_alarm`); tapping opens Alarms (`alarm_clock.xml` fixed Add alarm row with `ic_menu_add`, 68dp rows with Holo checkbox column, 18sp time/AM-PM, bold 14sp label, repeat-days line, overflow + long-press context menu/delete dialog). Set alarm is a `set_alarm.xml` preference list with Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label EditText and Cancel/Delete/OK bar; Time opens a dark Holo stepper dialog, Repeat a 7-day multi-choice dialog, Ringtone a Holo list. Verified 720p/480p (`50`–`53`, `58`, `v107-*`) |
+| AOSP alarm alert + Snooze duration + repeat days | `alarm_alert_fullscreen_bg` 9-patch panel over wallpaper with 80dp clock, Snooze and Dismiss; Snooze duration set to 5 minutes in Clock Settings, one-shot alarm rang, Snoozed, re-fired after 5 min, Dismissed (checkbox unchecked). Mon/Wed repeating alarm did not fire on Friday and showed `Mon, Wed`; repeatDays persisted in `alarms.tsv` (`53`, `34`, `v107-snooze5.png`) |
+| AOSP 4.0.4 Gallery port | GalleryPicker 2-column 148dp album cards (142dp center-crop + `frame_gallery_preview_album` + 14sp white titles, black background); ImageGallery 3-column 92dp/8dp-spaced grid; ViewImage black viewer with AOSP prev/next arrow overlays, swipe, Slideshow toggle and `ic_menu_view_details` Details dialog; verified 720p/480p (`54`, `55`, `13`, `v107-*`) |
+| AOSP 4.0.4 Music port | Theme.NoTitleBar 64dp top TabWidget with AOSP buttonbar 9-patches and selected/unselected tab icons; expandable Artists group/album rows; Albums/Songs/Playlists lists (64dp rows, 64dp art slot, 18sp/14sp/12sp type, playing indicator, album-filter header); 64dp now-playing bar; `audio_player.xml` player with 220dp album border art, playlist/shuffle/repeat column, icon info rows, #5a5a5a transport bar, AOSP media buttons, green seekbar + handle; shuffle on, repeat-all/once, seek, next track, now-playing bar return verified 720p/480p (`11`, `56`, `57`, `v107-*`) |
+| Rare 480p paths | 480p Unknown sources OFF → APK Install package → AOSP Install blocked dialog → Settings opens Security; re-enable → install_confirm; corrupt `broken.apk` opens AOSP Parse error dialog; MMS Videos/Audio attachment editor, simulated playback toast, sent card and Multimedia details (`59`, `60`, `v107-480p-rare-paths.png`) |
 | Modal overlay tap fix | Menu and dialog items now activate on release via `UI::overlayTap`; fixes confirmation dialogs opened from long-press menus being immediately dismissed by the still-pressed pointer (verified with File Manager Delete) |
 | DPI scaling regression | 480p screenshots are 480×854 with the same logical layout; input coordinates stay logical (virtual-touch) and QMP pointer events were also validated at 480p (ISO drag-unlock + cursor) |
 | Existing regression checks | Direct kernel/initramfs and BIOS ISO boot to the lock screen at 720p and 480p; lock ring unlock; launcher; drawer; shade; recents; power menu; Phone call log/contacts; calculation 7+5=12 and history; Messaging keyboard; Gallery viewer; Music player; File Manager; APK details |
@@ -75,8 +80,8 @@ contact sheets are in `docs/screenshots/verify/`.
 | Calculator | `12 + 3 =` shows `15` and switches DELETE → CLR; overflow shows Clear history / Advanced; Advanced renders the AOSP 3×4 pad; simple pad key geometry verified 720p/480p |
 | File Manager create/rename/delete | Created `zztest` via on-screen keyboard, renamed to `zzrenamed`, deleted through long-press menu → confirmation dialog; toast `Deleted zzrenamed` and row removed (720p and 480p) |
 | Clock timer expiry | 1-minute timer started, reached 00:00 with `Timer complete` + `Timer finished` toast, Reset returned to 05:00 |
-| Alarm firing | Alarm scheduled for next UTC minute displayed `SIMULATED ALARM` at 9:41; Dismiss returned to Clock alarm list |
-| Alarm Snooze 5-minute re-fire | Alarm at 10:11 → Snooze 5 min → alarm re-fired at 10:16 → Dismiss returned to Clock alarms |
+| Alarm firing | Alarm scheduled for next UTC minute rang on the AOSP `alarm_alert_fullscreen_bg` panel; Dismiss returned to Clock → Alarms (`34`, `53`, `v107-*`) |
+| Alarm Snooze 5-minute re-fire | Snooze duration set to 5 minutes in Clock Settings; alarm rang at 04:49 → Snooze → re-fired at 04:54 → Dismiss returned to Alarms with the one-shot alarm unchecked (`39`, `v107-snooze5.png`) |
 | Automatic simulation timers | Settings Simulation switches ON call `setAutoSms/setAutoCalls`; automatic SMS arrived after ~61 s (shade notification from Taylor Brooks); automatic incoming call rang after ~122 s and declined back to Simulation |
 | Factory data reset | On a fresh persistent disk, marker folder `/data/resetme` existed before reset; Reset dialog → reboot (`system server started` count 2) → `/data/resetme` gone, fresh seeded data restored, Holo Dark default restored |
 | APK inspector | Demo disk: F-Droid installed package opens scrollable details; manifest, permissions, DEX metadata and Uninstall button render |
@@ -96,14 +101,21 @@ contact sheets are in `docs/screenshots/verify/`.
 - Android application execution. APKs are parsed, confirmed and installed; the
   Activity/View/Dalvik runtime is absent, and the result screen's Open button
   shows an explanatory dialog. See `docs/APK_COMPAT.md`.
-- Clock, Gallery and Music still use original Holo-styled layouts instead of
-  full AOSP DeskClock/Gallery/Music XML-layout ports.
+- Clock's "Set time" dialog uses Holo step chevrons rather than AOSP's
+  NumberPicker wheel widget; Clock Settings omits a PCM alarm-volume slider;
+  Stopwatch/Timer are flowOS extras via the Alarms overflow (not in 4.0.4).
+- Gallery uses virtual bundled albums rather than a MediaStore scanner; video
+  playback, crop, multiselect footer and camera capture are absent; image
+  Details shows size/resolution/date instead of EXIF fields.
+- Music is a simulated five-track library with no PCM output; playlist
+  creation/editing, party-shuffle queue management and ringtone setting are not
+  ported.
 - MMS attachments are simulated from bundled media/metadata; there is no real
   carrier MMS PDU encode/decode or network send. Audio/video/slideshow
   attachment playback is simulated.
-- Rare paths not individually captured at 480p: Unknown-sources **Install
-  blocked** dialog, APK parse/install failure alerts, and permission labels
-  outside the AOSP English mapping list.
+- Install copy I/O failure alerts and arbitrary APK label/icon resolution are
+  not exercised; corrupt-APK Parse error and Unknown-sources Install blocked
+  are captured at 480p.
 - HTTPS/TLS and JavaScript are not implemented in Browser; the HTTP probe is
   plain HTTP.
 - UEFI boot is not supported by the ISO. It is BIOS El Torito only because
@@ -118,9 +130,10 @@ contact sheets are in `docs/screenshots/verify/`.
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
 - 480p covers every Settings page in both themes, all app roots, the AOSP
-  Phone/Messaging/Calculator screens, install_confirm flow and the long-tail
-  modal set listed above; remaining rare shared-dialog subscreens are verified
-  via shared Holo dialog code at 720p.
+  Phone/Messaging/Calculator/Clock/Gallery/Music screens, install_confirm,
+  Install blocked, Parse error, MMS picture/video/audio attachments and the
+  long-tail modal set listed above; remaining rare shared-dialog subscreens are
+  verified via shared Holo dialog code at 720p.
 
 ## Useful commands
 
@@ -141,9 +154,10 @@ bash tools/run-iso-gui.sh 480p
 
 ## Screenshots
 
-Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`49`
+Direct QEMU framebuffer captures are in `docs/screenshots/`. Files `01`–`61`
 are refreshed from the final build, and `docs/screenshots/verify/` holds
 labelled contact sheets of the 720p dark/light matrices, full 480p Settings and
-app roots, 480p long-tail modals, AOSP Phone/Messaging/Calculator ports, APK
-install flow, snapshot restore and functional-path checks. See
+app roots, 480p long-tail modals, AOSP Phone/Messaging/Calculator/Clock/
+Gallery/Music ports, APK install/blocked/parse flows, MMS attachments,
+snapshot restore and functional-path checks. See
 [`SCREENSHOTS.md`](SCREENSHOTS.md) and [`VERIFICATION.md`](VERIFICATION.md).

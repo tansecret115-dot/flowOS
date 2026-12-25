@@ -39,6 +39,17 @@ Selected unmodified drawables from AOSP `android-4.0.4_r2.1` are bundled under
   `packages/apps/Phone`).
 - Android 4.0.4 Calculator artwork: light/dark keyboard-key 9-patch drawables
   and overflow icon (`packages/apps/Calculator/res/drawable-xhdpi`).
+- Android 4.0.4 DeskClock artwork: `alarm_alert_fullscreen_bg` 9-patch,
+  `ic_lock_idle_alarm`, `ic_menu_add`, `ic_menu_desk_clock`, `ic_menu_alarms`
+  (`packages/apps/DeskClock/res/drawable-xhdpi`).
+- Android 4.0.4 Gallery artwork: `frame_gallery_preview_album` (+ mask),
+  `ic_gallery_empty2`, prev/next camera arrows, view-details/globe/multiselect
+  menu icons (`packages/apps/Gallery/res/drawable-hdpi`).
+- Android 4.0.4 Music artwork: `album_border_large`, unknown album art,
+  `music_bottom_playback_bg`, buttonbar active/inactive/pressed, playback
+  seek handle/progress background, playing indicators, `ic_mp_*` playback and
+  tab button icons, `ic_tab_*` selected/unselected tab icons
+  (`packages/apps/Music/res/drawable-hdpi`).
 
 These AOSP drawables are **Copyright Google / The Android Open Source Project,
 licensed under Apache License 2.0**. See `assets/icons/README-AOSP.txt` and

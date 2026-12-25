@@ -40,16 +40,29 @@ public:
     void onResume() override;
 
 private:
+    enum class View { Desk, Alarms, Stopwatch, Timer, Settings };
+    enum class Modal { None, Time, Repeat };
+    void drawDesk(UI& ui);
     void drawAlarms(UI& ui);
-    void drawClock(UI& ui);
+    void drawClockSettings(UI& ui);
     void drawStopwatch(UI& ui);
     void drawTimer(UI& ui);
     void drawAlarmEditor(UI& ui);
-    int tab_ = 0;
+    void drawTimeModal(UI& ui, float dimFrom);
+    void drawRepeatModal(UI& ui, float dimFrom);
+    void drawModalScrim(UI& ui);
+    void openEditor(const AlarmService::Alarm* existing);
+    View view_ = View::Desk;
+    Modal modal_ = Modal::None;
     bool editing_ = false;
     bool adding_ = false;
     AlarmService::Alarm edit_{};
     std::string editLabel_;
+    int editRepeat_ = 0;
+    bool editVibrate_ = true;
+    std::string editRingtone_ = "Silent";
+    int tpHour_ = 0, tpMinute_ = 0;
+    bool repeatSel_[7] = {false, false, false, false, false, false, false};
     bool stopwatchRunning_ = false;
     int64_t stopwatchStart_ = 0;
     int64_t stopwatchAccum_ = 0;
@@ -240,13 +253,21 @@ public:
 private:
     struct Track { std::string title, artist, album; int seconds; holo::Color color; };
     static std::vector<Track> tracks();
+    void drawBrowser(UI& ui, const std::vector<Track>& list);
+    void drawPlayer(UI& ui, const std::vector<Track>& list);
+    void drawNowPlayingBar(UI& ui, const std::vector<Track>& list);
+    void playTrack(const std::vector<Track>& list, int index);
     int track_ = 0;
     bool playing_ = false;
+    bool started_ = false;
     bool shuffle_ = false;
-    bool repeat_ = false;
+    int repeatMode_ = 0;   // 0 off, 1 repeat all, 2 repeat once
     double positionSec_ = 0;
     int64_t lastTick_ = 0;
-    int screen_ = 0;
+    int screen_ = 0;       // 0 browser, 1 now playing
+    int tab_ = 0;          // 0 Artists, 1 Albums, 2 Songs, 3 Playlists
+    int expandedArtist_ = -1;
+    std::string albumFilter_;   // empty = all songs
     bool seeking_ = false;
 };
 
@@ -338,6 +359,7 @@ private:
     // 2 InstallAppProgress (installing), 3 installed (Done / Open).
     int installStep_ = 0;
     int64_t installStepAt_ = 0;
+    bool parseErrorPending_ = false;
     apk::Package installResult_;
 };
 

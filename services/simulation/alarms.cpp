@@ -24,6 +24,7 @@ void AlarmService::load() {
             a.minute = std::stoi(f[2]);
             a.enabled = f[4] == "1";
             a.lastFired = std::stoll(f[5]);
+            if (f.size() >= 7) a.repeatDays = std::stoi(f[6]);
         } catch (...) { continue; }
         a.label = f[3];
         alarms_.push_back(a);
@@ -33,10 +34,11 @@ void AlarmService::load() {
 
 void AlarmService::save() {
     if (!store_) return;
-    std::string data = "# flowOS alarms v1\n# id,hour,minute,label,enabled,lastFired\n";
+    std::string data = "# flowOS alarms v1\n# id,hour,minute,label,enabled,lastFired,repeatDays\n";
     for (auto& a : alarms_) {
         data += joinEscaped({std::to_string(a.id), std::to_string(a.hour), std::to_string(a.minute),
-                             a.label, a.enabled ? "1" : "0", std::to_string(a.lastFired)}) + "\n";
+                             a.label, a.enabled ? "1" : "0", std::to_string(a.lastFired),
+                             std::to_string(a.repeatDays)}) + "\n";
     }
     store_->write("system/alarms.tsv", data);
 }
@@ -47,7 +49,8 @@ void AlarmService::init(Store& store, Settings& settings) {
     load();
 }
 
-int AlarmService::add(int hour, int minute, const std::string& label, bool enabled) {
+int AlarmService::add(int hour, int minute, const std::string& label, bool enabled,
+                      int repeatDays) {
     Alarm a{};
     a.id = nextId_++;
     a.hour = std::clamp(hour, 0, 23);
@@ -55,6 +58,7 @@ int AlarmService::add(int hour, int minute, const std::string& label, bool enabl
     a.label = label.empty() ? "Alarm" : label;
     a.enabled = enabled;
     a.lastFired = 0;
+    a.repeatDays = repeatDays & 0x7f;
     alarms_.push_back(a);
     save();
     return a.id;
@@ -98,8 +102,10 @@ void AlarmService::tick(int64_t nowMs, int64_t epochMs) {
         }
         return;
     }
+    int weekday = (tm.tm_wday + 6) % 7;  // 0 = Monday ... 6 = Sunday
     for (auto& a : alarms_) {
         if (!a.enabled) continue;
+        if (a.repeatDays != 0 && !(a.repeatDays & (1 << weekday))) continue;
         if (tm.tm_hour == a.hour && tm.tm_min == a.minute) {
             if (nowSec - a.lastFired < 90) continue;
             a.lastFired = nowSec;
@@ -114,6 +120,10 @@ void AlarmService::tick(int64_t nowMs, int64_t epochMs) {
 }
 
 void AlarmService::dismiss() {
+    // AOSP AlarmAlertFullScreen dismisses and turns off a non-repeating alarm.
+    if (Alarm* a = find(ringingId_)) {
+        if (a->repeatDays == 0) a->enabled = false;
+    }
     ringing_ = false;
     ringingId_ = -1;
     snoozeUntil_ = 0;
@@ -137,12 +147,27 @@ AlarmService::Alarm* AlarmService::nextAlarm(int64_t epochSec) {
     time_t tv = (time_t)epochSec;
     struct tm now {};
     localtime_r(&tv, &now);
+    const int64_t nowMin = (int64_t)now.tm_hour * 60 + now.tm_min;
     for (auto& a : alarms_) {
         if (!a.enabled) continue;
-        int64_t today = now.tm_hour * 60 + now.tm_min;
-        int64_t target = a.hour * 60 + a.minute;
-        int64_t delta = target - (epochSec % 60 == 0 ? today : today + 1);
-        if (delta < 0) delta += 24 * 60;
+        int64_t target = (int64_t)a.hour * 60 + a.minute;
+        int64_t delta = INT64_MAX;
+        if (a.repeatDays == 0) {
+            delta = target - (epochSec % 60 == 0 ? nowMin : nowMin + 1);
+            if (delta < 0) delta += 24 * 60;
+        } else {
+            for (int d = 0; d < 8; d++) {
+                time_t dt = (time_t)(epochSec + (int64_t)d * 86400);
+                struct tm day {};
+                localtime_r(&dt, &day);
+                int wi = (day.tm_wday + 6) % 7;
+                if (!(a.repeatDays & (1 << wi))) continue;
+                int64_t cand = (int64_t)d * 1440 + target - (epochSec % 60 == 0 ? nowMin : nowMin + 1);
+                if (cand < 0) continue;
+                if (cand < delta) delta = cand;
+                break;
+            }
+        }
         if (delta < bestDelta) { bestDelta = delta; best = &a; }
     }
     return best;

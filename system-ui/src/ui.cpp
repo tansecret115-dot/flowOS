@@ -897,8 +897,12 @@ void UI::drawListDialog() {
             if (drawImageAsset(c, it.asset, ib)) lx = ib.right() + 18;
         }
         Font* lf = font(44);
-        if (lf) lf->drawLeftCenter(c, lf->ellipsize(it.label, row.right() - 18 - lx), lx, row,
+        float textRight = row.right() - 18 - (it.checked ? 72 : 0);
+        if (lf) lf->drawLeftCenter(c, lf->ellipsize(it.label, textRight - lx), lx, row,
                                    theme.textPrimary);
+        if (it.checked)
+            drawIcon(c, Icon::Check, Rect(row.right() - 70, row.cy() - 18, 36, 36),
+                     theme.accent, 3.2f);
         if (i + 1 < n) c.fillRect(Rect(row.x, row.bottom() - 1, row.w, 1), theme.divider);
         if (overlayTap(id("listdialog.item") + i, row)) {
             auto action = it.action;

@@ -240,12 +240,15 @@ private:
 
 class AlarmService {
 public:
-    struct Alarm { int id; int hour; int minute; std::string label; bool enabled; int64_t lastFired; };
+    // repeatDays: bit 0 = Monday ... bit 6 = Sunday (AOSP Alarm.DaysOfWeek order);
+    // 0 means a one-shot alarm.
+    struct Alarm { int id; int hour; int minute; std::string label; bool enabled; int64_t lastFired; int repeatDays = 0; };
     void init(Store& store, Settings& settings);
     void tick(int64_t nowMs, int64_t epochMs);
     std::vector<Alarm>& alarms() { return alarms_; }
     const std::vector<Alarm>& alarms() const { return alarms_; }
-    int add(int hour, int minute, const std::string& label, bool enabled = true);
+    int add(int hour, int minute, const std::string& label, bool enabled = true,
+            int repeatDays = 0);
     void update(const Alarm& a);
     void remove(int id);
     void setEnabled(int id, bool enabled);

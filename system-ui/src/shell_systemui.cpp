@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <ctime>
 #include <cctype>
+#include <string>
 
 #include "app.h"
 #include "flowos/store.h"
@@ -796,37 +797,80 @@ void Shell::drawCallScreen(UI& ui) {
 }
 
 void Shell::drawAlarmScreen(UI& ui) {
-    canvas_.gradientV(Rect(0, 0, 720, 1280), Color::hex(0x0b2d40), Color::hex(0x01060a));
-    for (int i = 7; i >= 1; i--) canvas_.fillCircle(360, 470, 190 + i * 42, Color(51, 181, 229, 4));
+    // AOSP DeskClock AlarmAlertFullScreen (Theme.Holo.Wallpaper.NoTitleBar):
+    // wallpaper background + centered alarm_alert_fullscreen_bg panel with
+    // 80dp DigitalClock, full-area Snooze button, divider and Dismiss button.
+    if (wallpaper_.ok())
+        canvas_.blitScaled(wallpaper_.pixels.data(), wallpaper_.width, wallpaper_.height,
+                           Rect(0, 0, 720, 1280));
+    else
+        canvas_.clear(Color::hex(0x061018));
+    canvas_.dim(Color(0, 0, 0, 90));
+    Theme dark = Theme::holoDark();
     AlarmService::Alarm* a = sys_.alarms.ringingAlarm();
-    fonts_.medium(20)->drawCenter(canvas_, "S I M U L A T E D   A L A R M", Rect(0, 120, 720, 30),
-                                 theme_.accent);
     time_t tv = (time_t)(epochMs_ / 1000);
     struct tm tm {};
     localtime_r(&tv, &tm);
-    char clock[24];
-    strftime(clock, sizeof(clock), sys_.settings.getBool("use_24h", false) ? "%H:%M" : "%-I:%M", &tm);
-    fonts_.thin(128)->drawCenter(canvas_, clock, Rect(0, 250, 720, 160), Color::hex(0xf5f8f9));
-    fonts_.regular(28)->drawCenter(canvas_, a ? a->label : "Alarm", Rect(0, 430, 720, 40),
-                                 Color(255, 255, 255, 200));
-    drawIcon(canvas_, Icon::Alarm, Rect(330, 520, 60, 60), Color(255, 255, 255, 120), 2.4f);
-    Rect snooze(90, 930, 250, 98), dismiss(380, 930, 250, 98);
-    canvas_.gradientV(snooze, theme_.buttonTop, theme_.buttonBottom);
-    canvas_.strokeRoundRect(snooze, 4, theme_.buttonBorder, 2);
-    canvas_.gradientV(dismiss, theme_.buttonTop, theme_.buttonBottom);
-    canvas_.strokeRoundRect(dismiss, 4, theme_.buttonBorder, 2);
-    fonts_.medium(28)->drawCenter(canvas_, "Snooze 5 min", snooze, theme_.buttonText);
-    fonts_.medium(28)->drawCenter(canvas_, "Dismiss", dismiss, theme_.buttonText);
-    if (ui.pointer.pressed && snooze.contains(ui.pointer.x, ui.pointer.y)) {
-        sys_.alarms.snooze(5);
-        sys_.notifications.removeByApp("clock");
+    bool h24 = sys_.settings.getBool("use_24h", false);
+    Font* clockF = fonts_.thin(160);
+    float timeLineH = clockF ? clockF->lineHeight() : 190.f;
+    float digitalH = 48.f + timeLineH + 160.f;   // paddingTop 24dp, bottom 80dp
+    const float divH = 2.f, dismissH = 96.f;      // 48dp Dismiss row
+    float panelH = digitalH + divH + dismissH;
+    Rect panel(20, (1280.f - panelH) * 0.5f, 680, panelH);
+    if (!drawNinePatchAsset(canvas_, "clock/alarm_alert_fullscreen_bg", panel)) {
+        canvas_.shadowAround(panel, 10, 180);
+        canvas_.fillRect(panel, Color::hex(0x282828));
     }
-    if (ui.pointer.pressed && dismiss.contains(ui.pointer.x, ui.pointer.y)) {
-        sys_.alarms.dismiss();
-        sys_.notifications.removeByApp("clock");
+    // DigitalClock: 80dp clock font, right-aligned with 44dp margin, 20dp
+    // bold AM/PM aligned to the baseline.
+    char tb[24];
+    if (h24) std::strftime(tb, sizeof(tb), "%H:%M", &tm);
+    else {
+        int h = tm.tm_hour % 12; if (h == 0) h = 12;
+        std::snprintf(tb, sizeof(tb), "%d:%02d", h, tm.tm_min);
     }
-    fonts_.regular(16)->drawCenter(canvas_, "flowOS clock · simulated alarm",
-                                  Rect(0, 1200, 720, 26), Color(255, 255, 255, 70));
+    float timeRight = panel.right() - 40.f - 88.f;   // paddingRight 20dp + marginRight 44dp
+    float timeBase = panel.y + 48.f + (clockF ? clockF->ascent() : 150.f);
+    if (clockF) {
+        float tw = clockF->measure(tb);
+        clockF->draw(canvas_, tb, timeRight - tw, timeBase, dark.textPrimary);
+    }
+    if (!h24) {
+        const char* ap = tm.tm_hour < 12 ? "AM" : "PM";
+        fonts_.bold(40)->draw(canvas_, ap, panel.right() - 40.f - 80.f + 6.f, timeBase,
+                              dark.textPrimary);
+    }
+    // Snooze button covers the whole DigitalClock area; its label sits at the
+    // bottom with 16dp padding (buttonBarButtonStyle).
+    Rect snoozeRect(panel.x, panel.y, panel.w, digitalH);
+    bool snoozeDown = ui.pointer.down && snoozeRect.contains(ui.pointer.x, ui.pointer.y);
+    if (snoozeDown) canvas_.fillRect(snoozeRect, dark.rowPressed);
+    fonts_.regular(28)->drawCenter(canvas_, "Snooze",
+                                   Rect(panel.x, panel.y + digitalH - 32.f - 36.f, panel.w, 36),
+                                   dark.textPrimary);
+    // 1dp horizontal divider inset 16dp on both sides.
+    float divY = panel.y + digitalH;
+    canvas_.fillRect(Rect(panel.x + 32, divY, panel.w - 64, divH), dark.divider);
+    Rect dismissRect(panel.x, divY + divH, panel.w, dismissH);
+    bool dismissDown = ui.pointer.down && dismissRect.contains(ui.pointer.x, ui.pointer.y);
+    if (dismissDown) canvas_.fillRect(dismissRect, dark.rowPressed);
+    fonts_.regular(28)->drawCenter(canvas_, "Dismiss", dismissRect, dark.textPrimary);
+    (void)a;
+    if (ui.pointer.pressed && sys_.alarms.ringing()) {
+        if (snoozeRect.contains(ui.pointer.x, ui.pointer.y)) {
+            int minutes = 10;
+            try { minutes = std::stoi(sys_.settings.get("clock_snooze_duration", "10")); }
+            catch (...) { minutes = 10; }
+            if (minutes <= 0) minutes = 10;
+            sys_.alarms.snooze(minutes);
+            sys_.notifications.removeByApp("clock");
+            toast("Snoozing for " + std::to_string(minutes) + " minutes.");
+        } else if (dismissRect.contains(ui.pointer.x, ui.pointer.y)) {
+            sys_.alarms.dismiss();
+            sys_.notifications.removeByApp("clock");
+        }
+    }
 }
 
 void Shell::drawPowerMenu(UI& ui) {

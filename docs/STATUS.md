@@ -66,6 +66,37 @@ Last validation: 2026-12-24.
   and send at 720p/480p, incoming-call respond-via-SMS, APK install-source
   flow at 720p/480p on a demo+F-Droid test disk, and offline disk
   snapshot/restore with sha256 verification and boot check.
+- AOSP 4.0.4 Clock/Gallery/Music layout ports added in v1.0.7:
+  - **Clock (DeskClock):** full-screen dimmed-wallpaper DeskClock with
+    92dp right-aligned clock/20dp AM-PM, 15sp date and clickable
+    `Alarm set: ...` line (`ic_lock_idle_alarm`); Alarms screen
+    (`alarm_clock.xml`) with `ic_menu_add` Add alarm row, 68dp rows
+    (Holo checkbox column, 18sp time/AM-PM, bold 14sp label, repeat days),
+    overflow (Desk clock, Add alarm, Settings, Stopwatch, Timer), context
+    menu (Turn alarm on/off, Edit alarm, Delete alarm); `set_alarm.xml`
+    preference editor (Turn alarm on, Time, Repeat, Ringtone, Vibrate,
+    Label, Cancel/Delete/OK); dark Holo Set time/repeat/ringtone dialogs;
+    Clock Settings (silent mode, Snooze duration 5–30 min, Auto-silence,
+    volume button, default ringtone); AOSP `alarm_alert_fullscreen_bg`
+    ringing screen with 80dp clock, Snooze and Dismiss; `repeatDays`
+    bitmask persisted and enforced; one-shot alarms disable on Dismiss.
+  - **Gallery:** GalleryPicker 2-column 148dp album cards with
+    142dp center-crop + `frame_gallery_preview_album` + 14sp titles;
+    ImageGallery 3-column 92dp/8dp grid; ViewImage viewer with AOSP
+    prev/next camera arrows, swipe, slideshow toggle and
+    `ic_menu_view_details` Details dialog.
+  - **Music:** 64dp top TabWidget (Artists/Albums/Songs/Playlists) with
+    AOSP buttonbar 9-patches and tab icons; expandable Artists
+    groups/albums; 64dp list rows with album art, 18sp/14sp/12sp type,
+    playing indicator, album-filter header; 64dp now-playing bar; full
+    `audio_player.xml` player with album border, playlist/shuffle/repeat
+    buttons, icon info rows, transport bar, media buttons and old-Music
+    green seekbar/handle.
+- Rare paths captured at 480p: Unknown-sources disabled → Install blocked
+  dialog → Settings hand-off → re-enabled install_confirm; corrupt APK
+  Parse error dialog; MMS video/audio attachment editor, playback toast,
+  sent card and Multimedia details. Snooze duration set to 5 minutes and
+  verified re-fire after 5 minutes plus one-shot disable on Dismiss.
 - Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
   480p (every Settings page in both themes, all app roots, overlays,
   long-tail modal subscreens and functional paths).
@@ -118,8 +149,8 @@ Last validation: 2026-12-24.
 - Holo Light is applied to system UI, Settings, People, Browser, APK Installer,
   File Manager and About. Messaging uses fixed Holo Light with a dark action
   bar (`Theme.Holo.Light.DarkActionBar`, as AOSP Mms 4.0.4). Phone, Calculator,
-  Clock, Gallery and Music retain Holo Dark. Clock, Gallery and Music still use
-  original Holo-styled layouts rather than full AOSP XML-layout ports.
+  Clock (DeskClock), Gallery and Music retain the fixed Holo Dark themes of
+  their Android 4.0.4 counterparts and now follow their AOSP XML layouts.
 - Screen timeout setting is stored but automatic sleep isn't enforced.
 - Only slide/none lock screen; no PIN/pattern/password.
 - Notification shade shows six items; no swipe-to-dismiss.
@@ -137,19 +168,23 @@ Last validation: 2026-12-24.
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
-- Clock, Gallery and Music still need full AOSP DeskClock/Gallery/Music
-  layout/drawable ports for literal screen fidelity.
-- Rare unimplemented/unexercised subscreens: APK parse/install failure alerts,
-  MMS audio/video/slideshow playback, slideshow composition, and permission
-  labels outside the mapped common set.
+- Remaining fidelity gaps: Clock's Set time dialog uses Holo step chevrons
+  instead of NumberPicker wheels and omits the PCM alarm-volume slider;
+  Gallery uses virtual albums (no MediaStore scanner/video/crop/multiselect);
+  Music is a simulated five-track library with no PCM output or real
+  playlist management; MMS attachments are simulated; rare install copy I/O
+  failure alerts and arbitrary APK label/icon resolution are not exercised.
+- Stopwatch and Timer remain flowOS extras under Clock's Alarms overflow
+  (Android 4.0.4 DeskClock shipped only the desk clock and alarms).
 - Screen-by-screen verification captures are recorded in
   `docs/VERIFICATION.md` and `docs/screenshots/verify/`: every app/system screen
   in 720p Holo Dark, all theme-aware screens in 720p Holo Light, every Settings
   page in 480p dark/light, all 480p app roots, long-tail modal subscreens and
   functional-path captures including Snooze, automatic timers and factory reset.
-- Rare paths not individually captured at 480p: Unknown-sources install-blocked
-  dialog, APK failure alerts, MMS non-picture attachment playback; MMS picture
-  attach/send and APK install confirm flow are captured at 480p.
+- Rare paths not individually captured at 480p: install copy I/O failure alert
+  and arbitrary third-party APK label/icon resolution. Unknown-sources
+  install-blocked, corrupt-APK Parse error, MMS picture/video/audio attachment
+  flows, Clock/Gallery/Music screens and Snooze re-fire are captured/verified.
 
 ## Release artifacts
 
@@ -171,6 +206,7 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. Port the remaining stock app layouts (Clock/DeskClock tabs/alarm editor,
-   Gallery album GridView/viewer, Music player) to AOSP 4.0.4 layouts and
-   drawables; continue 480p capture of any remaining long-tail subscreens.
+7. Replace the Clock step-chevron time picker with AOSP's NumberPicker wheels;
+   implement real alarm-volume slider; add Gallery MediaStore-like scanner/
+   video/crop and Music playlist management/decoding when audio output lands;
+   extend 480p capture to install-failure alerts.

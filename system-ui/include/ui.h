@@ -34,6 +34,7 @@ struct ListDialogItem {
     std::string asset;
     std::string label;
     std::function<void()> action;
+    bool checked = false;
 };
 
 struct DialogButton {
