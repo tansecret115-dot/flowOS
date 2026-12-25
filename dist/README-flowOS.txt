@@ -1,11 +1,49 @@
-flowOS 1.0.7 - release assets
+flowOS 1.0.8 - release assets
 =============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.7
+What's new in 1.0.8
 -------------------
+
+- AOSP Android 4.0.4 Clock time picker and settings completion:
+  - TimePickerDialog now uses time_picker_holo.xml and
+    Widget.Holo.NumberPicker geometry: hour/minute/AM-PM columns,
+    48dp minWidth x 200dp maxHeight, 16/14dp margins, 18sp text, five
+    fading selector rows, and 2dp holo-blue selection dividers drawn from
+    the unmodified framework numberpicker_selection_divider 9-patch.
+    Vertical drags and taps on adjacent rows select values; hour and
+    minute wrap, AM/PM clamps, crossing 11 <-> 12 flips AM/PM, and
+    24-hour mode hides AM/PM with 00-23 hours.
+  - Clock Settings (settings.xml) now includes Alarm volume:
+    VolumePreference / SeekBarDialogPreference (seekbar_dialog.xml), a
+    compact Holo dialog with one SeekBar on STREAM_ALARM level 0-7,
+    Cancel/OK, no percent readout, persisted as clock_alarm_volume.
+- AOSP PackageInstaller install/uninstall flow completion:
+  - app_details.xml snippet (24dp top padding, 32dp icon, 22sp label,
+    4dp progress-bar area) replaces the old two-line snippet.
+  - Installing shows the indeterminate horizontal progress bar and the
+    buttons panel is hidden (op_progress.xml). Result screens use the
+    AOSP ic_result_status drawables (ic_success / ic_fail, 24dp):
+    Application installed + Done/Open, or Application not installed +
+    centered reason + Done. Storage/copy failure now stays on the AOSP
+    failure screen instead of a dialog.
+  - AOSP UninstallerActivity / UninstallAppProgress flow shared by APK
+    Installer details and Settings > Apps > App info:
+    uninstall_confirm.xml ("This application will be uninstalled.",
+    Cancel/OK) -> Uninstalling... progress -> Uninstall finished or
+    Uninstall not successful + full-width OK; Back is ignored while
+    uninstalling. Verified 720p/480p including cancel and return to the
+    refreshed Apps list.
+- Verified 720p/480p captures and sheets: refreshed 35/49/52/58, added
+  62-clock-alarm-volume, 63-apk-install-failed,
+  64-time-picker-24h-480p, 65-apk-uninstall-480p, and new verify sheets
+  v108-clock-wheels-settings.png, v108-480p-clock-wheels-24h.png,
+  v108-apk-uninstall-install.png, v108-480p-apk-flows.png.
+
+Previous 1.0.7 highlights
+-------------------------
 
 - AOSP Android 4.0.4 Clock/Gallery/Music layout ports:
   - Clock/DeskClock: launcher opens the full-screen DeskClock over dimmed
@@ -36,9 +74,9 @@ What's new in 1.0.7
   blocked dialog -> Settings opens Security -> re-enable -> install_confirm;
   corrupt APK -> AOSP Parse error dialog; MMS Videos/Audio attachment editor,
   simulated playback toast, sent card and Multimedia details.
-- Refreshed screenshots 01-60 plus new verification sheets
-  v107-clock-gallery-music.png, v107-480p-clock-gallery-music.png,
-  v107-480p-rare-paths.png and v107-snooze5.png.
+- Screenshots and verification sheets v107-clock-gallery-music.png,
+  v107-480p-clock-gallery-music.png, v107-480p-rare-paths.png and
+  v107-snooze5.png remain in docs/screenshots/.
 - All 1.0.6 features (AOSP Phone/Mms/Calculator ports, MMS picture
   attachments, APK install flow, snapshot restore, MultiWave incoming call,
   480p Settings/modals, Galaxy Nexus UA) remain.
@@ -71,7 +109,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 through 1.0.6 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load).
+Existing 1.0 through 1.0.7 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting).
 
 Display modes
 -------------

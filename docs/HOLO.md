@@ -202,11 +202,13 @@ unmodified AOSP `android-4.0.4_r2.1` xhdpi PNG drawables are bundled under
   contact pictures, `picture_unknown` and the in-call touch handle.
 - `assets/icons/calc/` — AOSP 4.0.4 Calculator 9-patch keys
   (`btn_keyboard_key_{light,dark}_{normal,pressed}_holo`) and overflow icon.
-- `assets/icons/clock/`, `assets/icons/gallery/`, `assets/icons/music/` —
-  DeskClock alarm-alert 9-patch and menu/alarm icons; GalleryPicker album
+- `assets/icons/clock/`, `assets/icons/gallery/`, `assets/icons/music/`,
+  `assets/icons/apk/` — DeskClock alarm-alert 9-patch, menu/alarm icons and
+  the framework `numberpicker_selection_divider` 9-patch; GalleryPicker album
   frame, empty-state art, prev/next arrows and menu icons; 4.0.4 Music tab
   icons, buttonbar 9-patches, album border, now-playing bar 9-patch, seek
-  handle, playback/tab buttons and indicators.
+  handle, playback/tab buttons and indicators; PackageInstaller `ic_success`
+  and `ic_fail` (`ic_result_status` level drawables).
 
 ## AOSP Android 4.0.4 app layout ports
 
@@ -265,11 +267,23 @@ drawables instead of dark-Holo approximations:
   opens Turn alarm on/off / Edit alarm / Delete alarm (AOSP delete dialog).
   `set_alarm.xml` is a full-screen "Set alarm" preference list with Turn alarm
   on, Time, Repeat, Ringtone, Vibrate row and borderless Label EditText,
-  plus Cancel / Delete / OK borderless buttons. Time opens a dark Holo
-  "Set time" dialog; Repeat opens a 7-day multi-choice Holo dialog; Ringtone
-  opens a Holo list; Clock Settings exposes Alarm in silent mode, Snooze
-  duration (5–30 min, default 10), Auto-silence, Volume button setting and
-  Default ringtone. Alarms persist an AOSP-style `repeatDays` bitmask
+  plus Cancel / Delete / OK borderless buttons. Time opens the AOSP
+  TimePickerDialog on Holo Dark: `time_picker_holo.xml` with three
+  NumberPickers (hour, minute, AM/PM) on `Widget.Holo.NumberPicker` metrics —
+  minWidth 48dp, maxHeight 200dp, hour margins 16/14dp, minute 14/16dp,
+  AM/PM 16/16dp, 18sp input text, 2dp holo-blue selection dividers from the
+  unmodified framework `numberpicker_selection_divider` 9-patch, five fading
+  selector rows (91px element height on the 720×1280 canvas), vertical-drag
+  and tap-adjacent-row selection; hour/minute wrap, AM/PM clamps, and
+  crossing 11↔12 on the 12-hour wheel toggles AM/PM. 24-hour mode hides the
+  AM/PM wheel and formats hours 00–23. Repeat opens a 7-day multi-choice Holo
+  dialog; Ringtone opens a Holo list. Clock Settings (`settings.xml`) exposes
+  Alarm in silent mode, Alarm volume (`VolumePreference` →
+  `SeekBarDialogPreference` / `seekbar_dialog.xml`: one 20dp-padded SeekBar on
+  STREAM_ALARM level 0–7 persisted as `clock_alarm_volume`, no percent
+  readout, Cancel/OK), Snooze duration (5–30 min, default 10), Auto-silence,
+  Volume buttons ("Button effect" list: None/Snooze/Dismiss) and Set default
+  ringtone. Alarms persist an AOSP-style `repeatDays` bitmask
   (Mon..Sun) and one-shot alarms disable themselves on Dismiss.
   `AlarmAlertFullScreen` uses the real AOSP `alarm_alert_fullscreen_bg` 9-patch
   over the wallpaper with centered 80dp clock/20dp AM-PM, full-area "Snooze"
@@ -304,13 +318,26 @@ drawables instead of dark-Holo approximations:
   1px white line, `#ff5a5a5a` controls bar with bold 14sp times,
   `ic_media_*` transport buttons, and the old-Music green-gradient SeekBar
   (#85d20f→#466607) with `now_playing_progress_handle_normal`.
-- **APK Installer** implements the PackageInstaller `install_confirm` flow:
-  app icon/name snippet, "Do you want to install this application?", the
-  scrollable "Allow this application to:" permission list, Cancel/Install
-  borderless bar, "Installing…" progress and "Application installed"
-  Done/Open result. `Open` explains that flowOS has no third-party Android
-  Activity runtime; the package is genuinely installed to `/data/apps`. If
-  Unknown sources is disabled, the AOSP "Install blocked" dialog appears.
+- **APK Installer** implements the Android 4.0.4 PackageInstaller flows on
+  `Theme.Holo.DialogWhenLarge.NoActionBar`:
+  - `app_details.xml` snippet: 24dp top padding, 32dp app icon with 8dp left
+    margin, 22sp label, and the 4dp-padded progress-bar area below.
+  - Install (`install_confirm.xml` → `op_progress.xml`): Medium 16sp question
+    and "Allow this application to:", scrollable permission list, 16dp-padded
+    Cancel/Install button bar; while installing, the snippet shows the
+    indeterminate horizontal progress bar and the buttons panel is hidden;
+    failure stays on the progress screen with the AOSP `ic_result_status`
+    level-1 `ic_fail` icon, "Application not installed" and the centered
+    reason; success shows `ic_success`, "Application installed", Done and
+    Open. `Open` explains that flowOS has no third-party Android Activity
+    runtime; the package is genuinely installed to `/data/apps`. If Unknown
+    sources is disabled, the AOSP "Install blocked" dialog appears.
+  - Uninstall (`UninstallerActivity` / `UninstallAppProgress`):
+    `uninstall_confirm.xml` snippet + 16sp "This application will be
+    uninstalled." and Cancel/OK bar; progress screen with indeterminate bar,
+    "Uninstalling…", then "Uninstall finished" / "Uninstall not successful"
+    and a full-width OK button; Back is ignored while uninstalling. The same
+    flow is used from APK Installer details and Settings → Apps → App info.
 
 Licensing and provenance are recorded in `assets/icons/README-AOSP.txt`,
 `assets/licenses/Apache-2.0.txt` and `docs/CREDITS.md`. The flowOS-only apps

@@ -36,6 +36,8 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![Music artists](docs/screenshots/56-music-artists.png) | ![Music songs](docs/screenshots/57-music-songs.png) |
 | ![Clock settings](docs/screenshots/58-clock-settings.png) | ![Install blocked](docs/screenshots/59-apk-install-blocked-480p.png) |
 | ![MMS video attachment](docs/screenshots/60-mms-video-attachment-480p.png) | ![Parse error](docs/screenshots/61-apk-parse-error-480p.png) |
+| ![Clock alarm volume](docs/screenshots/62-clock-alarm-volume.png) | ![APK install failed](docs/screenshots/63-apk-install-failed.png) |
+| ![24-hour time picker](docs/screenshots/64-time-picker-24h-480p.png) | ![APK uninstall finished](docs/screenshots/65-apk-uninstall-480p.png) |
 
 ## Current release status
 
@@ -84,10 +86,13 @@ Validated in QEMU/KVM:
   Alarms screen with Add alarm row, 68dp checkbox/time/label/repeat rows,
   long-press on/off/edit/delete menu and delete dialog; Set alarm preference
   editor with Time/Repeat/Ringtone/Vibrate/Label and Cancel/Delete/OK bar,
-  Holo time/repeat/ringtone dialogs and Clock Settings (snooze duration,
-  silence, auto-silence, volume button, default ringtone); AOSP
-  `alarm_alert_fullscreen_bg` ringing panel with 80dp clock, Snooze and
-  Dismiss; `repeatDays` bitmask with one-shot disable on dismiss. GalleryPicker
+  AOSP TimePickerDialog NumberPicker wheels (hour/minute/AM-PM, real
+  `numberpicker_selection_divider` 9-patch, drag/tap selection, 11↔12 AM/PM
+  flip, 24-hour two-wheel mode), repeat/ringtone dialogs and Clock Settings
+  (alarm volume SeekBar 0–7, snooze duration, silence, auto-silence, volume
+  buttons, default ringtone); AOSP `alarm_alert_fullscreen_bg` ringing panel
+  with 80dp clock, Snooze and Dismiss; `repeatDays` bitmask with one-shot
+  disable on dismiss. GalleryPicker
   2-column 148dp album cards, 3-column 92dp ImageGallery grid, ViewImage viewer
   with AOSP arrow overlays/slideshow/Details. Old-Music 4.0.4 64dp top
   TabWidget (Artists/Albums/Songs/Playlists), expandable artists/albums,
@@ -101,13 +106,16 @@ Validated in QEMU/KVM:
 - Functional path checks on the final build: alarm scheduling/ringing/dismiss
   with 5-minute configurable Snooze re-fire, repeat-days filtering and
   one-shot auto-disable, 1-minute timer expiry/reset, File Manager
-  create/rename/delete with confirm dialog, APK uninstall, AOSP
-  install_confirm → Installing… → Application installed flow, Install blocked
-  and Parse error dialogs, MMS picture/video/audio attachment
-  compose/send/details, incoming-call MultiWave answer and respond-via-SMS,
-  automatic simulated SMS/call timers, factory data reset (full `/data` wipe +
-  reboot), offline snapshot/restore with sha256 match, incoming/active calls,
-  LTE drop/restore and HTTP UA probe.
+  create/rename/delete with confirm dialog, AOSP PackageInstaller
+  install_confirm → indeterminate Installing… → Application installed (and
+  Application not installed failure result), AOSP
+  UninstallerActivity/UninstallAppProgress uninstall flow from Settings App
+  info and APK Installer, Install blocked and Parse error dialogs, NumberPicker
+  wheel selection at 12h/24h, alarm volume dialog persistence, MMS
+  picture/video/audio attachment compose/send/details, incoming-call MultiWave
+  answer and respond-via-SMS, automatic simulated SMS/call timers, factory
+  data reset (full `/data` wipe + reboot), offline snapshot/restore with sha256
+  match, incoming/active calls, LTE drop/restore and HTTP UA probe.
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
@@ -374,17 +382,22 @@ Major pieces:
 - MMS attachments are simulated with bundled pictures/metadata and a Holo
   attachment editor; there is no real carrier MMS PDU encoding/network send,
   and audio/video/slideshow playback is simulated.
-- Clock's Set time dialog uses Holo step chevrons rather than AOSP NumberPicker
-  wheels and its settings omit a PCM alarm-volume slider; Stopwatch and Timer
-  are flowOS extras via the Alarms overflow (not present in 4.0.4 DeskClock).
+- Clock's Time picker uses AOSP NumberPicker wheel geometry and real Holo
+  selection dividers with drag/tap selection, wrapping, 11↔12 AM/PM flip and
+  24-hour mode, but centre-tap IME text entry is not implemented; Clock
+  Settings includes the AOSP 0–7 alarm-volume SeekBar dialog, which is not
+  routed to PCM audio. Stopwatch and Timer are flowOS extras via the Alarms
+  overflow (not present in 4.0.4 DeskClock).
 - Gallery uses virtual bundled albums (no MediaStore scanner, video playback,
   crop or multiselect footer; Details shows size/resolution/date, not EXIF).
 - Music is a simulated five-track library with no PCM output; playlist
   creation/editing, party-shuffle queue management and ringtone setting are not
   implemented.
-- Install copy I/O failure alerts and arbitrary third-party APK label/icon
-  resolution are not exercised; Install blocked and corrupt-APK Parse error
-  dialogs are captured at 480p.
+- APK install storage/copy failure is exercised and shows the AOSP
+  InstallAppProgress failure screen (ic_fail, Application not installed,
+  reason, Done) at 720p and 480p; arbitrary third-party APK label/icon
+  resolution from `resources.arsc` remains unimplemented. Install blocked and
+  corrupt-APK Parse error dialogs are also captured at 480p.
 - Services are independent classes inside `flowd`, not separate daemons yet.
 - The release ISO is BIOS-only.
 - The 480p mode software-scales the 720 × 1280 layout; it is not a separately

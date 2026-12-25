@@ -97,6 +97,33 @@ Last validation: 2026-12-24.
   Parse error dialog; MMS video/audio attachment editor, playback toast,
   sent card and Multimedia details. Snooze duration set to 5 minutes and
   verified re-fire after 5 minutes plus one-shot disable on Dismiss.
+- AOSP 4.0.4 Clock picker/settings and PackageInstaller completion added in
+  v1.0.8:
+  - **Clock time wheel:** `TimePickerDialog` uses `time_picker_holo.xml` and
+    `Widget.Holo.NumberPicker` geometry (hour/minute/AM-PM columns, 48dp
+    minWidth × 200dp maxHeight, 16/14dp margins, 18sp text, 5 fading rows,
+    2dp real `numberpicker_selection_divider` 9-patch). Vertical drag and
+    adjacent-row tap selection, hour/minute wrap, AM/PM clamp, 11↔12 toggles
+    AM/PM, and 24-hour mode hides AM/PM with 00–23 hours. Verified 720p and
+    480p including a 24-hour test disk saved at 23:09.
+  - **Clock Settings alarm volume:** AOSP `VolumePreference` /
+    `SeekBarDialogPreference` (`seekbar_dialog.xml`) compact Holo dialog with
+    one SeekBar on STREAM_ALARM level 0–7, Cancel/OK, persisted as
+    `clock_alarm_volume` (default 5); verified 720p/480p including cancel.
+  - **PackageInstaller install flow:** `app_details.xml` snippet is icon +
+    22sp label + progress-bar area; installing shows an indeterminate
+    horizontal bar with the button panel hidden; success/failure use the AOSP
+    `ic_result_status` `ic_success`/`ic_fail` icons, "Application
+    installed"/"Application not installed" and the centered failure reason,
+    with Done/Open or Done-only bar. Copy-failure screen exercised at 720p
+    and 480p.
+  - **AOSP uninstall flow:** `UninstallerActivity` `uninstall_confirm.xml`
+    ("This application will be uninstalled.", Cancel/OK) →
+    `UninstallAppProgress` `app_details` + indeterminate bar +
+    "Uninstalling…" → "Uninstall finished"/"Uninstall not successful" +
+    full-width OK; Back ignored during progress. Shared by APK Installer
+    details and Settings → Apps → App info, verified 720p/480p including
+    cancel, completion back to Apps list, and empty installed list.
 - Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
   480p (every Settings page in both themes, all app roots, overlays,
   long-tail modal subscreens and functional paths).
@@ -168,12 +195,13 @@ Last validation: 2026-12-24.
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
-- Remaining fidelity gaps: Clock's Set time dialog uses Holo step chevrons
-  instead of NumberPicker wheels and omits the PCM alarm-volume slider;
+- Remaining fidelity gaps: Clock's NumberPicker wheels do not enter the IME
+  text-entry mode on a centre tap and alarm volume is not wired to PCM audio;
   Gallery uses virtual albums (no MediaStore scanner/video/crop/multiselect);
   Music is a simulated five-track library with no PCM output or real
-  playlist management; MMS attachments are simulated; rare install copy I/O
-  failure alerts and arbitrary APK label/icon resolution are not exercised.
+  playlist management; MMS attachments are simulated; arbitrary APK
+  label/icon resolution from `resources.arsc` is not implemented (install
+  copy failure is exercised and shows the AOSP failure screen).
 - Stopwatch and Timer remain flowOS extras under Clock's Alarms overflow
   (Android 4.0.4 DeskClock shipped only the desk clock and alarms).
 - Screen-by-screen verification captures are recorded in
@@ -181,9 +209,10 @@ Last validation: 2026-12-24.
   in 720p Holo Dark, all theme-aware screens in 720p Holo Light, every Settings
   page in 480p dark/light, all 480p app roots, long-tail modal subscreens and
   functional-path captures including Snooze, automatic timers and factory reset.
-- Rare paths not individually captured at 480p: install copy I/O failure alert
-  and arbitrary third-party APK label/icon resolution. Unknown-sources
-  install-blocked, corrupt-APK Parse error, MMS picture/video/audio attachment
+- Rare paths not individually captured at 480p: arbitrary third-party APK
+  label/icon resolution from `resources.arsc`. Unknown-sources install-blocked,
+  corrupt-APK Parse error, install copy-failure result screen, AOSP
+  uninstall confirm/progress/finished flow, MMS picture/video/audio attachment
   flows, Clock/Gallery/Music screens and Snooze re-fire are captured/verified.
 
 ## Release artifacts
@@ -206,7 +235,7 @@ state; it is not treated as a release asset.
 4. Service daemonization + local IPC.
 5. Shade individual dismissal/scrolling; screenshot capture to Gallery.
 6. Desktop pointer validation; UEFI ISO when mtools is available.
-7. Replace the Clock step-chevron time picker with AOSP's NumberPicker wheels;
-   implement real alarm-volume slider; add Gallery MediaStore-like scanner/
-   video/crop and Music playlist management/decoding when audio output lands;
-   extend 480p capture to install-failure alerts.
+7. Add NumberPicker centre-tap IME text-entry mode and wire alarm volume to
+   PCM output when audio lands; add Gallery MediaStore-like scanner/video/crop
+   and Music playlist management/decoding; resolve arbitrary APK labels/icons
+   from `resources.arsc`.

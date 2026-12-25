@@ -1,10 +1,10 @@
 # Screenshot gallery
 
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
-at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60 and 61 which show
-480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The gallery was
-refreshed on 2026-12-24 after the AOSP 4.0.4 Clock/Gallery/Music layout ports and
-rare-path audit (release v1.0.7).
+at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60, 61, 64 and 65 which
+show 480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The gallery
+was refreshed on 2026-12-24 after the AOSP 4.0.4 NumberPicker/alarm-volume and
+PackageInstaller install/uninstall flow audit (release v1.0.8).
 
 | File | Screen |
 |---|---|
@@ -42,7 +42,7 @@ rare-path audit (release v1.0.7).
 | `32-incoming-call.png` | Simulated incoming call: banner + `#8033b5e5` INCOMING CALL strip and black MultiWave panel with AOSP answer/decline/respond-via-SMS targets and call handle |
 | `33-timer-complete.png` | Clock Timer (flowOS extra via Alarms overflow) at 00:00 with `Timer complete` state and Reset (480p) |
 | `34-alarm-ringing.png` | AOSP `AlarmAlertFullScreen`: wallpaper + centered `alarm_alert_fullscreen_bg` 9-patch panel, 80dp 4:42 AM clock, Snooze and Dismiss (480p) |
-| `35-apk-uninstall-dialog.png` | APK uninstall confirmation dialog on the demo disk (720p capture; shown at 480p in the functional sheet) |
+| `35-apk-uninstall-dialog.png` | AOSP PackageInstaller `UninstallerActivity` confirmation: app snippet, "This application will be uninstalled." and Cancel/OK bar (Holo Light demo disk; progress/result in `v108-*`) |
 | `36-file-delete-dialog.png` | File Manager delete confirmation on a newly created folder (480p) |
 | `37-launcher-widgets.png` | Launcher widgets page: People widget and ICS-style 4x1 Music widget with AOSP previous/play/next icons |
 | `38-factory-reset-dialog.png` | Factory data reset confirmation dialog (720p) |
@@ -56,19 +56,23 @@ rare-path audit (release v1.0.7).
 | `46-mms-attach.png` | MMS Attach chooser: Holo light AlertDialog with `ic_dialog_attach` and the seven AOSP attachment-type icons/labels |
 | `47-mms-sent.png` | Sent MMS with bundled `nebula.png` preview below the date row, details indicator and auto-reply in the conversation |
 | `48-calculator-advanced.png` | Calculator advanced pad: `sin cos tan / ln log ! / π e ^ / ( ) √` on AOSP dark function keys |
-| `49-apk-install-confirm.png` | AOSP PackageInstaller `install_confirm` screen: app snippet, question, scrollable permission list with AOSP labels, Cancel/Install borderless bar |
+| `49-apk-install-confirm.png` | AOSP PackageInstaller `install_confirm` screen: app_details icon/22sp-label snippet with thin rule, 16sp question, scrollable permission list with AOSP labels, Cancel/Install borderless bar |
 | `50-clock-desk.png` | AOSP DeskClock full-screen clock: dimmed wallpaper, right-aligned 92dp thin time/20dp AM-PM, 15sp date, `Alarm set: 7:30 AM` line with `ic_lock_idle_alarm` |
 | `51-clock-alarms.png` | AOSP Alarms screen: action bar "Alarms" + overflow, Add alarm row with `ic_menu_add`, 68dp alarm rows with Holo checkboxes, 18sp times/AM-PM and 14sp bold labels |
-| `52-clock-time-picker.png` | Holo dark "Set time" picker dialog opened from the Set alarm Time row (hour/minute stepper columns + AM/PM + Cancel/Set) |
+| `52-clock-time-picker.png` | AOSP TimePickerDialog on Holo Dark: `time_picker_holo.xml` hour/minute/AM-PM NumberPicker wheels (48dp × 200dp, 2dp real `numberpicker_selection_divider` 9-patch, five fading rows) with Cancel/Set |
 | `53-clock-ringing.png` | 720p AOSP full-screen alarm alert panel (4:37 AM) over the dimmed wallpaper |
 | `54-gallery-albums.png` | AOSP GalleryPicker two-column album grid: 142dp center-cropped covers with `frame_gallery_preview_album` overlay and 14sp white titles |
 | `55-gallery-viewer.png` | ViewImage viewer: fit image on black, AOSP prev/next camera arrow overlays, action bar with Details icon and Slideshow |
 | `56-music-artists.png` | AOSP 4.0.4 Music browser: 64dp Artists/Albums/Songs/Playlists TabWidget with AOSP tab icons and buttonbar 9-patches; Artists list with expand chevrons |
 | `57-music-songs.png` | Music Songs tab playing Phase Beam: active row highlighted with `indicator_ic_mp_playing_list`, 64dp `music_bottom_playback_bg` now-playing bar with equalizer icon |
-| `58-clock-settings.png` | AOSP Clock Settings screen: Alarm in silent mode, Snooze duration (10 minutes default), Auto-silence, Volume button setting, Default ringtone |
+| `58-clock-settings.png` | AOSP Clock Settings screen: Alarm in silent mode, Alarm volume, Snooze duration (10 minutes default), Auto-silence, Volume buttons, Set default ringtone |
 | `59-apk-install-blocked-480p.png` | AOSP "Install blocked" dialog when Unknown sources is disabled (480p) |
 | `60-mms-video-attachment-480p.png` | MMS video attachment Message details (`Type: Multimedia message`, video metadata) with the video bubble in the thread (480p) |
 | `61-apk-parse-error-480p.png` | AOSP Parse error dialog ("There is a problem parsing the package.") for corrupt `broken.apk` (480p) |
+| `62-clock-alarm-volume.png` | AOSP `VolumePreference` alarm volume dialog (`seekbar_dialog.xml`): compact Holo dark panel, single SeekBar on STREAM_ALARM level 0–7, Cancel/OK |
+| `63-apk-install-failed.png` | AOSP `InstallAppProgress` failure result: `ic_fail` (ic_result_status level 1), "Application not installed", centered reason and Done |
+| `64-time-picker-24h-480p.png` | 480p 24-hour TimePickerDialog: two NumberPicker wheels (hours 00–23, minutes 00–59), no AM/PM wheel |
+| `65-apk-uninstall-480p.png` | 480p AOSP `UninstallAppProgress`: app snippet, "Uninstall finished" and full-width OK (480p) |
 
 ## Full verification matrices
 
@@ -132,6 +136,19 @@ build:
 - `v107-snooze5.png` — Clock Settings Snooze duration set to 5 minutes,
   scheduled alarm ringing, Snooze confirmation, re-fire after five minutes and
   Dismiss with one-shot alarm disabled.
+- `v108-clock-wheels-settings.png` — 720p Clock Settings with Alarm volume,
+  volume SeekBar dialog at levels 5/7/0, NumberPicker wheels with hour/minute
+  drag+tap selection, AM/PM clamp and 11 AM→12 PM flip→1 PM cycle.
+- `v108-480p-clock-wheels-24h.png` — 480p Clock Settings/alarm volume, wheel
+  selection and 24-hour mode (two wheels, 07→09, minutes→09, 09→04→00→23 wrap,
+  saved 23:09 in editor and Alarms).
+- `v108-apk-uninstall-install.png` — 720p AOSP PackageInstaller screens:
+  Settings App info Uninstall → uninstall_confirm → uninstalling → finished →
+  Apps empty; install_confirm, installing with hidden buttons, failure result
+  with reason, success with ic_success, Open disclosure and details.
+- `v108-480p-apk-flows.png` — 480p install confirm/installing/failure result,
+  APK Installer details → uninstall confirm → uninstalling → finished → empty
+  list, and successful reinstall details with Uninstall action.
 
 Per-screen coverage and observed behaviour are in
 [`VERIFICATION.md`](VERIFICATION.md). The screenshots show real app state; they

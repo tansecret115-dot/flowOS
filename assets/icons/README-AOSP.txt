@@ -6,7 +6,7 @@ mms/, phone/, calc/, clock/, gallery/ and music/ subdirectories are unmodified
 drawables from the Android Open Source Project, android-4.0.4_r2.1:
 
   packages/apps/Phone, Contacts, Mms, Browser, Calculator, DeskClock,
-  Gallery, Music, Settings, Camera, Launcher2
+  Gallery, Music, PackageInstaller, Settings, Camera, Launcher2
   frameworks/base/core/res/res/drawable-xhdpi
   frameworks/base/packages/SystemUI/res/drawable-xhdpi
   packages/apps/Settings/res/drawable-xhdpi
@@ -31,13 +31,16 @@ Calculator artwork:
   lock/   ic_lockscreen_answer/decline/text normal/activated/focused targets
           in addition to the lock-screen handle and unlock/camera targets.
   clock/  DeskClock alarm_alert_fullscreen_bg (9-patch markers preserved),
-          ic_lock_idle_alarm, ic_menu_add, ic_menu_desk_clock, ic_menu_alarms.
+          ic_lock_idle_alarm, ic_menu_add, ic_menu_desk_clock, ic_menu_alarms,
+          and the framework numberpicker_selection_divider 9-patch.
   gallery/ GalleryPicker frame_gallery_preview_album (+mask), ic_gallery_empty2,
           prev/next camera arrows, ic_menu_view_details/3d_globe/multiselect.
   music/  Android 4.0.4 Music hdpi drawables: album_border_large,
           albumart_mp_unknown(_list), music_bottom_playback_bg, buttonbar
           active/inactive/pressed, progress/seek handle, indicator/playback
           icons, ic_mp_* buttons, ic_tab_* selected/unselected tabs.
+  apk/    PackageInstaller ic_success and ic_fail (ic_result_status level
+          drawables for InstallAppProgress / UninstallAppProgress).
 
 AOSP *.9.png files are stored without the ".9" filename suffix for the flowOS
 asset loader; their nine-patch marker pixels are unmodified and parsed at

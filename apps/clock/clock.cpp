@@ -328,6 +328,9 @@ void ClockApp::drawAlarms(UI& ui) {
 void ClockApp::drawClockSettings(UI& ui) {
     Canvas& c = ui.c;
     auto& sys = shell().system();
+    bool modalOpen = modal_ != Modal::None;
+    bool oldInput = ui.appInputEnabled;
+    if (modalOpen) ui.appInputEnabled = false;
     ui.actionBar(Rect(0, 48, 720, 96), "Settings", true, {},
                  [this] { view_ = View::Alarms; });
     float y = 144;
@@ -335,40 +338,48 @@ void ClockApp::drawClockSettings(UI& ui) {
         bool down = ui.pointer.down && r.contains(ui.pointer.x, ui.pointer.y);
         if (down) c.fillRect(r, ui.theme.rowPressed);
     };
+    auto prefDivider = [&](float yy) {
+        c.fillRect(Rect(32, yy + 103, 656, 1), ui.theme.divider);
+    };
     // CheckBoxPreference: Alarm in silent mode
     {
         Rect row(0, y, 720, 104);
         prefRowBg(row);
-        ui.font(36)->draw(c, "Alarm in silent mode", 32, y + 44, ui.theme.textPrimary);
-        ui.font(28)->draw(c, "Play alarm even when the phone is in silent mode", 32, y + 78,
-                          ui.theme.textSecondary);
+        ui.font(36)->drawLeftCenter(c, "Alarm in silent mode", 32, Rect(0, y, 720, 56),
+                                    ui.theme.textPrimary);
+        ui.font(28)->drawLeftCenter(c, "Play alarm even when the phone is in silent mode", 32,
+                                    Rect(0, y + 42, 720, 54), ui.theme.textSecondary);
         bool val = sys.settings.getBool("clock_silent_mode", true);
         bool changed = ui.checkbox(UI::id("clock.set.silent.cb"), Rect(640, y + 26, 52, 52), val);
         if (ui.tap(UI::id("clock.set.silent.row"), row)) { val = !val; changed = true; }
         if (changed) sys.settings.setBool("clock_silent_mode", val);
-        c.fillRect(Rect(32, y + 103, 656, 1), ui.theme.divider);
+        prefDivider(y);
         y += 104;
     }
     auto listPref = [&](const std::string& title, const std::string& summaryVal,
                         const std::string& listTitle,
                         const std::vector<std::string>& options, const std::string& current,
-                        const std::string& settingKey, const std::string& defVal) {
+                        const std::string& settingKey) {
         Rect row(0, y, 720, 104);
         prefRowBg(row);
-        ui.font(36)->draw(c, title, 32, y + 44, ui.theme.textPrimary);
-        ui.font(28)->draw(c, summaryVal, 32, y + 78, ui.theme.textSecondary);
+        ui.font(36)->drawLeftCenter(c, title, 32, Rect(0, y, 720, 56), ui.theme.textPrimary);
+        ui.font(28)->drawLeftCenter(c, summaryVal, 32, Rect(0, y + 42, 720, 54),
+                                    ui.theme.textSecondary);
         if (ui.tap(UI::id(std::string("clock.set.") + title), row)) {
             std::vector<ListDialogItem> items;
             for (auto& opt : options) {
                 ListDialogItem it;
                 it.label = opt;
                 it.checked = (opt == current);
-                it.action = [this, &sys, settingKey, defVal, opt] {
-                    (void)defVal;
+                it.action = [this, &sys, settingKey, opt] {
                     std::string value = opt;
-                    if (settingKey == "clock_snooze_duration" || settingKey == "clock_auto_silence") {
-                        size_t sp = opt.find(' ');
-                        if (sp != std::string::npos) value = opt.substr(0, sp);
+                    if (settingKey == "clock_snooze_duration" ||
+                        settingKey == "clock_auto_silence") {
+                        if (opt == "Off") value = "-1";
+                        else {
+                            size_t sp = opt.find(' ');
+                            if (sp != std::string::npos) value = opt.substr(0, sp);
+                        }
                     }
                     sys.settings.set(settingKey, value);
                 };
@@ -376,24 +387,95 @@ void ClockApp::drawClockSettings(UI& ui) {
             }
             ui.showListDialog(listTitle, "", std::move(items));
         }
-        c.fillRect(Rect(32, y + 103, 656, 1), ui.theme.divider);
+        prefDivider(y);
         y += 104;
     };
+    // VolumePreference: Alarm volume opens a Holo SeekBar dialog.
+    {
+        Rect row(0, y, 720, 104);
+        prefRowBg(row);
+        ui.font(36)->drawLeftCenter(c, "Alarm volume", 32, Rect(0, y, 720, 56),
+                                    ui.theme.textPrimary);
+        ui.font(28)->drawLeftCenter(c, "Set the volume of alarms", 32,
+                                    Rect(0, y + 42, 720, 54), ui.theme.textSecondary);
+        if (ui.tap(UI::id("clock.set.volume"), row)) {
+            // AOSP AudioManager.getStreamMaxVolume(STREAM_ALARM) is 7 on ICS.
+            try { editVolume_ = std::stoi(sys.settings.get("clock_alarm_volume", "5")); }
+            catch (...) { editVolume_ = 5; }
+            editVolume_ = std::clamp(editVolume_, 0, 7);
+            modal_ = Modal::Volume;
+            ui.clearFocus();
+            ui.hideKeyboard();
+        }
+        prefDivider(y);
+        y += 104;
+    }
     std::string snooze = sys.settings.get("clock_snooze_duration", "");
     if (snooze.empty()) snooze = "10";
     listPref("Snooze duration", snooze + " minutes", "Snooze duration",
-             std::vector<std::string>{"5 minutes", "10 minutes", "15 minutes", "20 minutes", "25 minutes", "30 minutes"},
-             snooze + " minutes", "clock_snooze_duration", "");
+             std::vector<std::string>{"5 minutes", "10 minutes", "15 minutes", "20 minutes",
+                                      "25 minutes", "30 minutes"},
+             snooze + " minutes", "clock_snooze_duration");
     std::string autoSil = sys.settings.get("clock_auto_silence", "10");
-    listPref("Auto-silence", autoSil + " minutes", "Auto-silence",
-             std::vector<std::string>{"5 minutes", "10 minutes", "15 minutes", "20 minutes", "30 minutes"},
-             autoSil + " minutes", "clock_auto_silence", "10");
-    std::string volBtn = sys.settings.get("clock_volume_button", "Snooze");
-    listPref("Volume button setting", volBtn, "Volume button setting",
-             std::vector<std::string>{"Snooze", "Dismiss", "Do nothing"}, volBtn, "clock_volume_button", "Snooze");
+    std::string autoSummary = autoSil == "-1" ? "Off"
+                              : ("Alarms will silence after " + autoSil + " minutes");
+    std::string autoCurrent = autoSil == "-1" ? "Off" : (autoSil + " minutes");
+    listPref("Auto-silence", autoSummary, "Auto-silence",
+             std::vector<std::string>{"Off", "5 minutes", "10 minutes", "15 minutes",
+                                      "20 minutes", "25 minutes", "30 minutes"},
+             autoCurrent, "clock_auto_silence");
+    std::string volBtn = sys.settings.get("clock_volume_button", "Dismiss");
+    if (volBtn == "Do nothing" || volBtn.empty()) volBtn = "None";
+    listPref("Volume buttons", "Set what these buttons do when pressed during an alarm",
+             "Button effect", std::vector<std::string>{"None", "Snooze", "Dismiss"},
+             volBtn, "clock_volume_button");
     std::string ring = sys.settings.get("clock_default_ringtone", "Silent");
-    listPref("Default ringtone", ring, "Default ringtone",
-             std::vector<std::string>{"Silent", "Default ringtone (simulated)"}, ring, "clock_default_ringtone", "Silent");
+    listPref("Set default ringtone", ring, "Ringtone",
+             std::vector<std::string>{"Silent", "Default ringtone (simulated)"},
+             ring, "clock_default_ringtone");
+    if (modalOpen) ui.appInputEnabled = oldInput;
+    if (modal_ == Modal::Volume) {
+        drawModalScrim(ui);
+        drawVolumeModal(ui);
+    }
+}
+
+void ClockApp::drawVolumeModal(UI& ui) {
+    Canvas& c = ui.c;
+    // AOSP VolumePreference -> SeekBarDialogPreference (seekbar_dialog.xml)
+    // on Holo Dark: blue dialog title, a single 20dp-padded SeekBar
+    // (STREAM_ALARM, max 7) and Cancel/OK button bar.
+    const float maxW = 560, titleH = 128, dividerH = 4, bodyH = 128, buttonsH = 96;
+    float panelH = titleH + dividerH + bodyH + buttonsH;
+    float py = (1280.f - panelH) * 0.5f - 20;
+    Rect panel((720 - maxW) * 0.5f, py, maxW, panelH);
+    c.shadowAround(panel, 12, 210);
+    c.fillRoundRect(panel, 4, ui.theme.dialogBackground);
+    c.strokeRect(panel, ui.theme.dialogBorder, 1);
+    ui.medium(44)->drawLeftCenter(c, "Alarm volume", panel.x + 32,
+                                  Rect(panel.x, panel.y, panel.w, titleH), ui.theme.accent);
+    c.fillRect(Rect(panel.x, panel.y + titleH, panel.w, dividerH), ui.theme.accent);
+    float bodyY = panel.y + titleH + dividerH;
+    Rect slider(panel.x + 64, bodyY + 58, panel.w - 128, 12);
+    ui.slider(UI::id("clock.volume.slider"), slider, editVolume_, 0, 7);
+    float by = panel.y + titleH + dividerH + bodyH;
+    c.fillRect(Rect(panel.x, by, panel.w, 1), ui.theme.divider);
+    Rect cancel(panel.x, by, panel.w / 2, buttonsH);
+    Rect ok(panel.x + panel.w / 2, by, panel.w / 2, buttonsH);
+    if (ui.pointer.down && cancel.contains(ui.pointer.x, ui.pointer.y)) c.fillRect(cancel, ui.theme.rowPressed);
+    if (ui.pointer.down && ok.contains(ui.pointer.x, ui.pointer.y)) c.fillRect(ok, ui.theme.rowPressed);
+    ui.font(28)->drawCenter(c, "Cancel", cancel, ui.theme.textPrimary);
+    ui.font(28)->drawCenter(c, "OK", ok, ui.theme.textPrimary);
+    if (ui.overlayTap(UI::id("clock.volume.cancel"), cancel)) {
+        modal_ = Modal::None;
+        return;
+    }
+    if (ui.overlayTap(UI::id("clock.volume.ok"), ok)) {
+        shell().system().settings.set("clock_alarm_volume", std::to_string(editVolume_));
+        modal_ = Modal::None;
+        return;
+    }
+    if (ui.pointer.pressed && !panel.contains(ui.pointer.x, ui.pointer.y)) modal_ = Modal::None;
 }
 
 void ClockApp::drawStopwatch(UI& ui) {
@@ -501,9 +583,11 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
     Canvas& c = ui.c;
     auto& sys = shell().system();
     bool h24 = sys.settings.getBool("use_24h", false);
-    // Holo AlertDialog-style TimePickerDialog (dark Theme.Holo SetAlarm).
-    const float maxW = 656;
-    const float titleH = 128, dividerH = 4, bodyH = 392, buttonsH = 96;
+    // AOSP TimePickerDialog (Theme.Holo.Dialog) on Holo Dark: 64dp title,
+    // 2dp holo-blue title divider, time_picker_holo.xml with three
+    // NumberPickers (minWidth 48dp, maxHeight 200dp, 16/14dp margins,
+    // 18sp input text, 2dp selection dividers) and Cancel/Set button bar.
+    const float maxW = 656, titleH = 128, dividerH = 4, bodyH = 400, buttonsH = 96;
     float panelH = titleH + dividerH + bodyH + buttonsH;
     float py = (1280.f - panelH) * 0.5f - 20;
     Rect panel((720 - maxW) * 0.5f, py, maxW, panelH);
@@ -514,50 +598,120 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
                                   Rect(panel.x, panel.y, panel.w, titleH), ui.theme.accent);
     c.fillRect(Rect(panel.x, panel.y + titleH, panel.w, dividerH), ui.theme.accent);
     float bodyY = panel.y + titleH + dividerH;
-    float cx = panel.cx() - (h24 ? 0.f : 55.f);
-    // Hour & minute wheel-style columns with up/down chevrons.
-    auto column = [&](float x, int value, bool isHour, float colW) {
-        Rect up(x - colW / 2, bodyY + 34, colW, 76);
-        Rect down(x - colW / 2, bodyY + 280, colW, 76);
-        bool upDown = ui.pointer.down && up.contains(ui.pointer.x, ui.pointer.y);
-        bool dnDown = ui.pointer.down && down.contains(ui.pointer.x, ui.pointer.y);
-        if (upDown) c.fillRoundRect(up, 4, ui.theme.rowPressed);
-        if (dnDown) c.fillRoundRect(down, 4, ui.theme.rowPressed);
-        drawIcon(c, Icon::ChevronUp, Rect(x - 24, up.cy() - 18, 48, 32),
-                 ui.theme.accent.withAlpha(220), 3.0f);
-        drawIcon(c, Icon::ChevronDown, Rect(x - 24, down.cy() - 14, 48, 32),
-                 ui.theme.accent.withAlpha(220), 3.0f);
-        char nb[8];
-        std::snprintf(nb, sizeof(nb), "%02d", value);
-        ui.font(96)->drawCenter(c, nb, Rect(x - colW / 2, bodyY + 122, colW, 148),
-                                ui.theme.textPrimary);
-        if (ui.overlayTap(UI::id(isHour ? "clock.tp.h.up" : "clock.tp.m.up"), up)) {
-            if (isHour) tpHour_ = (tpHour_ + 1) % 24;
-            else tpMinute_ = (tpMinute_ + 1) % 60;
+    // Widget.Holo.NumberPicker metrics in xhdpi canvas pixels (2px = 1dp):
+    // width 48dp = 96px, maxHeight 200dp = 400px, 18sp text = 36px and
+    // selector element height = textSize + (height - 5*textSize)/4 = 91px.
+    const float wheelW = 96.f, wheelH = 400.f, elemH = 91.f, colonW = 12.f;
+    const float mHrL = 32.f, mHrR = 28.f, mMinL = 28.f, mMinR = 32.f,
+                mAmpmL = 32.f, mAmpmR = 32.f;
+    float groupW = mHrL + wheelW + mHrR + colonW + mMinL + wheelW + mMinR +
+                   (h24 ? 0.f : (mAmpmL + wheelW + mAmpmR));
+    float gx = panel.x + (panel.w - groupW) * 0.5f;
+    float wy = bodyY;
+    Rect hourR(gx + mHrL, wy, wheelW, wheelH);
+    Rect colonR(hourR.right() + mHrR, wy, colonW, wheelH);
+    Rect minR(colonR.right() + mMinL, wy, wheelW, wheelH);
+    Rect ampmR(minR.right() + mMinR + mAmpmL, wy, wheelW, wheelH);
+    auto mod = [](int v, int m) { int r = v % m; return r < 0 ? r + m : r; };
+    auto floorDiv = [](int a, int b) { int q = a / b, r = a % b; if (r < 0) --q; return q; };
+    bool isPm = tpHour_ >= 12;
+
+    auto drawWheel = [&](const Rect& wr, int selected, int count,
+                         const std::function<std::string(int)>& labelFn, bool isAmpm) {
+        Font* wf = ui.font(36);   // 18sp NumberPickerInputText
+        for (int i = 0; i < 5; i++) {
+            int off = i - 2;
+            int idx = selected + off;
+            if (isAmpm) {
+                if (idx < 0 || idx > 1) continue;
+            } else {
+                idx = mod(idx, count);
+            }
+            uint8_t alpha = 255;
+            if (std::abs(off) == 1) alpha = 140;
+            else if (std::abs(off) == 2) alpha = 30;
+            Rect rr(wr.x, wr.cy() + off * elemH - elemH * 0.5f, wr.w, elemH);
+            wf->drawCenter(c, labelFn(idx), rr, ui.theme.textPrimary.withAlpha(alpha));
         }
-        if (ui.overlayTap(UI::id(isHour ? "clock.tp.h.dn" : "clock.tp.m.dn"), down)) {
-            if (isHour) tpHour_ = (tpHour_ + 23) % 24;
-            else tpMinute_ = (tpMinute_ + 59) % 60;
+        float topDiv = wr.y + (wr.h - elemH - 4.f) * 0.5f;
+        Rect d1(wr.x, topDiv, wr.w, 4.f), d2(wr.x, topDiv + elemH, wr.w, 4.f);
+        if (!drawNinePatchAsset(c, "clock/numberpicker_selection_divider", d1))
+            c.fillRect(d1, ui.theme.accent.withAlpha(204));
+        if (!drawNinePatchAsset(c, "clock/numberpicker_selection_divider", d2))
+            c.fillRect(d2, ui.theme.accent.withAlpha(204));
+    };
+    int selH = h24 ? tpHour_ : (tpHour_ % 12);
+    drawWheel(hourR, selH, h24 ? 24 : 12, [&](int idx) {
+        char b[8];
+        if (h24) std::snprintf(b, sizeof(b), "%02d", idx);
+        else std::snprintf(b, sizeof(b), "%d", idx == 0 ? 12 : idx);
+        return std::string(b);
+    }, false);
+    ui.font(36)->drawCenter(c, ":", colonR, ui.theme.textPrimary);
+    drawWheel(minR, tpMinute_, 60, [](int idx) {
+        char b[8]; std::snprintf(b, sizeof(b), "%02d", idx); return std::string(b);
+    }, false);
+    if (!h24) {
+        drawWheel(ampmR, isPm ? 1 : 0, 2, [](int idx) { return std::string(idx == 0 ? "AM" : "PM"); }, true);
+    }
+
+    // NumberPicker touch behaviour: vertical drag spins the wheel (drag down
+    // selects previous value, drag up selects next), tap above/below centre
+    // steps by one row. TimePicker wraps hour/minute but not AM/PM, and
+    // crossing 11 <-> 12 on the 12-hour wheel toggles AM/PM.
+    Rect wheels[4];
+    wheels[1] = hourR; wheels[2] = minR; wheels[3] = ampmR;
+    auto applyDelta = [&](int wheel, int delta, int baseHour, int baseMinute, bool basePm) {
+        if (wheel == 1) {
+            if (h24) tpHour_ = mod(baseHour + delta, 24);
+            else {
+                int oldH = mod(baseHour % 12, 12);
+                int raw = oldH + delta;
+                int newH = mod(raw, 12);
+                int crossings = floorDiv(raw, 12) - floorDiv(oldH, 12);
+                bool pm = basePm;
+                if (std::abs(crossings) % 2 == 1) pm = !pm;
+                tpHour_ = newH + (pm ? 12 : 0);
+            }
+        } else if (wheel == 2) {
+            tpMinute_ = mod(baseMinute + delta, 60);
+        } else if (wheel == 3) {
+            int idx = std::clamp((basePm ? 1 : 0) + delta, 0, 1);
+            tpHour_ = (baseHour % 12) + (idx ? 12 : 0);
         }
     };
-    column(cx - 86, h24 ? tpHour_ : (tpHour_ % 12 == 0 ? 12 : tpHour_ % 12), true, 150);
-    ui.font(84)->drawCenter(c, ":", Rect(cx - 14, bodyY + 122, 28, 148), ui.theme.textPrimary);
-    column(cx + 86, tpMinute_, false, 150);
-    if (!h24) {
-        Rect am(cx + 198, bodyY + 106, 110, 84);
-        Rect pm(cx + 198, bodyY + 198, 110, 84);
-        bool isPm = tpHour_ >= 12;
-        bool amDown = ui.pointer.down && am.contains(ui.pointer.x, ui.pointer.y);
-        bool pmDown = ui.pointer.down && pm.contains(ui.pointer.x, ui.pointer.y);
-        if (!isPm && amDown) c.fillRoundRect(am, 4, ui.theme.rowPressed);
-        if (isPm && pmDown) c.fillRoundRect(pm, 4, ui.theme.rowPressed);
-        ui.bold(36)->drawCenter(c, "AM", am, isPm ? ui.theme.textSecondary : ui.theme.accent);
-        ui.bold(36)->drawCenter(c, "PM", pm, isPm ? ui.theme.accent : ui.theme.textSecondary);
-        if (!isPm) c.fillRect(Rect(am.x + 10, am.bottom() - 4, am.w - 20, 4), ui.theme.accent);
-        else c.fillRect(Rect(pm.x + 10, pm.bottom() - 4, pm.w - 20, 4), ui.theme.accent);
-        if (ui.overlayTap(UI::id("clock.tp.am"), am) && isPm) tpHour_ = (tpHour_ + 12) % 24;
-        if (ui.overlayTap(UI::id("clock.tp.pm"), pm) && !isPm) tpHour_ = (tpHour_ + 12) % 24;
+    if (ui.pointer.pressed) {
+        for (int w = 1; w <= (h24 ? 2 : 3); w++) {
+            if (wheels[w].contains(ui.pointer.x, ui.pointer.y)) {
+                wheel_ = w;
+                wheelDownY_ = ui.pointer.y;
+                wheelStartHour_ = tpHour_;
+                wheelStartMinute_ = tpMinute_;
+                wheelStartPm_ = tpHour_ >= 12;
+                wheelMoved_ = false;
+                break;
+            }
+        }
     }
+    if (ui.pointer.down && wheel_ != 0) {
+        float dy = ui.pointer.y - wheelDownY_;
+        if (std::fabs(dy) > 12) wheelMoved_ = true;
+        if (wheelMoved_) {
+            int delta = -(int)std::llround(dy / elemH);
+            applyDelta(wheel_, delta, wheelStartHour_, wheelStartMinute_, wheelStartPm_);
+        }
+    }
+    if (ui.pointer.released && wheel_ != 0) {
+        if (!wheelMoved_) {
+            Rect wr = wheels[wheel_];
+            int step = 0;
+            if (ui.pointer.releaseY < wr.cy() - 8) step = -1;
+            else if (ui.pointer.releaseY > wr.cy() + 8) step = 1;
+            if (step != 0) applyDelta(wheel_, step, tpHour_, tpMinute_, tpHour_ >= 12);
+        }
+        wheel_ = 0;
+    }
+
     float by = panel.y + titleH + dividerH + bodyH;
     c.fillRect(Rect(panel.x, by, panel.w, 1), ui.theme.divider);
     Rect cancel(panel.x, by, panel.w / 2, buttonsH);
@@ -568,6 +722,7 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
     ui.font(28)->drawCenter(c, "Set", set, ui.theme.textPrimary);
     if (ui.overlayTap(UI::id("clock.tp.cancel"), cancel)) {
         modal_ = Modal::None;
+        wheel_ = 0;
         return;
     }
     if (ui.overlayTap(UI::id("clock.tp.set"), set)) {
@@ -575,9 +730,13 @@ void ClockApp::drawTimeModal(UI& ui, float dimFrom) {
         edit_.minute = tpMinute_;
         edit_.enabled = true;
         modal_ = Modal::None;
+        wheel_ = 0;
         return;
     }
-    if (ui.pointer.pressed && !panel.contains(ui.pointer.x, ui.pointer.y)) modal_ = Modal::None;
+    if (ui.pointer.pressed && !panel.contains(ui.pointer.x, ui.pointer.y)) {
+        modal_ = Modal::None;
+        wheel_ = 0;
+    }
 }
 
 void ClockApp::drawRepeatModal(UI& ui, float dimFrom) {

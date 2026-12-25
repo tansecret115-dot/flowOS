@@ -41,7 +41,12 @@ Selected unmodified drawables from AOSP `android-4.0.4_r2.1` are bundled under
   and overflow icon (`packages/apps/Calculator/res/drawable-xhdpi`).
 - Android 4.0.4 DeskClock artwork: `alarm_alert_fullscreen_bg` 9-patch,
   `ic_lock_idle_alarm`, `ic_menu_add`, `ic_menu_desk_clock`, `ic_menu_alarms`
-  (`packages/apps/DeskClock/res/drawable-xhdpi`).
+  (`packages/apps/DeskClock/res/drawable-xhdpi`) and the framework
+  `numberpicker_selection_divider` 9-patch
+  (`frameworks/base/core/res/res/drawable-xhdpi`).
+- Android 4.0.4 PackageInstaller result artwork: `ic_success` and `ic_fail`
+  for `ic_result_status`
+  (`packages/apps/PackageInstaller/res/drawable-xhdpi`).
 - Android 4.0.4 Gallery artwork: `frame_gallery_preview_album` (+ mask),
   `ic_gallery_empty2`, prev/next camera arrows, view-details/globe/multiselect
   menu icons (`packages/apps/Gallery/res/drawable-hdpi`).

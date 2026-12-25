@@ -26,13 +26,23 @@ working Android application runtime.
   problem parsing the package.") and when Settings → Security → Unknown
   sources is off, Install package shows the AOSP **Install blocked** dialog
   with Cancel/Settings (Settings opens Security).
-- AOSP PackageInstaller-style source flow: **Install package** opens the
-  `install_confirm` screen (app snippet, "Do you want to install this
-  application?", scrollable "Allow this application to:" permission list
-  with AOSP English labels for common permissions, Cancel/Install buttons),
-  then the "Installing…" progress screen, then "Application installed" with
-  Done/Open. If Settings → Security → Unknown sources is off, the AOSP
+- AOSP PackageInstaller source flow: **Install package** opens the
+  `install_confirm` screen (`app_details.xml` icon + 22sp label snippet,
+  16sp "Do you want to install this application?", scrollable "Allow this
+  application to:" permission list with AOSP English labels for common
+  permissions, Cancel/Install bar), then `op_progress.xml` with an
+  indeterminate progress bar and hidden button panel, then the AOSP
+  `ic_result_status` result: `ic_success` + "Application installed" with
+  Done/Open or `ic_fail` + "Application not installed", centered reason and
+  Done-only bar. If Settings → Security → Unknown sources is off, the AOSP
   "Install blocked" dialog is shown with Cancel/Settings.
+- AOSP PackageInstaller uninstall flow (`UninstallerActivity` /
+  `UninstallAppProgress`): `uninstall_confirm.xml` snippet + "This
+  application will be uninstalled." with Cancel/OK, then indeterminate bar +
+  "Uninstalling…", then "Uninstall finished" or "Uninstall not successful"
+  with a full-width OK button; Back is ignored while uninstalling. Used from
+  APK Installer details and Settings → Apps → App info; removes
+  `/data/apps/<package>` and refreshes installed lists.
 - Open / Launch is intentionally disclosed: the dialog explains that flowOS
   1.0 lacks a complete third-party Activity runtime; the APK is installed but
   third-party activities cannot be launched.
@@ -75,10 +85,11 @@ parseLog= · DEX header verified
 | Install to `/data/apps` | Passed |
 | List installed | Passed |
 | Persist across reboot | Passed |
-| Install confirmation + progress + result | Passed on v1.0.6/v1.0.7 builds (F-Droid APK on a test disk: confirm → Installing… → Application installed; install_confirm re-captured at 480p in v1.0.7) |
+| Install confirmation + progress + result | Passed on v1.0.8 at 720p and 480p: app_details snippet, install_confirm, indeterminate Installing… with hidden buttons, Application installed + Done/Open (F-Droid APK on a test disk) |
+| Install storage/copy failure result | Passed on v1.0.8 at 720p and 480p on a disk whose `/apps` path is a file: same progress screen shows ic_fail, Application not installed, centered reason and Done |
 | Install blocked (Unknown sources off) | Passed at 480p in v1.0.7; dialog → Settings → Security |
 | Parse error (corrupt APK) | Passed at 480p in v1.0.7; AOSP Parse error dialog shown |
-| Uninstall | Passed on the demo disk in earlier runs; UI present in v1.0.7 |
+| Uninstall (AOSP flow) | Passed on v1.0.8 at 720p and 480p from Settings → Apps → App info and APK Installer details: uninstall_confirm → Uninstalling… → Uninstall finished → Apps list empty; cancel returns to details; Back ignored during progress |
 | Launch Android activity | Not supported (Open shows the explanatory dialog) |
 
 The literal application label is a resource reference in this package; the

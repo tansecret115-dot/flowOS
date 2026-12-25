@@ -71,6 +71,9 @@ void SettingsApp::back() {
 }
 
 bool SettingsApp::onBack() {
+    if (uninstall_.step != 0) {
+        return handleUninstallBack(uninstall_, [this] { if (uninstall_.ok) back(); });
+    }
     if (screen_ != Main) { back(); return true; }
     return false;
 }
@@ -143,6 +146,11 @@ void SettingsApp::toggleRow(UI& ui, float y, Icon icon, const std::string& title
 
 void SettingsApp::draw(UI& ui) {
     ui.c.clear(ui.theme.window);
+    if (uninstall_.step != 0) {
+        drawUninstallFlow(ui, uninstall_, "/data/apps",
+                          [this] { if (uninstall_.ok) back(); });
+        return;
+    }
     switch (screen_) {
         case Main: drawMain(ui); break;
         case Wifi: drawWifi(ui); break;
@@ -958,13 +966,12 @@ void SettingsApp::drawAppInfo(UI& ui) {
             Rect un(48, y + 340, 280, 92);
             if (ui.button(UI::id("settings.appinfo.uninstall"), un, "Uninstall",
                           UI::ButtonStyle::Danger)) {
-                std::string apkPath = p.path;
-                ui.confirm("Uninstall package", "Remove " + p.package + "?", "Uninstall",
-                           [this, apkPath, p] {
-                               std::string err;
-                               apk::uninstall("/data/apps", p.package, err);
-                               back();
-                           });
+                apk::Package pkg = p;
+                uninstall_ = {};
+                uninstall_.pkg = pkg;
+                uninstall_.step = 1;
+                ui.clearFocus();
+                ui.hideKeyboard();
             }
             break;
         }

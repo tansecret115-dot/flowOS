@@ -61,6 +61,64 @@ std::string permissionLabel(const std::string& raw) {
     }
     return out;
 }
+
+// AOSP PackageInstaller app_details.xml: 24dp top padding + 16dp side
+// padding, 32dp icon with 8dp left margin, 22sp app name, and the
+// progress_bar in the 4dp-padded FrameLayout below it. mode: 0 = confirm
+// screen (no progress bar, thin rule), 1 = indeterminate install/uninstall
+// progress, 2 = finished (progress bar INVISIBLE).
+void drawPackageSnippet(UI& ui, const apk::Package& p, int mode) {
+    Canvas& c = ui.c;
+    Rect icon(48, 96, 64, 64);
+    drawAppIcon(c, "apk", icon);
+    Font* tf = ui.font(44);
+    std::string title = p.label.empty() ? p.package : p.label;
+    tf->draw(c, tf->ellipsize(title, 720 - 144 - 48), 144, 96 + 44, ui.theme.textPrimary);
+    float barY = 48 + 48 + 64 + 16;
+    if (mode == 1) {
+        ui.progressBar(Rect(32, barY, 656, 8), 0.f, true);
+    } else if (mode == 0) {
+        c.fillRect(Rect(32, barY, 656, 2), ui.theme.divider);
+    }
+}
+
+void drawResultStatus(UI& ui, bool ok, const std::string& label) {
+    Canvas& c = ui.c;
+    const char* asset = ok ? "apk/ic_success" : "apk/ic_fail";
+    // TextView compound drawable (ic_result_status level 0/1, 24dp), drawn
+    // to the left of the textAppearanceMedium status line.
+    if (!drawImageAsset(c, asset, Rect(64, 220, 48, 48)))
+        drawIcon(c, ok ? Icon::Check : Icon::Close, Rect(64, 220, 48, 48),
+                 ok ? ui.theme.accent : ui.theme.textPrimary, 3.f);
+    ui.font(32)->draw(c, label, 112, 260, ui.theme.textPrimary);
+}
+
+void drawCenterWrapped(UI& ui, Font* font, const std::string& text, const Rect& box,
+                       Color col, float lineHeight) {
+    std::string line, out;
+    std::vector<std::string> lines;
+    size_t i = 0;
+    while (i < text.size()) {
+        size_t sp = text.find(' ', i);
+        std::string word = text.substr(i, sp == std::string::npos ? std::string::npos : sp - i);
+        std::string trial = line.empty() ? word : line + " " + word;
+        if (!line.empty() && font->measure(trial) > box.w) {
+            lines.push_back(line);
+            line = word;
+        } else {
+            line = trial;
+        }
+        if (sp == std::string::npos) break;
+        i = sp + 1;
+    }
+    if (!line.empty()) lines.push_back(line);
+    float y = box.y;
+    for (auto& ln : lines) {
+        if (y + lineHeight > box.bottom() + 0.5f) break;
+        font->drawCenter(ui.c, ln, Rect(box.x, y, box.w, lineHeight), col);
+        y += lineHeight;
+    }
+}
 }  // namespace
 
 void ApkInstallerApp::onResume() {
@@ -73,11 +131,26 @@ void ApkInstallerApp::onResume() {
 }
 
 bool ApkInstallerApp::onBack() {
+    if (uninstall_.step != 0) {
+        return handleUninstallBack(uninstall_, [this] { finishUninstall(); });
+    }
     if (installStep_ != 0) {
         if (installStep_ != 2) installStep_ = 0;
         return true;
     }
     return false;
+}
+
+void ApkInstallerApp::finishUninstall() {
+    bool removedCurrent = uninstall_.ok && current_.package == uninstall_.pkg.package;
+    if (removedCurrent) {
+        hasCurrent_ = false;
+        current_ = {};
+        sourcePath_.clear();
+        installStep_ = 0;
+        parseErrorPending_ = false;
+    }
+    refresh();
 }
 
 void ApkInstallerApp::refresh() {
@@ -196,19 +269,13 @@ void ApkInstallerApp::drawDetails(UI& ui, const apk::Package& p, bool installAct
         y += 24;
         Rect un(32, y, 300, 88);
         if (ui.button(UI::id("apk.uninstall"), un, "Uninstall", UI::ButtonStyle::Danger)) {
-            std::string pkg = p.package;
-            ui.confirm("Uninstall package", "Remove " + pkg + " from flowOS?", "Uninstall",
-                       [this, pkg] {
-                           std::string err;
-                           if (!apk::uninstall(appsRoot_, pkg, err)) {
-                               shell().toast(err);
-                           } else {
-                               shell().toast("APK uninstalled");
-                               hasCurrent_ = false;
-                               current_ = {};
-                               refresh();
-                           }
-                       });
+            apk::Package pkg = p;
+            uninstall_ = {};
+            uninstall_.pkg = pkg;
+            uninstall_.step = 1;
+            installStep_ = 0;
+            ui.clearFocus();
+            ui.hideKeyboard();
         }
     }
     ui.endScroll();
@@ -218,8 +285,12 @@ void ApkInstallerApp::draw(UI& ui) {
     Canvas& c = ui.c;
     refresh();
     c.clear(ui.theme.window);
+    if (uninstall_.step != 0) {
+        drawUninstallFlow(ui, uninstall_, appsRoot_, [this] { finishUninstall(); });
+        return;
+    }
     if (installStep_ == 1) { drawInstallConfirm(ui); return; }
-    if (installStep_ == 2 || installStep_ == 3) { drawInstallProgress(ui); return; }
+    if (installStep_ >= 2) { drawInstallProgress(ui); return; }
     if (parseErrorPending_ && !ui.anyOverlay()) {
         parseErrorPending_ = false;
         ui.alert("Parse error", "There is a problem parsing the package.");
@@ -294,34 +365,14 @@ void ApkInstallerApp::startInstallConfirm(UI& ui) {
 
 void ApkInstallerApp::drawInstallSnippet(UI& ui, const apk::Package& p, float progress,
                                          bool showProgress) {
-    Canvas& c = ui.c;
-    // AOSP packageinstaller app_details.xml: 16dp side + 24dp top padding,
-    // 32dp app icon with 8dp left margin, 22sp app name, horizontal progress
-    // bar with 4dp top padding.
-    Rect icon(48, 48 + 48, 64, 64);
-    drawAppIcon(c, "apk", icon);
-    std::string title = p.label.empty() ? p.package : p.label;
-    Font* tf = ui.font(44);
-    tf->draw(c, tf->ellipsize(title, 720 - 144 - 48), 144, 48 + 48 + 44,
-             ui.theme.textPrimary);
-    // Package name as a quiet second line (kept inside the 80dp snippet).
-    ui.font(26)->draw(c, ui.font(26)->ellipsize(p.package, 720 - 144 - 48), 144,
-                      48 + 48 + 78, ui.theme.textSecondary);
-    float barY = 48 + 48 + 64 + 16;
-    if (showProgress) {
-        Rect track(32, barY, 656, 8);
-        c.fillRect(track, ui.theme.dark ? Color::hex(0x3c3c3c) : Color::hex(0xb8b8b8));
-        if (progress > 0) c.fillRect(Rect(track.x, track.y, track.w * progress, track.h),
-                                     ui.theme.accent);
-    } else {
-        c.fillRect(Rect(32, barY, 656, 2), ui.theme.divider);
-    }
+    (void)progress;
+    drawPackageSnippet(ui, p, showProgress ? 1 : 0);
 }
 
 void ApkInstallerApp::drawInstallConfirm(UI& ui) {
     Canvas& c = ui.c;
     const auto& p = current_;
-    drawInstallSnippet(ui, p, 0.f, false);
+    drawPackageSnippet(ui, p, 0);
     // Bottom button bar style: 16dp top padding, horizontal divider, two
     // equal-weight borderless Holo buttons (Cancel / Install).
     const float buttonY = 1184.f - 96.f;
@@ -341,20 +392,21 @@ void ApkInstallerApp::drawInstallConfirm(UI& ui) {
     if (barButton(UI::id("apk.confirm.install"), 360, 360, "Install")) {
         installStep_ = 2;
         installStepAt_ = ui.now;
+        installError_.clear();
         return;
     }
-    // install_confirm.xml: 8dp outer padding + 16dp padded text; question,
-    // "Allow this application to:" and a scrollable security permissions list
-    // above the button bar.
-    float y = 208.f;   // below the app_details snippet (48 + 24dp top + 32dp icon)
-    ui.font(36)->draw(c, "Do you want to install this application?", 48, y + 32,
+    // install_confirm.xml: 8dp outer padding + 16dp padded text; question and
+    // "Allow this application to:" use textAppearanceMedium (16sp = 32px);
+    // permissions are in a scrollable list above the button bar.
+    float y = 208.f;   // below the app_details snippet (48 + 24dp + 32dp)
+    ui.font(32)->draw(c, "Do you want to install this application?", 48, y + 32,
                       ui.theme.textPrimary);
-    y += 36 + 32;
+    y += 34 + 30;
     std::vector<std::string> perms;
     for (auto& raw : p.permissions) perms.push_back(permissionLabel(raw));
     if (!perms.empty()) {
-        ui.font(36)->draw(c, "Allow this application to:", 48, y + 32, ui.theme.textPrimary);
-        y += 36 + 12;
+        ui.font(32)->draw(c, "Allow this application to:", 48, y + 32, ui.theme.textPrimary);
+        y += 34 + 10;
         const float lineH = 38;
         float listBottom = dividerY - 16;
         float listH = std::max(60.f, listBottom - y);
@@ -387,24 +439,35 @@ void ApkInstallerApp::drawInstallProgress(UI& ui) {
                 installStep_ = 3;
                 installStepAt_ = ui.now;
             } else {
-                installStep_ = 0;
-                ui.alert("Application not installed", err);
-                return;
+                // InstallAppProgress: stays on the progress screen, shows
+                // "Application not installed" (ic_result_status level 1),
+                // the reason as center_explanation, and Done (Open invisible).
+                installError_ = err;
+                installStep_ = 4;
+                installStepAt_ = ui.now;
+                refresh();
             }
         }
     }
-    // op_progress.xml: app snippet top, "Installing…" below, buttons bottom.
+    // op_progress.xml: app_details snippet top (indeterminate progress bar
+    // while installing, invisible afterwards), status text with the result
+    // compound drawable, optional centered explanation, buttons bottom.
     if (installStep_ == 2) {
-        float frac = std::clamp((float)(ui.now - installStepAt_) / 900.f, 0.05f, 1.f);
-        drawInstallSnippet(ui, current_, frac, true);
-        ui.font(36)->draw(c, "Installing…", 64, 48 + 48 + 64 + 16 + 32 + 52,
-                          ui.theme.textPrimary);
+        // buttons_panel is INVISIBLE while installing (op_progress.xml).
+        drawPackageSnippet(ui, current_, 1);
+        ui.font(32)->draw(c, "Installing…", 64, 260, ui.theme.textPrimary);
+        return;
+    }
+    if (installStep_ == 3) {
+        drawPackageSnippet(ui, installResult_, 2);
+        drawResultStatus(ui, true, "Application installed");
     } else {
-        drawInstallSnippet(ui, installResult_, 1.f, true);
-        ui.font(36)->draw(c, "Application installed", 64, 48 + 48 + 64 + 16 + 32 + 52,
-                          ui.theme.textPrimary);
-        ui.font(28)->draw(c, installResult_.package + " was installed to /data/apps.",
-                          64, 48 + 48 + 64 + 16 + 32 + 52 + 44, ui.theme.textSecondary);
+        drawPackageSnippet(ui, current_, 2);
+        drawResultStatus(ui, false, "Application not installed");
+        if (!installError_.empty()) {
+            drawCenterWrapped(ui, ui.font(28), installError_, Rect(64, 300, 592, 300),
+                              ui.theme.textSecondary, 38);
+        }
     }
     c.fillRect(Rect(0, dividerY, 720, 1), ui.theme.divider);
     auto barButton = [&](int idv, float x, float w, const char* label, bool enabled) {
@@ -427,10 +490,93 @@ void ApkInstallerApp::drawInstallProgress(UI& ui) {
                      "so third-party APK activities cannot be launched yet. The package "
                      "is installed and can be managed here or uninstalled.");
         }
-    } else {
-        barButton(UI::id("apk.done.disabled"), 0, 360, "Done", false);
-        barButton(UI::id("apk.open.disabled"), 360, 360, "Open", false);
+    } else if (installStep_ == 4) {
+        if (barButton(UI::id("apk.failed.done"), 0, 360, "Done", true)) {
+            installStep_ = 0;
+            return;
+        }
     }
+}
+
+// AOSP UninstallerActivity (uninstall_confirm.xml) and UninstallAppProgress
+// (uninstall_progress.xml) on Theme.Holo.DialogWhenLarge.NoActionBar.
+bool drawUninstallFlow(UI& ui, UninstallFlow& f, const std::string& appsRoot,
+                       const std::function<void()>& onDone) {
+    if (f.step == 0) return false;
+    Canvas& c = ui.c;
+    const float buttonY = 1184.f - 96.f;
+    const float dividerY = buttonY - 32.f;
+    if (f.step == 2) {
+        if (f.stepAt == 0) f.stepAt = ui.now;
+        if (ui.now - f.stepAt >= 900) {
+            std::string err;
+            f.ok = apk::uninstall(appsRoot, f.pkg.package, err);
+            f.error = err;
+            f.step = 3;
+            f.stepAt = ui.now;
+        }
+    }
+    if (f.step == 1) {
+        drawPackageSnippet(ui, f.pkg, 0);
+        // uninstall_confirm.xml: textAppearanceMedium, paddingLeft 24dp.
+        ui.font(32)->draw(c, "This application will be uninstalled.", 48, 224,
+                          ui.theme.textSecondary);
+        c.fillRect(Rect(0, dividerY, 720, 1), ui.theme.divider);
+        Rect cancel(0, buttonY, 360, 96), ok(360, buttonY, 360, 96);
+        if (ui.pointer.down && cancel.contains(ui.pointer.x, ui.pointer.y))
+            c.fillRect(cancel, ui.theme.rowPressed);
+        if (ui.pointer.down && ok.contains(ui.pointer.x, ui.pointer.y))
+            c.fillRect(ok, ui.theme.rowPressed);
+        ui.font(28)->drawCenter(c, "Cancel", cancel, ui.theme.textPrimary);
+        ui.font(28)->drawCenter(c, "OK", ok, ui.theme.textPrimary);
+        if (ui.tap(UI::id("uninstall.cancel"), cancel)) {
+            f.step = 0;
+            return false;
+        }
+        if (ui.tap(UI::id("uninstall.ok"), ok)) {
+            f.step = 2;
+            f.stepAt = ui.now;
+            f.ok = true;
+            f.error.clear();
+        }
+        return true;
+    }
+    // UninstallAppProgress: app snippet, "Uninstalling…" while running, then
+    // "Uninstall finished"/"Uninstall not successful" and a full-width OK.
+    drawPackageSnippet(ui, f.pkg, f.step == 2 ? 1 : 2);
+    if (f.step == 2) {
+        ui.font(32)->draw(c, "Uninstalling…", 64, 260, ui.theme.textPrimary);
+        return true;
+    }
+    ui.font(32)->draw(c, f.ok ? "Uninstall finished" : "Uninstall not successful",
+                      64, 260, ui.theme.textPrimary);
+    if (!f.ok && !f.error.empty()) {
+        drawCenterWrapped(ui, ui.font(28), f.error, Rect(64, 300, 592, 300),
+                          ui.theme.textSecondary, 38);
+    }
+    c.fillRect(Rect(0, dividerY, 720, 1), ui.theme.divider);
+    Rect ok(0, buttonY, 720, 96);
+    if (ui.pointer.down && ok.contains(ui.pointer.x, ui.pointer.y))
+        c.fillRect(ok, ui.theme.rowPressed);
+    ui.font(28)->drawCenter(c, "OK", ok, ui.theme.textPrimary);
+    if (ui.tap(UI::id("uninstall.done"), ok)) {
+        f.step = 0;
+        if (onDone) onDone();
+        return false;
+    }
+    return true;
+}
+
+bool handleUninstallBack(UninstallFlow& f, const std::function<void()>& onDone) {
+    if (f.step == 0) return false;
+    if (f.step == 1) { f.step = 0; return true; }
+    if (f.step == 2) return true;   // ignore back while uninstalling
+    if (f.step == 3) {
+        f.step = 0;
+        if (onDone) onDone();
+        return true;
+    }
+    return false;
 }
 
 }  // namespace flowos

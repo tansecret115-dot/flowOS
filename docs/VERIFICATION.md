@@ -1,6 +1,6 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-24. Build: final v1.0.7 audit (`build/flowd`,
+Validation date: 2026-12-24. Build: final v1.0.8 audit (`build/flowd`,
 `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
@@ -38,6 +38,10 @@ Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 | `v107-480p-clock-gallery-music.png` | 480p Clock/Gallery/Music surfaces plus alarm ringing and dismiss cycle |
 | `v107-480p-rare-paths.png` | 480p Unknown sources on/off, Install blocked + Settings hand-off, install confirm, corrupt-APK Parse error dialog, Clock Label keyboard scroll, refreshed Timer complete, MMS video/audio attachment editor/send/details |
 | `v107-snooze5.png` | Snooze duration set to 5 minutes, alarm rings, Snooze confirmation, re-fire after five minutes, Dismiss disables one-shot alarm |
+| `v108-clock-wheels-settings.png` | 720p Clock Settings with Alarm volume row, compact Holo SeekBar dialog at levels 5/7/0, AOSP TimePicker NumberPicker wheels (initial 7:00 AM, hour/minute drag+adjacent tap, AM/PM clamp, 11 AM → 12 PM flip → 1 PM) |
+| `v108-480p-clock-wheels-24h.png` | 480p Clock Settings + alarm-volume dialog, AOSP wheels, and 24-hour mode (two 00–23 wheels, 07→09, minutes→09, hour 09→04→00→23 wrap, saved 23:09 in editor and Alarms) |
+| `v108-apk-uninstall-install.png` | 720p PackageInstaller: Settings App info Uninstall → uninstall_confirm → Uninstalling… → Uninstall finished → Apps list empty; install_confirm, installing (indeterminate bar, hidden buttons), Application not installed + reason, Application installed + Done/Open, Open disclosure, details after failed install |
+| `v108-480p-apk-flows.png` | 480p install_confirm/installing/failure result flow, APK Installer details → uninstall_confirm → Uninstalling… → Uninstall finished → empty list, successful reinstall details with Uninstall action |
 
 ## Screen checklist
 
@@ -113,9 +117,8 @@ listed above.
 | APK Installer package details | ✓ (demo disk) | ✓ (demo disk) | ✓ demo disk 480p |
 | APK Install blocked dialog (Unknown sources off) | ✓ | ✓ | ✓ 480p rare paths |
 | APK Parse error dialog (corrupt package) | ✓ | ✓ | ✓ 480p rare paths |
-| APK uninstall dialog/uninstalled (480p demo disk) | ✓ | ✓ | ✓ 480p modals |
-| APK uninstall | ✓ (demo disk) | ✓ (demo disk) | ✓ demo disk 480p |
-| APK install_confirm + Installing… + Application installed | ✓ (F-Droid on test disk) | ✓ | ✓ 480p |
+| APK uninstall confirm + Uninstalling… + Uninstall finished/failed | ✓ (Settings + APK Installer) | ✓ (demo disk) | ✓ 480p walkthrough |
+| APK install_confirm + Installing… + result screen (success/failure) | ✓ (F-Droid on test disk) | ✓ | ✓ 480p |
 | APK Open disclosure dialog | ✓ | ✓ | ✓ 480p |
 | About flowOS | ✓ | ✓ | ✓ dark + light |
 | Calculator simple pad (NoActionBar) | ✓ | HD | ✓ 480p |
@@ -126,7 +129,8 @@ listed above.
 | Clock Alarms list (Add alarm row, 68dp rows, checkboxes) | ✓ | HD | ✓ 480p |
 | Clock Alarms overflow menu + context menu + delete dialog | ✓ | HD | ✓ 480p ringing/list |
 | Clock Set alarm editor (preference list + Label + bottom bar) | ✓ | HD | ✓ 480p |
-| Clock Set time dialog | ✓ | HD | ✓ 480p |
+| Clock Set time NumberPicker wheels (12h/24h, drag/tap, 11↔12 flip) | ✓ | HD | ✓ 480p + 24h |
+| Clock Settings → Alarm volume SeekBar dialog (0–7) | ✓ | HD | ✓ 480p |
 | Clock Repeat 7-day dialog | ✓ | HD | ✓ 480p |
 | Clock Ringtone chooser + default ringtone | ✓ | HD | ✓ 480p |
 | Clock Settings screen + Snooze duration list | ✓ | HD | ✓ 480p |
@@ -169,7 +173,7 @@ listed above.
 | Timer | 1-minute timer set with `- 1 min`, started, expired at 00:00 with `Timer complete` and `Timer finished` toast, reset to 05:00 (`33-timer-complete.png`, `v104-functional-paths.png`) |
 | Alarm | Alarm created for the next UTC minute rang on the AOSP `alarm_alert_fullscreen_bg` panel (80dp clock, Snooze, Dismiss); Dismiss returned to Clock → Alarms (`34-alarm-ringing.png`, `53-clock-ringing.png`, `v107-clock-gallery-music.png`) |
 | File Manager | Created `zztest` via AOSP Holo soft keyboard, renamed to `zzrenamed`, deleted with confirmation dialog, verified `Deleted zzrenamed` toast and removed row (`36-file-delete-dialog.png`, `v104-functional-paths.png`) |
-| APK uninstall | Demo disk F-Droid package uninstalled from scrollable details; confirmation dialog accepted; toast `APK uninstalled`; `/data/apps` empty in File Manager (`35-apk-uninstall-dialog.png`, `v104-functional-paths.png`) |
+| APK uninstall (AOSP flow) | From Settings → Apps → App info and from APK Installer details: **Uninstall** opens `uninstall_confirm.xml` ("This application will be uninstalled.", Cancel/OK) → `UninstallAppProgress` shows `app_details` + indeterminate bar + "Uninstalling…" → "Uninstall finished" with full-width **OK** → returns to Apps list showing "No APK packages installed."; Cancel returned to details, Back ignored during progress. Verified at 720p and 480p (`35-apk-uninstall-dialog.png`, `65-apk-uninstall-480p.png`, `v108-apk-uninstall-install.png`, `v108-480p-apk-flows.png`) |
 | Incoming call | Simulated call triggered from Settings → Simulation; incoming call screen with Decline/Answer rendered at 720p and 480p (`32-incoming-call.png`) |
 | LTE loss / restore | Drop signal produced no-service status icons and `No service · simulated LTE` notification/shade; restore returned LTE (`08-simulated-lte-loss.png`) |
 | HTTP + UA spoof | Browser loaded `http://10.0.2.2:8000/` through QEMU NAT; probe logged the Android 4.0.4 Galaxy Nexus UA by default and `flowOSBrowser/1.0 (Holo)` after toggling **Galaxy Nexus UA** off and reloading (`22-http-browser.png`) |
@@ -182,10 +186,12 @@ listed above.
 | Final custom-panel alignment | Launcher Music 4x1 widget uses AOSP previous/play/next icons and 14sp/11sp text; People/carrier widgets use Holo 14sp/11sp typography; About flowOS uses 24sp heading/13sp body/13sp rows; File Manager uses 17sp/13sp rows and 26px properties; APK Installer uses 17sp title/12sp metadata/12sp manifest rows; popup menus use AOSP action glyphs and primary-text labels (`v105-custom-panels.png`) |
 | AOSP 4.0.4 app layout ports | Phone Dialtacts tab strip/dialpad weights/180×125 digit assets, call_card/incall_touch_ui call screen and MultiWave incoming targets; Mms Theme.Holo.Light.DarkActionBar list/thread with 64dp avatars, white #ccc-bordered blocks, AOSP divots, 16sp black body, 14sp date, delivered/details icons, white composer; Calculator NoActionBar 3/1.5/10 weights, 30sp display, 9-patch keys, DELETE/CLR, advanced 3×4 pad (`42`–`48`, `v106-phone-calculator-messaging.png`) |
 | MMS attachment flow | In messaging thread: Attach icon → `Attach` AlertDialog with 7 AOSP attachment types → Pictures attached `nebula.png` (720×960 · 412 KB) → attachment editor with View/Replace/Remove above the white composer → Send → outgoing MMS bubble with image preview, details icon and timestamp; auto-reply arrived; long-press → View details showed `Type: Multimedia message`, `To:`, sent timestamp, priority, size and attachment (`47-mms-sent.png`, `v106-phone-calculator-messaging.png`, `v106-480p-messaging.png`) |
-| APK install-source flow | On a clean demo disk + `/Download/F-Droid.apk`: File Manager → Download → F-Droid.apk opens APK Installer details → **Install package** opens the AOSP PackageInstaller `install_confirm` screen with app snippet, question, scrollable 27-permission list (AOSP English labels for common permissions), Cancel/Install → **Install** → progress → `Application installed` → **Open** shows the honest runtime-disclosure dialog → **Done** returns to installed details; package persisted in `/data/apps` (`49-apk-install-confirm.png`, `v106-apk-install-flow.png`, `v106-480p-apk-install.png`) |
+| APK install-source flow | On a clean demo disk + `/Download/F-Droid.apk`: File Manager → Download → F-Droid.apk opens APK Installer details → **Install package** opens the AOSP PackageInstaller `install_confirm` screen (app_details icon+label snippet, 16sp question, scrollable 27-permission list with AOSP English labels, Cancel/Install) → **Install** shows the indeterminate progress bar with the buttons panel hidden → `Application installed` + AOSP `ic_success` with Done/Open → **Open** shows the honest runtime-disclosure dialog; when the app-storage copy fails (test disk with `/apps` as a file), the same progress screen shows `Application not installed` + `ic_fail` and the centered reason, then **Done** returns to details (`49`, `63`, `v108-apk-uninstall-install.png`, `v108-480p-apk-flows.png`, `v106-apk-install-flow.png`, `v106-480p-apk-install.png`) |
 | Snapshot restore flow | On a fresh persistent disk, created folder `snap` via File Manager/new folder/on-screen keyboard, stopped VM and ran `tools/vm-snapshot.sh v106test`; rebooted and created `two`; stopped and ran `tools/vm-restore.sh v106test`; restored disk sha256 equals snapshot; rebooted and Files showed `snap` but not `two` (`v106-snapshot-restore.png`) |
 | AOSP DeskClock port | Launcher Clock opens full-screen DeskClock (dimmed wallpaper, right-aligned 92dp clock/20dp AM-PM, 15sp date, `Alarm set: ...` with `ic_lock_idle_alarm`); tapping the alarm line opens Alarms. Alarms screen matches `alarm_clock.xml`: action bar "Alarms" + overflow, fixed Add alarm row with `ic_menu_add`, divider, scrolling 68dp alarm rows with Holo checkbox column, vertical divider, 18sp time/AM-PM, bold 14sp label and repeat-days line; long-press opens Turn alarm on/off / Edit alarm / Delete alarm and AOSP delete dialog (`50`–`53`, `58`, `v107-clock-gallery-music.png`) |
-| AOSP Set Alarm editor + dialogs | `set_alarm.xml` preference list: Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label footer and Cancel/Delete/OK borderless bar; Time opens dark Holo "Set time" dialog (hour/minute steppers + AM/PM); Repeat opens 7-day multi-choice dialog (summary "Never"/"Every day"/short days); Ringtone opens dark Holo list; Cancel/Delete/OK behaviors verified, including delete confirmation (`29`, `52`, `v107-*`) |
+| AOSP Set Alarm editor + dialogs | `set_alarm.xml` preference list: Turn alarm on, Time, Repeat, Ringtone, Vibrate, Label footer and Cancel/Delete/OK borderless bar; Time opens the AOSP TimePickerDialog with NumberPicker wheels; Repeat opens 7-day multi-choice dialog (summary "Never"/"Every day"/short days); Ringtone opens dark Holo list; Cancel/Delete/OK behaviors verified, including delete confirmation (`29`, `52`, `62`, `v108-*`) |
+| AOSP TimePicker NumberPicker wheels | 720p: 7:00 AM + hour drag +2 → 9:00 AM, tap above → 8 AM, minute taps ×5 → 05, minute drag +1 → 06, hour −3 → 5 AM, AM/PM adjacent tap clamps to PM, 11 AM +1 → 12 PM (AM/PM flipped), +1 → 1 PM, −1 → 12 PM; Cancel kept editor 7:00 AM. 480p: same wheel geometry and save → editor/Alarms show 4:12 PM. On a `use_24h=1` disk: two wheels only, hour 07 +2 → 09, minute → 09, hour −5 → 04, −4 → 00, −1 wrap → 23, saved editor/Alarms show 23:09 (`52`, `62`, `64`, `v108-clock-wheels-settings.png`, `v108-480p-clock-wheels-24h.png`) |
+| Clock Settings Alarm volume | `settings.xml` `VolumePreference` opens the compact Holo `seekbar_dialog.xml` dialog (title "Alarm volume", single SeekBar 0–7, Cancel/OK, no percent text); 720p level 5 → drag to 7 → OK persisted (`clock_alarm_volume=7`), Cancel after dragging to 0 kept 7; 480p level 5/7 dialogs verified (`58`, `62`, `v108-*`) |
 | Alarm alert + Snooze 5 min + one-shot disable | Clock Settings → Snooze duration set to 5 minutes; one-shot alarm scheduled for next UTC minute rang on AOSP `alarm_alert_fullscreen_bg` panel; Snooze dismissed the alert and scheduled the snooze; alarm rang again 5 minutes later; Dismiss returned to Alarms with the one-shot alarm checkbox unchecked (`53`, `34`, `v107-snooze5.png`). A Mon/Wed repeating alarm created before the Friday test did not fire at its scheduled minute, confirming repeat-day filtering and summary display (`v107-clock-gallery-music.png`) |
 | AOSP Gallery port | GalleryPicker 2-column 148dp album cards with 142dp center-cropped covers + `frame_gallery_preview_album` overlay + 14sp white titles; ImageGallery 3-column 92dp cells/8dp spacing; ViewImage black canvas with prev/next `btn_camera_arrow_*` overlays, swipe, Slideshow toggle and `ic_menu_view_details` Details dialog (file size, resolution, date) (`54`, `55`, `13`, `v107-*`) |
 | AOSP Music port | Theme.NoTitleBar 64dp top TabWidget with AOSP buttonbar 9-patches and selected/unselected tab icons; Artists expandable group/album rows; Albums/Songs/Playlists lists with 64dp rows, 64dp art slot, 18sp/14sp/12sp typography and playing indicator; album filter header with back chevron; 64dp now-playing bar; full player with 220dp album border art, current-playlist/shuffle/repeat column, artist/album/song icon rows, #5a5a5a transport bar, AOSP media buttons, green-gradient seekbar + handle; shuffle on, repeat-all/once cycling, seek drag, next track and back-to-browser verified at 720p/480p (`11`, `56`, `57`, `v107-*`) |
@@ -194,12 +200,13 @@ listed above.
 
 ## Remaining limits
 
-- Clock's Time picker is a Holo dark dialog with hour/minute step chevrons
-  rather than AOSP's two NumberPicker wheel widget; Clock Settings implements
-  Alarm in silent mode, Snooze duration, Auto-silence, Volume button setting
-  and Default ringtone, but not a PCM alarm-volume slider. Stopwatch and Timer
-  are flowOS extras reachable from the Alarms overflow (Android 4.0.4 DeskClock
-  shipped only the desk clock and alarms).
+- Clock's Holo NumberPicker wheels implement drag and adjacent-row tap
+  selection (hour/minute wrap, AM/PM clamp, 11↔12 AM/PM flip, 24-hour two-wheel
+  mode) and Clock Settings now includes the AOSP alarm-volume SeekBar dialog
+  (STREAM_ALARM level 0–7 persisted); tapping the centre value does not yet
+  enter NumberPicker's IME text-entry mode, and alarm volume is not routed to
+  PCM audio. Stopwatch and Timer are flowOS extras reachable from the Alarms
+  overflow (Android 4.0.4 DeskClock shipped only the desk clock and alarms).
 - Gallery uses virtual/bundled albums rather than a real MediaStore media
   scanner; video playback, crop, multiselect footer and camera capture are not
   implemented. Gallery image Details uses file size/resolution/date rather than
@@ -207,9 +214,12 @@ listed above.
 - Music is a simulated local library (five bundled tracks) with no PCM output;
   the AOSP old-Music layout is ported, but playlist creation/editing, party
   shuffle queue management, ringtone setting and real audio decoding are not.
-- Some rare install-failure alerts (I/O errors during copy) and arbitrary
-  third-party APK label/icon resolution are not exercised; the corrupt-APK
-  Parse error dialog and Unknown-sources Install blocked dialog are captured.
+- APK install storage/copy failure is now exercised and shows the AOSP
+  InstallAppProgress failure screen (`ic_fail`, "Application not installed",
+  centered reason, Done); the corrupt-APK Parse error dialog and Unknown-sources
+  Install blocked dialog are also captured. Arbitrary third-party APK
+  label/icon resolution from `resources.arsc` remains unimplemented (the flowOS
+  APK tile is used).
 - flowOS-only apps/widgets without AOSP counterparts (File Manager, APK
   Installer, About flowOS, simulation/carrier panel, People/Music launcher
   widgets, generated media art) remain original Holo-styled artwork;

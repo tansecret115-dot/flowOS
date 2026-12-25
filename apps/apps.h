@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -10,6 +11,20 @@
 #include "compatibility/apk/apk.h"
 
 namespace flowos {
+
+// AOSP PackageInstaller UninstallerActivity / UninstallAppProgress flow,
+// shared by APK Installer details and Settings > Apps > App info.
+struct UninstallFlow {
+    int step = 0;   // 0 none, 1 uninstall_confirm, 2 uninstalling, 3 result
+    int64_t stepAt = 0;
+    apk::Package pkg;
+    bool ok = true;
+    std::string error;
+};
+
+bool drawUninstallFlow(UI& ui, UninstallFlow& flow, const std::string& appsRoot,
+                       const std::function<void()>& onDone);
+bool handleUninstallBack(UninstallFlow& flow, const std::function<void()>& onDone);
 
 class CalculatorApp : public App {
 public:
@@ -41,7 +56,7 @@ public:
 
 private:
     enum class View { Desk, Alarms, Stopwatch, Timer, Settings };
-    enum class Modal { None, Time, Repeat };
+    enum class Modal { None, Time, Repeat, Volume };
     void drawDesk(UI& ui);
     void drawAlarms(UI& ui);
     void drawClockSettings(UI& ui);
@@ -50,6 +65,7 @@ private:
     void drawAlarmEditor(UI& ui);
     void drawTimeModal(UI& ui, float dimFrom);
     void drawRepeatModal(UI& ui, float dimFrom);
+    void drawVolumeModal(UI& ui);
     void drawModalScrim(UI& ui);
     void openEditor(const AlarmService::Alarm* existing);
     View view_ = View::Desk;
@@ -62,6 +78,12 @@ private:
     bool editVibrate_ = true;
     std::string editRingtone_ = "Silent";
     int tpHour_ = 0, tpMinute_ = 0;
+    int wheel_ = 0;             // 0 none, 1 hour, 2 minute, 3 AM/PM
+    float wheelDownY_ = 0;
+    int wheelStartHour_ = 0, wheelStartMinute_ = 0;
+    bool wheelStartPm_ = false;
+    bool wheelMoved_ = false;
+    int editVolume_ = 5;   // AOSP STREAM_ALARM level 0..7
     bool repeatSel_[7] = {false, false, false, false, false, false, false};
     bool stopwatchRunning_ = false;
     int64_t stopwatchStart_ = 0;
@@ -201,6 +223,7 @@ private:
     void actionBar(UI& ui, const std::string& title, bool up = true);
     std::string selectedApk_;
     bool apkSelected_ = false;
+    UninstallFlow uninstall_;
     int infoContact_ = -1;
     std::string editField_;
     bool ownerEdit_ = false;
@@ -349,6 +372,7 @@ private:
     void drawInstallProgress(UI& ui);
     void drawInstallSnippet(UI& ui, const apk::Package& p, float progress, bool showProgress);
     void startInstallConfirm(UI& ui);
+    void finishUninstall();
     bool hasCurrent_ = false;
     apk::Package current_;
     std::vector<apk::Package> installed_;
@@ -356,11 +380,13 @@ private:
     std::string sourcePath_;
     std::string appsRoot_ = "/data/apps";
     // AOSP PackageInstaller flow: 0 details/list, 1 install_confirm,
-    // 2 InstallAppProgress (installing), 3 installed (Done / Open).
+    // 2 InstallAppProgress (installing), 3 installed, 4 install failed.
     int installStep_ = 0;
     int64_t installStepAt_ = 0;
     bool parseErrorPending_ = false;
     apk::Package installResult_;
+    std::string installError_;
+    UninstallFlow uninstall_;
 };
 
 class AboutApp : public App {
