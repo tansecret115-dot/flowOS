@@ -1,11 +1,11 @@
 # Screenshot gallery
 
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
-at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60, 61, 64 and 65 which
-show 480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The gallery
-was refreshed on 2026-12-24 after the AOSP 4.0.4 NumberPicker SMALL/EditText/
-chevron/keyboard implementation (release v1.0.9); PackageInstaller and alarm
-volume captures come from the v1.0.8 audit and remain current.
+at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60, 61, 64, 65 and 72
+which show 480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The
+gallery was refreshed on 2026-12-24 after the desktop keyboard mapping fix and
+the Android-x86-style flowOS installer (release v1.0.10); earlier app captures
+remain current.
 
 | File | Screen |
 |---|---|
@@ -76,6 +76,12 @@ volume captures come from the v1.0.8 audit and remain current.
 | `65-apk-uninstall-480p.png` | 480p AOSP `UninstallAppProgress`: app snippet, "Uninstall finished" and full-width OK (480p) |
 | `66-clock-time-keyboard.png` | NumberPicker centre-tap text entry: select-all highlight on the hour EditText, dialog shifted above the AOSP LatinIME 4-column numeric keypad (`Number keypad` strip) |
 | `67-clock-time-large-drag.png` | NumberPicker LARGE selector wheel (five fading rows, blue dividers, 10/11/12) shown while dragging the hour wheel before it settles back to SMALL |
+| `68-installer-welcome.png` | Android-x86-style flowOS installer Welcome: Holo Dark action bar, detected `/dev/vda · 128 MB` card, numbered Install/Reboot/Power off rows |
+| `69-installer-confirm.png` | Installer destructive confirmation: warning banner "All data on /dev/vda will be erased." and installation plan card |
+| `70-installer-progress.png` | Installer progress: 29% Holo blue bar, current step, checked ISO mount/MBR rows and pending GRUB/format/mount/copy/sync rows |
+| `71-installer-complete.png` | Installer Done: blue check disc, installed-to summary card (GRUB/system/data/boot menu) and Power off / Reboot buttons |
+| `72-installer-480p.png` | 480p render of the installer Welcome screen |
+| `73-keyboard-input.png` | Physical keyboard input after the evdev mapping fix: Clock Label shows `zebraFLOWZ` with Shift held for `FLOWZ` |
 
 ## Full verification matrices
 
@@ -155,6 +161,10 @@ build:
   AM flow, hour edit and Set-while-keyboard-open saving 8:45 AM.
 - `v109-480p-clock-24h.png` — 480p 24-hour two-wheel SMALL picker, typed
   23:59, chevron wrap 23→00→23, editor and saved 23:59 alarm.
+- `v110-installer.png` — 720p/480p flowOS installer Welcome/Confirm/Installing/
+  Done plus lock screen and launcher on the installed disk booted without ISO.
+- `v110-keyboard-input.png` — physical keyboard entry evidence: `zebra`,
+  `zebra boxing`, shifted `zebraFLOWZ` and shifted symbols `!@#`.
 - `v108-*` — previous v1.0.8 capture set: alarm-volume SeekBar dialog
   (`v108-clock-wheels-settings.png`, `v108-480p-clock-wheels-24h.png`) and
   AOSP PackageInstaller install/uninstall flows

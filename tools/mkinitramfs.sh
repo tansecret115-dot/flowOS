@@ -18,7 +18,7 @@ MODDIR="/lib/modules/${KVER}"
 mkdir -p "$STAGE"/{bin,sbin,etc,proc,sys,dev,lib/modules,data,run,tmp,mnt,usr/share/flowos}
 cp "$ROOT/boot/busybox" "$STAGE/bin/busybox"
 chmod 755 "$STAGE/bin/busybox"
-for a in sh mount mkdir sleep chmod insmod ls cat echo dmesg uname umount poweroff reboot sync date grep sed head tail cut tr udhcpc ip ifconfig route; do
+for a in sh mount umount mkdir sleep chmod insmod ls cat echo dmesg uname poweroff reboot sync date grep sed head tail cut tr udhcpc ip ifconfig route cp rm mv mke2fs blockdev blkid mknod partprobe; do
   ln -s busybox "$STAGE/bin/$a"
 done
 cp "$ROOT/boot/init" "$STAGE/init"
@@ -26,13 +26,13 @@ chmod 755 "$STAGE/init"
 mkdir -p "$STAGE/usr/share/udhcpc"
 cp "$ROOT/boot/udhcpc.script" "$STAGE/usr/share/udhcpc/default.script"
 chmod 755 "$STAGE/usr/share/udhcpc/default.script"
-for f in "$ROOT/build/fbtest" "$ROOT/build/flowd" "$ROOT/build/flow-simd" "$ROOT/build/apk-probe"; do
+for f in "$ROOT/build/fbtest" "$ROOT/build/flowd" "$ROOT/build/flowos-installer" "$ROOT/build/flow-simd" "$ROOT/build/apk-probe"; do
   if [ -f "$f" ]; then cp "$f" "$STAGE/sbin/"; chmod 755 "$STAGE/sbin/$(basename "$f")"; fi
 done
 if [ -d "$ROOT/assets" ]; then
   cp -a "$ROOT/assets/." "$STAGE/usr/share/flowos/"
 fi
-MODS="ttm drm_ttm_helper drm_vram_helper bochs serio libps2 i8042 vivaldi-fmap atkbd psmouse usbhid hid-generic virtio_blk crc16 mbcache jbd2 ext4 e1000 libcrc32c crc32c_generic crc32c-intel soundcore snd snd-timer snd-pcm snd-hwdep snd-mixer-oss snd-pcm-oss snd-intel-sdw-acpi snd-intel-dspcfg snd-hda-core snd-hda-codec snd-hda-codec-generic snd-hda-intel"
+MODS="ttm drm_ttm_helper drm_vram_helper bochs serio libps2 i8042 vivaldi-fmap atkbd psmouse usbhid hid-generic virtio_blk crc16 mbcache jbd2 ext4 e1000 cdrom sr_mod isofs scsi_mod ata_piix libcrc32c crc32c_generic crc32c-intel soundcore snd snd-timer snd-pcm snd-hwdep snd-mixer-oss snd-pcm-oss snd-intel-sdw-acpi snd-intel-dspcfg snd-hda-core snd-hda-codec snd-hda-codec-generic snd-hda-intel"
 for m in $MODS; do
   p=$(find "$MODDIR" -name "$m.ko.zst" | head -1 || true)
   if [ -n "$p" ]; then

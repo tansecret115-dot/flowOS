@@ -19,6 +19,8 @@ namespace {
 int gX = 0, gY = 0;
 bool gDown = false, gPressed = false, gReleased = false;
 bool shiftDown = false;
+bool leftShiftDown = false, rightShiftDown = false;
+bool capsLock = false;
 
 bool hasBit(const unsigned long* bits, int bit) {
     return bits[bit / (8 * sizeof(long))] & (1UL << (bit % (8 * sizeof(long))));
@@ -30,34 +32,63 @@ void logmsg(const char* msg) {
     fprintf(stderr, "%s\n", msg);
 }
 
+// Linux evdev key codes are not contiguous in alphabetical order. Map the
+// US QWERTY layout explicitly (KEY_A=30 ... KEY_Z=44 is not A..Z!).
 char mapKey(int code, bool shift) {
-    if (code >= KEY_A && code <= KEY_Z) {
-        char c = (char)('a' + code - KEY_A);
-        return shift ? (char)(c - 32) : c;
+    static const struct { int code; char lower; } kLetters[] = {
+        {KEY_Q, 'q'}, {KEY_W, 'w'}, {KEY_E, 'e'}, {KEY_R, 'r'}, {KEY_T, 't'},
+        {KEY_Y, 'y'}, {KEY_U, 'u'}, {KEY_I, 'i'}, {KEY_O, 'o'}, {KEY_P, 'p'},
+        {KEY_A, 'a'}, {KEY_S, 's'}, {KEY_D, 'd'}, {KEY_F, 'f'}, {KEY_G, 'g'},
+        {KEY_H, 'h'}, {KEY_J, 'j'}, {KEY_K, 'k'}, {KEY_L, 'l'},
+        {KEY_Z, 'z'}, {KEY_X, 'x'}, {KEY_C, 'c'}, {KEY_V, 'v'}, {KEY_B, 'b'},
+        {KEY_N, 'n'}, {KEY_M, 'm'},
+    };
+    for (const auto& k : kLetters) {
+        if (k.code == code) {
+            char c = k.lower;
+            if (shift ^ capsLock) c = (char)(c - 32);
+            return c;
+        }
     }
-    if (code >= KEY_1 && code <= KEY_9) return (char)('1' + code - KEY_1);
+    bool shiftSymbols = shift;
     switch (code) {
-        case KEY_0: return '0';
+        case KEY_1: return shiftSymbols ? '!' : '1';
+        case KEY_2: return shiftSymbols ? '@' : '2';
+        case KEY_3: return shiftSymbols ? '#' : '3';
+        case KEY_4: return shiftSymbols ? '$' : '4';
+        case KEY_5: return shiftSymbols ? '%' : '5';
+        case KEY_6: return shiftSymbols ? '^' : '6';
+        case KEY_7: return shiftSymbols ? '&' : '7';
+        case KEY_8: return shiftSymbols ? '*' : '8';
+        case KEY_9: return shiftSymbols ? '(' : '9';
+        case KEY_0: return shiftSymbols ? ')' : '0';
         case KEY_SPACE: return ' ';
-        case KEY_DOT: return '.';
-        case KEY_COMMA: return ',';
-        case KEY_MINUS: return shift ? '_' : '-';
-        case KEY_EQUAL: return shift ? '+' : '=';
-        case KEY_SLASH: return shift ? '?' : '/';
-        case KEY_SEMICOLON: return shift ? ':' : ';';
-        case KEY_APOSTROPHE: return shift ? '"' : '\'';
-        case KEY_LEFTBRACE: return shift ? '{' : '[';
-        case KEY_RIGHTBRACE: return shift ? '}' : ']';
-        case KEY_BACKSLASH: return shift ? '|' : '\\';
-        case KEY_GRAVE: return shift ? '~' : '`';
-        case KEY_2: return shift ? '@' : '2';
-        case KEY_3: return shift ? '#' : '3';
-        case KEY_4: return shift ? '$' : '4';
-        case KEY_5: return shift ? '%' : '5';
-        case KEY_6: return shift ? '^' : '6';
-        case KEY_7: return shift ? '&' : '7';
-        case KEY_8: return shift ? '*' : '8';
-        case KEY_9: return shift ? '(' : '9';
+        case KEY_DOT: return shiftSymbols ? '>' : '.';
+        case KEY_COMMA: return shiftSymbols ? '<' : ',';
+        case KEY_MINUS: return shiftSymbols ? '_' : '-';
+        case KEY_EQUAL: return shiftSymbols ? '+' : '=';
+        case KEY_SLASH: return shiftSymbols ? '?' : '/';
+        case KEY_SEMICOLON: return shiftSymbols ? ':' : ';';
+        case KEY_APOSTROPHE: return shiftSymbols ? '"' : '\'';
+        case KEY_LEFTBRACE: return shiftSymbols ? '{' : '[';
+        case KEY_RIGHTBRACE: return shiftSymbols ? '}' : ']';
+        case KEY_BACKSLASH: return shiftSymbols ? '|' : '\\';
+        case KEY_GRAVE: return shiftSymbols ? '~' : '`';
+        case KEY_KP0: return '0';
+        case KEY_KP1: return '1';
+        case KEY_KP2: return '2';
+        case KEY_KP3: return '3';
+        case KEY_KP4: return '4';
+        case KEY_KP5: return '5';
+        case KEY_KP6: return '6';
+        case KEY_KP7: return '7';
+        case KEY_KP8: return '8';
+        case KEY_KP9: return '9';
+        case KEY_KPDOT: return '.';
+        case KEY_KPSLASH: return '/';
+        case KEY_KPASTERISK: return '*';
+        case KEY_KPMINUS: return '-';
+        case KEY_KPPLUS: return '+';
         case KEY_TAB: return '\t';
         default: return 0;
     }
@@ -195,15 +226,20 @@ void FbPlatform::poll(PlatformInput& in) {
                     if (ev.value) { down_ = true; gPressed = true; }
                     else { down_ = false; gReleased = true; }
                     if (mouseFd && (ev.code == BTN_LEFT || ev.code == BTN_MOUSE)) mouseActivity_ = true;
-                } else if (ev.code == KEY_LEFTSHIFT || ev.code == KEY_RIGHTSHIFT) {
-                    shiftDown = ev.value != 0;
+                } else if (ev.code == KEY_LEFTSHIFT) {
+                    leftShiftDown = ev.value != 0;
+                    shiftDown = leftShiftDown || rightShiftDown;
+                } else if (ev.code == KEY_RIGHTSHIFT) {
+                    rightShiftDown = ev.value != 0;
+                    shiftDown = leftShiftDown || rightShiftDown;
+                } else if (ev.code == KEY_CAPSLOCK) {
+                    if (ev.value) capsLock = !capsLock;
                 } else if (ev.value) {
                     if (ev.code == KEY_BACK || ev.code == KEY_ESC) specialBack = true;
                     else if (ev.code == KEY_HOME) specialHome = true;
                     else if (ev.code == KEY_MENU) specialMenu = true;
                     else if (ev.code == KEY_ENTER || ev.code == KEY_KPENTER) ch = '\n';
-                    else if (ev.code == KEY_BACKSPACE) ch = '\b';
-                    else if (ev.code == KEY_DELETE) ch = 0x7f;
+                    else if (ev.code == KEY_BACKSPACE || ev.code == KEY_DELETE) ch = '\b';
                     else { char c = mapKey(ev.code, shiftDown); if (c) ch = c; }
                 }
             }

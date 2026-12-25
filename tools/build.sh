@@ -24,7 +24,7 @@ mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
 SRC="$WORK/src"
 rm -rf "$SRC"
 mkdir -p "$SRC"
-(cd "$ROOT" && tar -cf - Makefile holo system-ui framework services apps compatibility third_party tools/apk_probe.cpp) | (cd "$SRC" && tar -xf -)
+(cd "$ROOT" && tar -cf - Makefile holo system-ui framework services apps compatibility installer third_party tools/apk_probe.cpp) | (cd "$SRC" && tar -xf -)
 cd "$SRC"
 make -j"$JOBS" -f Makefile OBJDIR="$WORK/obj" OUTDIR="$WORK/out" "$@"
 # Copy final artifacts back to the persistent project filesystem sequentially.

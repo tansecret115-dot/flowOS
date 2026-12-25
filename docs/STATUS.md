@@ -146,6 +146,29 @@ Last validation: 2026-12-24.
     Chevron buttons step values respecting 12h/24h wrap, AM/PM clamping and
     11↔12 AM/PM flip; verified at 720p/480p plus a `use_24h=1` disk
     (typed 23:59, chevron wrap 23→00→23 saved 23:59).
+- Desktop keyboard mapping fix and Android-x86-style flowOS installer added in
+  v1.0.10:
+  - **Keyboard:** `platform_fb.cpp` now uses an explicit US QWERTY evdev table
+    for `KEY_Q..P`, `KEY_A..L`, `KEY_Z..M` (plus digits, shifted symbols,
+    Caps Lock, keypad and Delete) instead of the invalid contiguous range
+    check that mapped `z` to `o` and left many letters unmapped. Verified
+    with physical QMP key events (`zebra`, `zebra boxing`, `zebraFLOWZ`,
+    `!@#`).
+  - **Installer:** ISO GRUB menu entry **Install flowOS to hard disk
+    (Android-x86 style)** boots with `flowos.installer=1`, skips mounting the
+    target, and launches `/sbin/flowos-installer` (Holo Dark wizard with
+    Welcome/disk detection, destructive Confirm plan, Installing step
+    progress, Error, and Done with Reboot/Power off). It creates an MBR
+    partition table (bootable primary partition, LBA 2048), writes GRUB 2
+    BIOS `boot.img` + embedded `disk-core.img` (prefix
+    `(hd0,msdos1)/boot/grub`), formats with BusyBox mke2fs label `flowOS`
+    (ext2 format mounted by ext4), copies kernel/initramfs and
+    `/boot/grub/grub.cfg`, and seeds `/system /apps /media /contacts
+    /messages /calllog`. Verified 720p/480p; installed disk boots GRUB →
+    flowOS with `mounted data disk /dev/vda1` and unlock to launcher. `boot/init`
+    prefers `/dev/vda1` (installed disk) and falls back to bare `/dev/vda`
+    (live data disk); extra `cdrom sr_mod isofs` modules and busybox
+    mke2fs/cp/rm/mv/mknod/blockdev links are included in the initramfs.
 - Complete screen verification matrix in 720p Holo Dark, 720p Holo Light and
   480p (every Settings page in both themes, all app roots, overlays,
   long-tail modal subscreens and functional paths).
@@ -217,6 +240,10 @@ Last validation: 2026-12-24.
   Installer, About flowOS, simulation/carrier panel, People/Music widgets,
   generated media art) remain original Holo-styled artwork aligned to Holo
   metrics, not pixel copies of nonexistent AOSP screens.
+- Installer limits: whole-disk MBR/BIOS only (erases the selected disk,
+  no dual-boot partition preservation, no UEFI), BusyBox mke2fs ext2 format
+  mounted by the ext4 driver rather than full ext4, single target partition
+  shared by `/boot` and `/data`.
 - Remaining fidelity gaps: NumberPicker wheel drags snap directly without
   fling momentum and chevron steps skip the 300ms spin animation; alarm
   volume is not wired to PCM audio; Gallery uses virtual albums (no
@@ -240,7 +267,7 @@ Last validation: 2026-12-24.
 
 ## Release artifacts
 
-- `dist/flowOS-1.0-x86_64.iso` (22 MiB, BIOS bootable)
+- `dist/flowOS-1.0-x86_64.iso` (23 MiB, BIOS bootable, includes installer payload)
 - `dist/flowOS-1.0-data-blank.img.gz` (compressed blank 128 MiB disk)
 - `dist/flowOS-1.0-demo-holo-light-apk.raw.gz` (compressed tested demo state)
 - `dist/SHA256SUMS`

@@ -11,11 +11,16 @@ mount -t tmpfs tmpfs /tmp
 mount -t tmpfs tmpfs /run
 chmod 1777 /tmp
 
+CMDLINE="$(cat /proc/cmdline 2>/dev/null || true)"
+INSTALLER=0
+case " $CMDLINE " in *" flowos.installer=1 "*) INSTALLER=1 ;; esac
+
 M=/lib/modules
 # Load order respects module dependencies (kernel modules are zstd-compressed).
 for m in ttm drm_ttm_helper drm_vram_helper bochs \
          serio libps2 vivaldi-fmap i8042 atkbd psmouse hid-generic usbhid \
          virtio_blk crc16 mbcache jbd2 ext4 e1000 \
+         cdrom sr_mod isofs scsi_mod ata_piix \
          libcrc32c crc32c_generic crc32c-intel \
          soundcore snd snd-timer snd-pcm snd-hwdep snd-mixer-oss snd-pcm-oss snd-intel-sdw-acpi snd-intel-dspcfg \
          snd-hda-core snd-hda-codec snd-hda-codec-generic snd-hda-intel; do
@@ -27,36 +32,57 @@ for m in ttm drm_ttm_helper drm_vram_helper bochs \
     fi
 done
 
-# Wait briefly for the data disk.
-i=0
-while [ $i -lt 50 ] && [ ! -b /dev/vda ]; do sleep 0.1; i=$((i+1)); done
-if [ -b /dev/vda ]; then
-    if ! mount -t ext4 -o rw,noatime /dev/vda /data; then
-        echo "flowOS: data filesystem could not be mounted" > /dev/kmsg
+if [ "$INSTALLER" = "1" ]; then
+    # The installer owns the target disk; do not mount it as /data.
+    mount -t tmpfs tmpfs /data
+    echo "flowOS: installer mode (flowos.installer=1)" > /dev/console 2>/dev/null
+    echo "flowOS: installer mode (flowos.installer=1)" > /dev/kmsg
+else
+    # Wait briefly for the data disk. An installed flowOS disk has an MBR
+    # partition table, so prefer the first partition (/dev/vda1) when present;
+    # live/blank data disks are a bare ext4 filesystem on /dev/vda.
+    i=0
+    while [ $i -lt 50 ] && [ ! -b /dev/vda ] && [ ! -b /dev/sda ]; do sleep 0.1; i=$((i+1)); done
+    DATA=""
+    for d in /dev/vda1 /dev/sda1 /dev/vda /dev/sda; do
+        if [ -b "$d" ]; then DATA="$d"; break; fi
+    done
+    if [ -n "$DATA" ]; then
+        if mount -t ext4 -o rw,noatime "$DATA" /data; then
+            echo "flowOS: mounted data disk $DATA" > /dev/console 2>/dev/null
+            echo "flowOS: mounted data disk $DATA" > /dev/kmsg
+        else
+            echo "flowOS: data filesystem $DATA could not be mounted" > /dev/console 2>/dev/null
+            echo "flowOS: data filesystem $DATA could not be mounted" > /dev/kmsg
+            mount -t tmpfs tmpfs /data
+        fi
+    else
+        echo "flowOS: no data disk, using volatile storage" > /dev/console 2>/dev/null
+        echo "flowOS: no data disk, using volatile storage" > /dev/kmsg
         mount -t tmpfs tmpfs /data
     fi
-else
-    echo "flowOS: no data disk, using volatile storage" > /dev/kmsg
-    mount -t tmpfs tmpfs /data
-fi
-mkdir -p /data/system /data/apps /data/media /data/contacts /data/messages /data/calllog
+    mkdir -p /data/system /data/apps /data/media /data/contacts /data/messages /data/calllog
 
-# Virtual networking (separate from the simulated LTE radio).
-if [ -d /sys/class/net/eth0 ]; then
-    ip link set eth0 up 2>/dev/null
-    udhcpc -i eth0 -q -n -t 6 -T 1 -s /usr/share/udhcpc/default.script >/dev/kmsg 2>&1 || true
-    if ! ifconfig eth0 2>/dev/null | grep -q "inet"; then
-        ifconfig eth0 10.0.2.15 netmask 255.255.255.0 broadcast 10.0.2.255 up 2>/dev/null
-        ip route add default via 10.0.2.2 dev eth0 2>/dev/null
-        echo "flowOS: DHCP failed; using QEMU NAT fallback 10.0.2.15" > /dev/console 2>/dev/null
-        echo "flowOS: DHCP failed; using QEMU NAT fallback 10.0.2.15" > /dev/kmsg
+    # Virtual networking (separate from the simulated LTE radio).
+    if [ -d /sys/class/net/eth0 ]; then
+        ip link set eth0 up 2>/dev/null
+        udhcpc -i eth0 -q -n -t 6 -T 1 -s /usr/share/udhcpc/default.script >/dev/kmsg 2>&1 || true
+        if ! ifconfig eth0 2>/dev/null | grep -q "inet"; then
+            ifconfig eth0 10.0.2.15 netmask 255.255.255.0 broadcast 10.0.2.255 up 2>/dev/null
+            ip route add default via 10.0.2.2 dev eth0 2>/dev/null
+            echo "flowOS: DHCP failed; using QEMU NAT fallback 10.0.2.15" > /dev/console 2>/dev/null
+            echo "flowOS: DHCP failed; using QEMU NAT fallback 10.0.2.15" > /dev/kmsg
+        fi
+        [ -s /etc/resolv.conf ] || echo "nameserver 10.0.2.3" > /etc/resolv.conf
     fi
-    [ -s /etc/resolv.conf ] || echo "nameserver 10.0.2.3" > /etc/resolv.conf
 fi
 
 echo "flowOS: virtual hardware ready" > /dev/kmsg
-{ ls -l /dev/fb* /dev/input/event* 2>&1; } > /dev/kmsg
+{ ls -l /dev/fb* /dev/input/event* /dev/sr* 2>&1; } > /dev/kmsg
 
+if [ "$INSTALLER" = "1" ] && [ -x /sbin/flowos-installer ]; then
+    exec /sbin/flowos-installer
+fi
 if [ -x /sbin/flowd ]; then
     exec /sbin/flowd
 elif [ -x /sbin/fbtest ]; then

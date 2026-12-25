@@ -1,7 +1,7 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-24. Build: final v1.0.9 audit (`build/flowd`,
-`build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
+Validation date: 2026-12-24. Build: final v1.0.10 audit (`build/flowd`,
+`build/flowos-installer`, `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 `docs/screenshots/`; labelled contact sheets of the final-build captures are in
@@ -45,6 +45,8 @@ Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 | `v109-clock-numberpicker-ime.png` | 720p AOSP NumberPicker SMALL input controls (initial 7:00 AM EditText + chevrons + dividers + dim neighbour rows), centre-tap hour/minute edit with select-all highlight and numeric keypad, typed 9, invalid digit rejection (9 then 4 stays 9), Enter commit, minute 45, chevron inc/dec 46/45, AM/PM chevron PM/AM, LARGE wheel during drag (hour 9→11), settled SMALL 11:45, hour chevron 11→12 flipping AM/PM, typing 8 with keyboard open then tapping minute chevron (commits 8 and steps 45→46, dismisses keyboard), Cancel discarding typed 5 (editor stays 7:00 AM), typing 8 then Set while keyboard open → editor 8:00 AM → Alarms saved 8:00 AM |
 | `v109-480p-clock-numberpicker.png` | 480p SMALL initial, hour edit keypad, typed 9, minute 45, 9:45 AM small, editor 9:45 AM, hour 8 edit, Set while keyboard open → editor 8:45 AM, Alarms saved 8:45 AM |
 | `v109-480p-clock-24h.png` | 480p 24-hour mode: editor 07:00, SMALL two-wheel picker, numeric keypad typing 23, SMALL 23:00, typing minute 59, SMALL 23:59, hour chevron wraps 23→00→23, editor 23:59, Alarms saved 23:59 |
+| `v110-installer.png` | 720p and 480p Android-x86-style flowOS installer: Welcome disk card + numbered options, Confirm destructive plan, Installing progress with checked steps, Installation complete with Reboot/Power off; installed-disk boot to lock screen and unlocked launcher (no ISO attached) |
+| `v110-keyboard-input.png` | Physical keyboard text entry in Clock Label after the evdev mapping fix: `zebra`, `zebra boxing`, shifted `FLOW` + `z` (`zebraFLOWZ`) and shifted symbols `!@#` (`zebraFLOWZ!@#`) |
 
 ## Screen checklist
 
@@ -136,6 +138,9 @@ listed above.
 | Clock Settings → Alarm volume SeekBar dialog (0–7) | ✓ | HD | ✓ 480p |
 | Clock Repeat 7-day dialog | ✓ | HD | ✓ 480p |
 | Clock Ringtone chooser + default ringtone | ✓ | HD | ✓ 480p |
+| flowOS installer Welcome/Confirm/Installing/Done | ✓ installer | — | ✓ 480p |
+| Installed hard disk boot (GRUB + /dev/vda1 data) | ✓ | — | — |
+| Physical keyboard (US QWERTY, z→z, shift, symbols) | ✓ | — | — |
 | Clock Settings screen + Snooze duration list | ✓ | HD | ✓ 480p |
 | Clock alarm ringing (AOSP alarm_alert_fullscreen) | ✓ (`53`) | HD | ✓ 480p |
 | Clock alarm Snooze re-fire + one-shot dismiss | ✓ | — | — |
@@ -201,6 +206,9 @@ listed above.
 | AOSP Music port | Theme.NoTitleBar 64dp top TabWidget with AOSP buttonbar 9-patches and selected/unselected tab icons; Artists expandable group/album rows; Albums/Songs/Playlists lists with 64dp rows, 64dp art slot, 18sp/14sp/12sp typography and playing indicator; album filter header with back chevron; 64dp now-playing bar; full player with 220dp album border art, current-playlist/shuffle/repeat column, artist/album/song icon rows, #5a5a5a transport bar, AOSP media buttons, green-gradient seekbar + handle; shuffle on, repeat-all/once cycling, seek drag, next track and back-to-browser verified at 720p/480p (`11`, `56`, `57`, `v107-*`) |
 | Rare 480p paths | Unknown sources off → Install package shows AOSP "Install blocked" dialog; Settings button opens Settings → Security; re-enabling sources shows install_confirm; corrupt `broken.apk` opens AOSP "Parse error / There is a problem parsing the package." dialog; MMS Videos/Audio attachment editors, simulated playback toast, sent cards and Multimedia details captured at 480p (`59`, `60`, `v107-480p-rare-paths.png`) |
 | Respond via SMS (incoming call) | Triggered simulated incoming call from Settings → Simulation; dragged MultiWave handle up to the SMS target; call declined, outgoing SMS `Can't talk right now. I'll call you back.` appeared in the caller's thread and the simulation toast confirmed (`v106-480p-phone-calculator.png`, `v106-480p-messaging.png`) |
+| Physical keyboard mapping | On the final build, Clock Label field received real QMP key events: `zebra` (previously z→o and b unmapped), `zebra boxing`, Shift+`FLOW`+`z` → `zebraFLOWZ`, Shift+123 → `!@#`; Caps Lock/keypad/Delete mapped in `platform_fb.cpp` explicit evdev table (`v110-keyboard-input.png`, `73-keyboard-input.png`) |
+| Android-x86-style flowOS installer | Booted the ISO and selected the GRUB menu entry "Install flowOS to hard disk (Android-x86 style)" (`flowos.installer=1`, init skips mounting target). Welcome detected `/dev/vda` (128 MB VirtIO); Confirm plan; Installing progressed through ISO mount, MBR partition table, GRUB boot images, mke2fs label `flowOS`, mount, kernel/initramfs/grub.cfg copy, sync/unmount; Done offered Reboot/Power off (both syscalls exercised: `reboot: Restarting system` logged for Reboot, QEMU powered off for Power off). 720p and 480p screens captured (`68`–`72`, `v110-installer.png`). Partition inspected: MBR 0x80/0x83 starting LBA 2048, boot.img `eb 63 90` in MBR, disk-core.img at sector 1, `/boot/flowos-kernel-x86_64`, `/boot/initramfs.img.gz`, `/boot/grub/grub.cfg` and `/system /apps /media /contacts /messages /calllog` on partition 1 |
+| Installed disk boot | Booted the installed image with no ISO: GRUB loaded flowOS from `/dev/vda1` (ext2 format via ext4 driver); serial logged `flowOS: mounted data disk /dev/vda1`, 720p display, DHCP `10.0.2.15` and `system server started`; lock screen rendered and virtual-touch drag unlocked to launcher (`v110-installer.png` tiles 09–10) |
 
 ## Remaining limits
 
@@ -229,6 +237,10 @@ listed above.
   Install blocked dialog are also captured. Arbitrary third-party APK
   label/icon resolution from `resources.arsc` remains unimplemented (the flowOS
   APK tile is used).
+- The flowOS installer is a whole-disk MBR/BIOS installer: it erases the
+  selected disk, creates one partition formatted ext2 via BusyBox mke2fs
+  (mounted by the ext4 driver), installs GRUB BIOS boot images, and does not
+  support UEFI, dual-boot partition preservation or a choice of filesystem.
 - flowOS-only apps/widgets without AOSP counterparts (File Manager, APK
   Installer, About flowOS, simulation/carrier panel, People/Music launcher
   widgets, generated media art) remain original Holo-styled artwork;

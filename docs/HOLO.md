@@ -383,6 +383,36 @@ remain original Holo-styled artwork, aligned to Holo metrics:
 - Custom advisory bands were replaced by AOSP `PreferenceCategory` headers
   (`14 sp` bold all-caps Holo blue, left aligned).
 
+## Hardware keyboard input
+
+Linux evdev key codes are not contiguous in alphabetical order, so
+`platform_fb.cpp` maps them through an explicit US QWERTY table: `KEY_Q..P`
+(16–25), `KEY_A..L` (30–38), `KEY_Z..M` (44–50) plus digits/ten-key, shifted
+symbols, Caps Lock and Delete. This fixes the old range check that turned `z`
+(code 44) into `o` and left many letters unmapped. The Holo soft keyboard also
+uses an AOSP LatinIME 4-column `kbd_rows_number` layout for
+`InputType::Number` (hour/minute NumberPicker fields and Settings numeric
+fields).
+
+## flowOS installer (Android-x86 style)
+
+The ISO GRUB menu has a second entry, **Install flowOS to hard disk
+(Android-x86 style)**, booting the same kernel/initramfs with
+`flowos.installer=1`. `boot/init` then skips mounting the target disk and runs
+`/sbin/flowos-installer` (a standalone Holo Dark framebuffer app sharing the
+Holo Canvas/Fonts and evdev/virtual-touch input stack). It detects virtio/SCSI
+disks, shows a destructive confirmation plan, and executes:
+MBR partition table (`/dev/vda1`, bootable, type 0x83) → GRUB 2 BIOS bootloader
+(`boot.img` in the MBR + `disk-core.img` embedded in the MBR gap with prefix
+`(hd0,msdos1)/boot/grub`) → BusyBox `mke2fs -F -L flowOS /dev/vda1` → mount →
+copy `/boot/flowos-kernel-x86_64`, `/boot/initramfs.img.gz` and
+`/boot/grub/grub.cfg` → seed `/system /apps /media /contacts /messages
+/calllog` → sync/unmount. The UI uses the Holo Dark palette (48dp title bar,
+22sp blue headings, Holo buttons, progress bar, step list with checked/active
+rows) at 720×1280 with the shared aspect-fit 480×854 presentation. Completion
+offers **Reboot** and **Power off**; installed disks boot directly through
+GRUB and the initramfs mounts `/dev/vda1` as `/data`.
+
 ## App theming
 
 Stock ICS used Holo Dark for several core phone apps even when the system

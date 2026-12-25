@@ -74,7 +74,8 @@ and is not affiliated with or endorsed by Google or Samsung.
   not linked into flowOS application code.
 - **Linux kernel** — GPLv2. The boot kernel is copied from the host development
   system; source availability follows the host distribution.
-- **GRUB** — GPLv3. Used to create the BIOS El Torito boot image.
+- **GRUB** — GPLv3. Used to create the BIOS El Torito boot image and the
+  installable disk `boot.img`/`disk-core.img` boot images.
 
 ## Test fixture
 

@@ -39,6 +39,9 @@ Source and release downloads: <https://github.com/tansecret115-dot/flowOS>
 | ![Clock alarm volume](docs/screenshots/62-clock-alarm-volume.png) | ![APK install failed](docs/screenshots/63-apk-install-failed.png) |
 | ![24-hour time picker](docs/screenshots/64-time-picker-24h-480p.png) | ![APK uninstall finished](docs/screenshots/65-apk-uninstall-480p.png) |
 | ![Time picker keyboard](docs/screenshots/66-clock-time-keyboard.png) | ![Time picker wheel drag](docs/screenshots/67-clock-time-large-drag.png) |
+| ![flowOS installer](docs/screenshots/68-installer-welcome.png) | ![Installer confirmation](docs/screenshots/69-installer-confirm.png) |
+| ![Installer progress](docs/screenshots/70-installer-progress.png) | ![Installer complete](docs/screenshots/71-installer-complete.png) |
+| ![480p installer](docs/screenshots/72-installer-480p.png) | ![Hardware keyboard input](docs/screenshots/73-keyboard-input.png) |
 
 ## Current release status
 
@@ -122,10 +125,25 @@ Validated in QEMU/KVM:
   answer and respond-via-SMS, automatic simulated SMS/call timers, factory
   data reset (full `/data` wipe + reboot), offline snapshot/restore with sha256
   match, incoming/active calls, LTE drop/restore and HTTP UA probe.
+- **Android-x86-style flowOS installer** on the boot ISO: GRUB menu entry
+  **Install flowOS to hard disk** launches a Holo Dark wizard that detects the
+  target virtio/SCSI disk, confirms the destructive action, creates an MBR
+  partition table with one bootable Linux partition, installs GRUB 2 BIOS boot
+  images (boot.img in the MBR + embedded core.img in the MBR gap), formats the
+  partition with BusyBox mke2fs (label `flowOS`, ext2 format mounted by the
+  ext4 driver), copies the kernel, initramfs and `/boot/grub/grub.cfg`, seeds
+  the persistent data layout and reboots. Installed disks boot flowOS directly
+  and mount `/dev/vda1` as `/data`. Verified at 720p and 480p, including
+  reboot/power-off and booting the installed disk without the ISO.
+- **Correct desktop keyboard mapping:** evdev key codes are mapped with an
+  explicit US QWERTY table (`KEY_Q..KEY_P`, `KEY_A..KEY_L`, `KEY_Z..KEY_M`),
+  fixing `z` producing `o` and restoring all letters, digits, shifted symbols,
+  Caps Lock, keypad digits and Delete; verified with physical QEMU key events
+  (`zebra`, `zebra boxing`, `zebraFLOWZ`, `!@#`).
 - Holo Dark and Holo Light switching.
 - Real APK inspection: F-Droid 2.0.3 container, binary manifest, permissions,
   DEX metadata, install to `/data/apps`, and persistence across reboot.
-- BIOS ISO boot to the flowOS lock screen.
+- BIOS ISO boot to the flowOS lock screen and hard-disk installation.
 
 ## Virtual machine profile
 
@@ -294,6 +312,34 @@ bash tools/run-iso-gui.sh 720p   # native
 bash tools/run-iso-gui.sh 480p   # scaled panel
 ```
 
+### Android-x86-style installer
+
+Boot the ISO and choose **Install flowOS to hard disk (Android-x86 style)** in
+the GRUB menu, or press Down/Enter quickly during the 5-second menu timeout.
+The installer:
+
+1. Detects the attached virtio/SCSI hard disk (for example `/dev/vda`, 128 MB).
+2. Shows an installation plan and a destructive confirmation.
+3. Creates an MBR partition table with one bootable Linux partition (`/dev/vda1`).
+4. Writes GRUB 2 BIOS `boot.img` into the MBR and embeds `disk-core.img` in the
+   MBR gap, with prefix `(hd0,msdos1)/boot/grub`.
+5. Formats `/dev/vda1` with BusyBox `mke2fs` (label `flowOS`; ext2 format that
+   the kernel's ext4 driver mounts via `CONFIG_EXT4_USE_FOR_EXT2`).
+6. Copies `/boot/flowos-kernel-x86_64`, `/boot/initramfs.img.gz` and writes
+   `/boot/grub/grub.cfg` (menu entry **flowOS 1.0 (Holo)**), and seeds
+   `/system /apps /media /contacts /messages /calllog`.
+7. Offers **Reboot** or **Power off**. Remove the ISO from the boot order and
+   boot the target disk to start flowOS from the hard disk.
+
+The GRUB menu timeout is 5 seconds. The installer is Holo Dark at 720×1280 and
+scale-rendered at 480×854. The target disk is not mounted when booting with
+`flowos.installer=1`. Installed disks use the same initramfs: `boot/init`
+prefers `/dev/vda1` (or `/dev/sda1`) when an MBR partition exists and falls back
+to bare `/dev/vda` for live/blank data disks. Use **Power off** or **Reboot**
+or close QEMU after the **Installation complete** screen; the installer is
+single-disk (whole disk is erased) and BIOS/MBR only (no UEFI, no dual-boot
+preservation).
+
 On a normal POSIX filesystem the equivalent raw QEMU command is:
 
 ```bash
@@ -408,6 +454,11 @@ Major pieces:
   reason, Done) at 720p and 480p; arbitrary third-party APK label/icon
   resolution from `resources.arsc` remains unimplemented. Install blocked and
   corrupt-APK Parse error dialogs are also captured at 480p.
+- The flowOS installer is a single-disk, whole-disk MBR/BIOS installer: it
+  erases the selected target disk, does not preserve existing partitions or
+  offer dual-boot, uses BusyBox mke2fs (ext2 format mounted by ext4) rather
+  than full ext4, and cannot install on UEFI systems. The installed disk still
+  boots via GRUB and the shared initramfs.
 - Services are independent classes inside `flowd`, not separate daemons yet.
 - The release ISO is BIOS-only.
 - The 480p mode software-scales the 720 × 1280 layout; it is not a separately

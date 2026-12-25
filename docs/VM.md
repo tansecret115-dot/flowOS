@@ -89,7 +89,10 @@ but are not tuned or tested for 1.0.
 - The soft keyboard now includes a period key alongside comma.
 - Pointer clicks are treated as touches. The USB tablet uses absolute
   coordinates.
-- A hardware keyboard works and augments the on-screen Holo keyboard.
+- A hardware keyboard works and augments the on-screen Holo keyboard. Evdev
+  codes are mapped through an explicit US QWERTY table (all letters, digits,
+  shifted symbols, Caps Lock, keypad digits and Delete); pressing `z` now
+  produces `z` instead of `o`.
 - The 480p mode is a scaled presentation of the 720p layout, not a separate
   density bucket; small text is visibly softer.
 
@@ -124,12 +127,22 @@ simulation screens.
 ## ISO
 
 `tools/mkiso.sh` produces `dist/flowOS-1.0-x86_64.iso` containing a BIOS El
-Torito GRUB image, the kernel and initramfs. Attach a data disk separately for
-persistence. The ISO is **BIOS-only**: the host lacks `mtools`, so the EFI image
-used by `grub-mkrescue` could not be generated; a direct EL Torito ISO was built
-instead. The release also includes a compressed blank data disk and a compressed
-demo snapshot; decompress either with `gzip -dk` before use. A typical release
-launch:
+Torito GRUB image, the kernel and initramfs, plus the Android-x86-style
+installer payload (`boot.img`, `disk-core.img`, `grub-install.cfg`). The GRUB
+menu offers **flowOS 1.0 (Holo) - Live** and **Install flowOS to hard disk
+(Android-x86 style)** (kernel argument `flowos.installer=1`). The installer
+runs from the initramfs `/sbin/flowos-installer`, formats the attached
+virtio/SCSI disk as an MBR disk with one bootable partition (ext2 format
+mounted by the ext4 driver), writes GRUB BIOS boot images and copies the
+kernel, initramfs and boot config to `/boot`, and creates the persistent data
+layout at the partition root. Booting the installed disk without the ISO loads
+GRUB and flowOS from `/dev/vda1`; `boot/init` prefers `/dev/vda1`/`/dev/sda1`
+when partition nodes exist and otherwise mounts bare `/dev/vda` as the live
+data disk. The ISO is **BIOS-only**: the host lacks `mtools`, so the EFI image
+used by `grub-mkrescue` could not be generated; a direct EL Torito ISO was
+built instead. The release also includes a compressed blank data disk and a
+compressed demo snapshot; decompress either with `gzip -dk` before use. A
+typical release launch:
 
 ```bash
 qemu-system-x86_64 \

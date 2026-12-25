@@ -18,11 +18,18 @@ FLOWD_OBJ     := $(patsubst %.cpp,$(OBJDIR)/%.o,$(FLOWD_SRC))
 MINIZ_SRC     := third_party/miniz/miniz.c third_party/miniz/miniz_tdef.c third_party/miniz/miniz_tinfl.c third_party/miniz/miniz_zip.c
 MINIZ_OBJ     := $(patsubst %.c,$(OBJDIR)/%.o,$(MINIZ_SRC))
 
-all: flowd
+INSTALLER_SRC := installer/installer.cpp system-ui/src/platform_fb.cpp system-ui/src/virtual_touch.cpp $(HOLO_SRC)
+INSTALLER_OBJ := $(patsubst %.cpp,$(OBJDIR)/%.o,$(INSTALLER_SRC))
+
+all: flowd flowos-installer
 
 flowd: $(FLOWD_OBJ) $(MINIZ_OBJ)
 	@mkdir -p $(OUTDIR)
 	$(CXX) -static -pthread -o $(OUTDIR)/flowd $(FLOWD_OBJ) $(MINIZ_OBJ) -lm
+
+flowos-installer: $(INSTALLER_OBJ)
+	@mkdir -p $(OUTDIR)
+	$(CXX) -static -pthread -o $(OUTDIR)/flowos-installer $(INSTALLER_OBJ) -lm
 
 $(OBJDIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)

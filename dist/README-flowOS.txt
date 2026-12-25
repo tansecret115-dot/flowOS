@@ -1,11 +1,46 @@
-flowOS 1.0.9 - release assets
-=============================
+flowOS 1.0.10 - release assets
+==============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.9
--------------------
+What's new in 1.0.10
+--------------------
+
+- Desktop hardware keyboard mapping fixed:
+  - platform_fb.cpp now maps Linux evdev key codes with an explicit US QWERTY
+    table instead of a broken contiguous KEY_A..KEY_Z range check (pressing z
+    produced o and many letters were unmapped). All letters, digits, shifted
+    symbols, Caps Lock, keypad digits and Delete work.
+  - Verified with physical QMP key events in Clock Label: zebra, zebra boxing,
+    shifted zebraFLOWZ and shifted !@#.
+- Android-x86-style flowOS installer on the boot ISO:
+  - GRUB menu now offers "flowOS 1.0 (Holo) - Live" and "Install flowOS to
+    hard disk (Android-x86 style)" (flowos.installer=1). The installer is a
+    Holo Dark 720x1280 wizard (scaled at 480p) with Welcome/disk detection,
+    destructive Confirm plan, Installing progress list, Error and Done
+    screens.
+  - It creates an MBR partition table with one bootable Linux partition
+    (/dev/vda1 at LBA 2048), writes GRUB 2 BIOS boot.img in the MBR + embedded
+    disk-core.img in the MBR gap (prefix (hd0,msdos1)/boot/grub), formats
+    /dev/vda1 with BusyBox mke2fs label flowOS (ext2 format mounted by the
+    ext4 driver), copies /boot/flowos-kernel-x86_64, /boot/initramfs.img.gz
+    and /boot/grub/grub.cfg, seeds /system /apps /media /contacts /messages
+    /calllog, and offers Reboot or Power off.
+  - boot/init skips mounting the target in installer mode, prefers /dev/vda1
+    (or /dev/sda1) on installed disks, and falls back to bare /dev/vda for
+    live/blank data disks. The initramfs now includes the installer, ISO 9660/
+    CD-ROM modules and busybox mke2fs/cp/rm/mv/mknod/blockdev/partprobe links.
+  - Verified 720p and 480p; installed disk boots GRUB -> flowOS without the
+    ISO and logs "mounted data disk /dev/vda1"; Reboot ("Restarting system")
+    and Power off tested.
+  - Installer is whole-disk MBR/BIOS only (no UEFI/dual-boot, erases target
+    disk, BusyBox ext2 format mounted by ext4).
+- Added screenshots 68-73 (installer screens, 480p installer, keyboard input)
+  and verify sheets v110-installer.png and v110-keyboard-input.png.
+
+Previous 1.0.9 highlights
+--------------------------
 
 - AOSP Android 4.0.4 NumberPicker input-controls and IME completion:
   - The Set time dialog now opens in NumberPicker's real SMALL state
@@ -140,7 +175,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 through 1.0.8 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting).
+Existing 1.0 through 1.0.9 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting). Installed flowOS disks can be created from the ISO Installer menu.
 
 Display modes
 -------------

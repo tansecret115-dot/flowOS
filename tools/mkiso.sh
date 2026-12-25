@@ -18,6 +18,18 @@ mkdir -p "$STAGE/boot/grub"
 cp "$ROOT/kernel/flowos-kernel-x86_64" "$STAGE/boot/flowos-kernel-x86_64"
 cp "$ROOT/build/initramfs.img.gz" "$STAGE/boot/initramfs.img.gz"
 cat > "$STAGE/boot/grub/grub.cfg" <<EOF
+set timeout=5
+set default=0
+menuentry "flowOS 1.0 (Holo) - Live" {
+    linux /boot/flowos-kernel-x86_64 console=ttyS0 loglevel=3 rdinit=/init panic=1
+    initrd /boot/initramfs.img.gz
+}
+menuentry "Install flowOS to hard disk (Android-x86 style)" {
+    linux /boot/flowos-kernel-x86_64 console=ttyS0 loglevel=3 rdinit=/init panic=1 flowos.installer=1
+    initrd /boot/initramfs.img.gz
+}
+EOF
+cat > "$STAGE/boot/grub/grub-install.cfg" <<EOF
 set timeout=2
 set default=0
 menuentry "flowOS 1.0 (Holo)" {
@@ -25,6 +37,10 @@ menuentry "flowOS 1.0 (Holo)" {
     initrd /boot/initramfs.img.gz
 }
 EOF
+cp /usr/lib/grub/i386-pc/boot.img "$STAGE/boot/grub/boot.img"
+grub-mkimage -O i386-pc -o "$STAGE/boot/grub/disk-core.img" -p "(hd0,msdos1)/boot/grub" \
+  biosdisk part_msdos ext2 normal configfile linux search search_fs_file search_label \
+  all_video gfxterm font png jpeg
 grub-mkimage -O i386-pc-eltorito -o "$STAGE/boot/grub/eltorito.img" -p /boot/grub \
   iso9660 biosdisk normal configfile linux search search_fs_file search_label \
   all_video gfxterm font png jpeg
