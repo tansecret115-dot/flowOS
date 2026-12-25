@@ -48,10 +48,12 @@ Selected unmodified drawables from AOSP `android-4.0.4_r2.1` are bundled under
 - Android 4.0.4 PackageInstaller result artwork: `ic_success` and `ic_fail`
   for `ic_result_status`
   (`packages/apps/PackageInstaller/res/drawable-xhdpi`).
-- Android 4.0.4 generic boot animation textures: `android-logo-mask.png` and
-  `android-logo-shine.png`
-  (`frameworks/base/core/res/assets/images`), used with the original
-  `BootAnimation::android()` shine offset formula over black.
+- Android 4.0.4 generic boot animation shine texture:
+  `android-logo-shine.png` (`frameworks/base/core/res/assets/images`), used
+  with the original `BootAnimation::android()` shine offset formula over
+  black. `assets/boot/flowos-logo-mask.png` is an original flowOS wordmark
+  mask rendered with the bundled Roboto Medium font using the same
+  semi-transparent cyan mask technique.
 - Android 4.0.4 Gallery artwork: `frame_gallery_preview_album` (+ mask),
   `ic_gallery_empty2`, prev/next camera arrows, view-details/globe/multiselect
   menu icons (`packages/apps/Gallery/res/drawable-hdpi`).

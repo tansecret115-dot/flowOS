@@ -109,10 +109,11 @@ void drawSignalWedge(Canvas& c, const Rect& b, int bars, bool registered, bool d
 }  // namespace
 
 void Shell::drawBoot() {
-    // AOSP Android 4.0.4 generic boot animation (BootAnimation::android()):
-    // black screen with the android-logo-shine.png texture sliding left to
-    // right under android-logo-mask.png. The semi-transparent mask glyphs
-    // pick up the shine as it passes, turning the gray ANDROID wordmark white.
+    // AOSP Android 4.0.4 generic boot-animation technique
+    // (BootAnimation::android()): black screen with the android-logo-shine.png
+    // texture sliding left to right under the flowOS wordmark mask. The
+    // semi-transparent mask glyphs pick up the shine as it passes, turning the
+    // gray flowOS wordmark white.
     canvas_.clear(Color::hex(0x000000));
     if (bootMask_.ok() && bootShine_.ok()) {
         const float scale = 2.0f;  // 256x64 asset on the 720x1280 xhdpi canvas
@@ -137,8 +138,8 @@ void Shell::drawBoot() {
         canvas_.blitScaled(bootMask_.pixels.data(), bootMask_.width, bootMask_.height,
                            Rect(xc, yc, lw, lh), true);
     } else {
-        // Fallback if boot assets are missing: black + centered ANDROID text.
-        fonts_.medium(88)->drawCenter(canvas_, "ANDROID", Rect(0, 590, 720, 100),
+        // Fallback if boot assets are missing: black + centered flowOS text.
+        fonts_.medium(88)->drawCenter(canvas_, "flowOS", Rect(0, 590, 720, 100),
                                       Color::hex(0xa8a8a8));
     }
 }

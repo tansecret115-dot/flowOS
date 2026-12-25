@@ -3,8 +3,8 @@
 All screenshots are direct QEMU framebuffer captures of a running flowOS 1.0 VM
 at native 720 × 1280, except 19, 20, 24, 33–36, 41, 59, 60, 61, 64, 65 and 72
 which show 480 × 854 captures (the same Holo canvas rendered at 2/3 scale). The
-gallery was refreshed on 2026-12-25 after the AOSP 4.0.4 boot animation and
-Holo ICS polish pass (release v1.0.11); app captures from v1.0.10 remain current.
+gallery was refreshed on 2026-12-25 after the flowOS boot wordmark and Holo
+ICS polish pass (release v1.0.12); app captures from v1.0.10 remain current.
 
 | File | Screen |
 |---|---|
@@ -81,8 +81,8 @@ Holo ICS polish pass (release v1.0.11); app captures from v1.0.10 remain current
 | `71-installer-complete.png` | Installer Done: blue check disc, installed-to summary card (GRUB/system/data/boot menu) and Power off / Reboot buttons |
 | `72-installer-480p.png` | 480p render of the installer Welcome screen |
 | `73-keyboard-input.png` | Physical keyboard input after the evdev mapping fix: Clock Label shows `zebraFLOWZ` with Shift held for `FLOWZ` |
-| `74-boot-android-gray.png` | AOSP 4.0.4 generic boot animation: black screen with gray centered ANDROID wordmark (720p) |
-| `75-boot-android-shine.png` | Boot animation shine highlight passing left-to-right and turning part of the wordmark white (720p, ~2.1s) |
+| `74-boot-android-gray.png` | Android 4.0.4-style boot animation: black screen with gray centered flowOS wordmark over the AOSP shine texture (720p) |
+| `75-boot-android-shine.png` | Boot animation shine highlight passing left-to-right and turning part of the flowOS wordmark white (720p, ~2.1s) |
 | `76-overscroll-glow-dark.png` | Android 4.0 Holo blue edge glow at the top of Holo Dark Settings during overscroll |
 | `77-overscroll-glow-light.png` | Android 4.0 Holo blue edge glow at the top of Holo Light Settings during overscroll |
 
@@ -168,7 +168,7 @@ build:
   Done plus lock screen and launcher on the installed disk booted without ISO.
 - `v110-keyboard-input.png` — physical keyboard entry evidence: `zebra`,
   `zebra boxing`, shifted `zebraFLOWZ` and shifted symbols `!@#`.
-- `v111-boot-animation.png` — 720p and 480p boot frames: gray ANDROID
+- `v111-boot-animation.png` — 720p and 480p boot frames: gray flowOS
   wordmark, shine highlight moving left-to-right and turning letters white,
   and lock screen after boot.
 - `v111-holo-ics-polish.png` — flat Holo APK details header, dark/light edge

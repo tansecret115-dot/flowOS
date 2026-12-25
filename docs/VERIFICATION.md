@@ -1,6 +1,6 @@
 # Holo / Android 4.0 screen verification matrix
 
-Validation date: 2026-12-25. Build: final v1.0.11 audit (`build/flowd`,
+Validation date: 2026-12-25. Build: final v1.0.12 audit (`build/flowd`,
 `build/flowos-installer`, `build/initramfs.img.gz`, `dist/flowOS-1.0-x86_64.iso`).
 
 Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
@@ -47,7 +47,7 @@ Captures are direct QEMU framebuffer dumps. Full-resolution examples live in
 | `v109-480p-clock-24h.png` | 480p 24-hour mode: editor 07:00, SMALL two-wheel picker, numeric keypad typing 23, SMALL 23:00, typing minute 59, SMALL 23:59, hour chevron wraps 23→00→23, editor 23:59, Alarms saved 23:59 |
 | `v110-installer.png` | 720p and 480p Android-x86-style flowOS installer: Welcome disk card + numbered options, Confirm destructive plan, Installing progress with checked steps, Installation complete with Reboot/Power off; installed-disk boot to lock screen and unlocked launcher (no ISO attached) |
 | `v110-keyboard-input.png` | Physical keyboard text entry in Clock Label after the evdev mapping fix: `zebra`, `zebra boxing`, shifted `FLOW` + `z` (`zebraFLOWZ`) and shifted symbols `!@#` (`zebraFLOWZ!@#`) |
-| `v111-boot-animation.png` | AOSP 4.0.4 generic boot animation at 720p and 480p: black screen, gray ANDROID wordmark, left-to-right shine highlight turning part of the wordmark white, and lock screen after the 3s boot |
+| `v111-boot-animation.png` | AOSP 4.0.4-style boot animation at 720p and 480p: black screen, gray flowOS wordmark (original mask over unmodified AOSP shine texture), left-to-right shine highlight turning part of the wordmark white, and lock screen after the 3s boot |
 | `v111-holo-ics-polish.png` | Flat Holo Light APK Installer app-info header (no rounded card), Android 4.0 blue edge glow at top and bottom of dark/light Settings over-scroll, scrollbar fading after release and hidden after ~1s |
 
 ## Screen checklist
@@ -59,7 +59,7 @@ listed above.
 
 | Screen | 720p Dark | 720p Light | 480p |
 |---|---|---|---|
-| Boot animation (AOSP ANDROID gray + moving shine) | ✓ | same | ✓ 480p |
+| Boot animation (gray flowOS wordmark + moving AOSP shine) | ✓ | same | ✓ 480p |
 | List overscroll edge glow (top/bottom) + fading scrollbar | ✓ | ✓ | — |
 | Lock screen (initial) | ✓ | ✓ | ✓ dark |
 | Lock screen camera target active | ✓ | same | — |
@@ -210,7 +210,7 @@ listed above.
 | AOSP Music port | Theme.NoTitleBar 64dp top TabWidget with AOSP buttonbar 9-patches and selected/unselected tab icons; Artists expandable group/album rows; Albums/Songs/Playlists lists with 64dp rows, 64dp art slot, 18sp/14sp/12sp typography and playing indicator; album filter header with back chevron; 64dp now-playing bar; full player with 220dp album border art, current-playlist/shuffle/repeat column, artist/album/song icon rows, #5a5a5a transport bar, AOSP media buttons, green-gradient seekbar + handle; shuffle on, repeat-all/once cycling, seek drag, next track and back-to-browser verified at 720p/480p (`11`, `56`, `57`, `v107-*`) |
 | Rare 480p paths | Unknown sources off → Install package shows AOSP "Install blocked" dialog; Settings button opens Settings → Security; re-enabling sources shows install_confirm; corrupt `broken.apk` opens AOSP "Parse error / There is a problem parsing the package." dialog; MMS Videos/Audio attachment editors, simulated playback toast, sent cards and Multimedia details captured at 480p (`59`, `60`, `v107-480p-rare-paths.png`) |
 | Respond via SMS (incoming call) | Triggered simulated incoming call from Settings → Simulation; dragged MultiWave handle up to the SMS target; call declined, outgoing SMS `Can't talk right now. I'll call you back.` appeared in the caller's thread and the simulation toast confirmed (`v106-480p-phone-calculator.png`, `v106-480p-messaging.png`) |
-| Android 4.0 boot animation | Black screen with unmodified AOSP 4.0.4 `android-logo-mask.png` + `android-logo-shine.png` and `BootAnimation::android()` offset formula (2× scale at canvas centre). Captured gray wordmark at 0.9s and white highlight passing across the letters at 2.1s at both 720p and 480p; lock screen followed at ~3.6s (`74`, `75`, `v111-boot-animation.png`) |
+| Android 4.0-style boot animation | Black screen with original `flowos-logo-mask.png` (Roboto Medium cyan-alpha wordmark) over unmodified AOSP 4.0.4 `android-logo-shine.png` and `BootAnimation::android()` offset formula (2× scale at canvas centre). Captured gray flowOS wordmark at 0.9s and white highlight passing across the letters at 2.1s at both 720p and 480p; lock screen followed at ~3.6s (`74`, `75`, `v111-boot-animation.png`) |
 | Holo ICS polish | Overscroll edge glow at top (down-drag from top) and bottom (up-drag past end) of Settings in dark and light themes; scrollbar fades after release and disappears after ~1s; APK Installer header flattened from rounded translucent card to divider-only Holo app-info header (`09`, `76`, `77`, `v111-holo-ics-polish.png`) |
 | Physical keyboard mapping | On the final build, Clock Label field received real QMP key events: `zebra` (previously z→o and b unmapped), `zebra boxing`, Shift+`FLOW`+`z` → `zebraFLOWZ`, Shift+123 → `!@#`; Caps Lock/keypad/Delete mapped in `platform_fb.cpp` explicit evdev table (`v110-keyboard-input.png`, `73-keyboard-input.png`) |
 | Android-x86-style flowOS installer | Booted the ISO and selected the GRUB menu entry "Install flowOS to hard disk (Android-x86 style)" (`flowos.installer=1`, init skips mounting target). Welcome detected `/dev/vda` (128 MB VirtIO); Confirm plan; Installing progressed through ISO mount, MBR partition table, GRUB boot images, mke2fs label `flowOS`, mount, kernel/initramfs/grub.cfg copy, sync/unmount; Done offered Reboot/Power off (both syscalls exercised: `reboot: Restarting system` logged for Reboot, QEMU powered off for Power off). 720p and 480p screens captured (`68`–`72`, `v110-installer.png`). Partition inspected: MBR 0x80/0x83 starting LBA 2048, boot.img `eb 63 90` in MBR, disk-core.img at sector 1, `/boot/flowos-kernel-x86_64`, `/boot/initramfs.img.gz`, `/boot/grub/grub.cfg` and `/system /apps /media /contacts /messages /calllog` on partition 1 |

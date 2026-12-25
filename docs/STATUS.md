@@ -246,9 +246,10 @@ Last validation: 2026-12-24.
   shared by `/boot` and `/data`.
 - Android 4.0.4 boot animation and Holo ICS polish added in v1.0.11:
   - Replaced the custom flowOS glowing boot splash with the AOSP 4.0.4
-    `BootAnimation::android()` fallback: unmodified `android-logo-mask.png`
-    and `android-logo-shine.png` assets under `assets/boot/`, black screen,
-    centered 2× ANDROID wordmark, shine texture scrolled with the original
+    `BootAnimation::android()` fallback technique: original
+    `flowos-logo-mask.png` wordmark and unmodified AOSP
+    `android-logo-shine.png` texture under `assets/boot/`, black screen,
+    centered 2× flowOS wordmark, shine texture scrolled with the original
     offset formula so the highlight slides left→right and turns the gray
     letters white; 3s boot before lock screen, verified at 720p/480p.
   - Added Holo ICS overscroll edge glow (blue gradient at list top/bottom
@@ -256,6 +257,12 @@ Last validation: 2026-12-24.
     touch/scroll, fade out over 1s).
   - Flattened APK Installer app-info header (removed rounded translucent
     card; divider-only Holo Light/Dark layout).
+- Boot animation wordmark changed from ANDROID to **flowOS** in v1.0.12:
+  original `assets/boot/flowos-logo-mask.png` (Roboto Medium cyan-alpha mask,
+  256×64) composited over the unmodified AOSP 4.0.4
+  `assets/boot/android-logo-shine.png` texture with the same
+  `BootAnimation::android()` shine-offset formula; the gray flowOS wordmark
+  turns white as the highlight slides left→right, 3s boot at 720p/480p.
 - Remaining fidelity gaps: NumberPicker wheel drags snap directly without
   fling momentum and chevron steps skip the 300ms spin animation; alarm
   volume is not wired to PCM audio; Gallery uses virtual albums (no

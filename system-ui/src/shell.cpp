@@ -55,7 +55,7 @@ void Shell::init() {
     theme_ = Theme::get(sys_.settings.themeId());
     wallpaperName_ = sys_.settings.get("wallpaper", "phase-beam");
     setWallpaper(wallpaperName_);
-    loadImage(assetPath("boot/android-logo-mask.png"), bootMask_);
+    loadImage(assetPath("boot/flowos-logo-mask.png"), bootMask_);
     loadImage(assetPath("boot/android-logo-shine.png"), bootShine_);
 
     for (auto& meta : appCatalog()) {

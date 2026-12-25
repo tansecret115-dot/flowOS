@@ -142,11 +142,12 @@ Validated in QEMU/KVM:
   fixing `z` producing `o` and restoring all letters, digits, shifted symbols,
   Caps Lock, keypad digits and Delete; verified with physical QEMU key events
   (`zebra`, `zebra boxing`, `zebraFLOWZ`, `!@#`).
-- **Android 4.0.4 boot animation:** black screen with the unmodified AOSP
-  `android-logo-mask.png` and `android-logo-shine.png` textures and the exact
-  `BootAnimation::android()` shine-offset formula — the gray ANDROID wordmark
-  has a moving highlight sliding left to right that turns it white, shown at
-  720p and 480p before the lock screen.
+- **Android 4.0.4-style boot animation:** black screen with an original
+  `flowos-logo-mask.png` wordmark over the unmodified AOSP
+  `android-logo-shine.png` texture and the exact `BootAnimation::android()`
+  shine-offset formula — the gray **flowOS** wordmark has a moving highlight
+  sliding left to right that turns it white, shown at 720p and 480p before the
+  lock screen.
 - **Holo ICS polish:** Android 4.0 edge-glow (Holo blue gradient) when
   overscrolling lists past the top/bottom, scrollbars that fade out ~1s after
   scrolling, and a flat Holo app-info header in APK Installer instead of a

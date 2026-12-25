@@ -1,18 +1,24 @@
-flowOS 1.0.11 - release assets
+flowOS 1.0.12 - release assets
 ==============================
 
 flowOS is an independent, Holo-first x86_64 VM operating system inspired by
 Android 4.0 and the Galaxy Nexus. Cellular service is simulated.
 
-What's new in 1.0.11
+What's new in 1.0.12
 --------------------
 
-- AOSP Android 4.0.4 boot animation:
-  - Replaced the custom flowOS splash with the unmodified AOSP 4.0.4
-    android-logo-mask.png + android-logo-shine.png textures and the original
-    BootAnimation::android() shine-offset formula on pure black. The gray
-    ANDROID wordmark has a highlight sliding left-to-right that turns it
-    white (3s boot; verified at 720p and 480p).
+- Boot animation wordmark now says flowOS instead of ANDROID:
+  - Added an original flowos-logo-mask.png wordmark mask (Roboto Medium,
+    cyan-alpha mask matching the AOSP boot logo technique) under assets/boot/
+    and kept the unmodified AOSP 4.0.4 android-logo-shine.png texture and
+    BootAnimation::android() offset formula. The gray flowOS wordmark gets the
+    same left-to-right shine highlight that turns it white (3s boot; verified
+    at 720p and 480p).
+- Previous 1.0.11 Holo polish remains: edge glow, fading scrollbars, flat
+  APK Installer header.
+
+Previous 1.0.11 highlights
+---------------------------
 - More Holo ICS UI polish:
   - Android 4.0 edge glow: dragging scrollable lists past top/bottom shows a
     fading Holo blue gradient strip at the edge, decaying after release.
@@ -194,7 +200,7 @@ Verify and unpack
   gzip -dk flowOS-1.0-data-blank.img.gz
   gzip -dk flowOS-1.0-demo-holo-light-apk.raw.gz
 
-Existing 1.0 through 1.0.10 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting). Installed flowOS disks can be created from the ISO Installer menu.
+Existing 1.0 through 1.0.11 data disks are compatible (alarms.tsv gains an optional repeatDays field with backward-compatible load; clock_alarm_volume is an optional new setting). Installed flowOS disks can be created from the ISO Installer menu.
 
 Display modes
 -------------
